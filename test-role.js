@@ -3,8 +3,7 @@
 // Les variantes à tester se mettent dans variantes/<rôle>.js (un fichier par rôle → pas de conflit entre sessions).
 const fs = require('fs'), path = require('path');
 const S = require('./engine.js');
-const prof = (name, r, a, o) => ({ name, reflexion: r, agressivite: a, objectif: o });
-const base = [prof('Équilibré', .7, .5, .5), prof('Agressif', .7, .9, .3), prof('Prudent', .8, .15, .6), prof('Débutant', .3, .5, .3), prof('Stratège', .95, .4, .9)];
+const base = require('./outils/profils.js'); // tous au même niveau (voir outils/profils.js)
 const NOMS = { Ingénieur: 'Crafteur', Collectionneur: 'Curieux' };
 const arg = process.argv[2] || 'Archimage';
 const role = NOMS[arg] || arg;
