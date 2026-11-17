@@ -88,7 +88,7 @@
       thiefPower: true, thiefDice: true, thiefDiceFree: true, thiefWin: 1, thiefSix: 2,
     });
     Object.assign(C, { // Collectionneur (Curieux)
-      chestOnly: true, collChest: 3, collDiscount: 0, chestIncome: 1, curDiv: 2,
+      chestOnly: true, collChest: 3, collDiscount: 0, chestIncome: 1, chestIncomeMax: 1, curDiv: 2,
       curFixed: 0, curThr: 6, curBonus: 1,
     });
     Object.assign(C, { // Archimage
@@ -460,7 +460,7 @@
     // ----- tour d'un joueur -----
     function turn(p) {
       p._played = G.phase;
-      if (p.chest && p.chest.length) { if (C.chestIncome) { p.gold += C.chestIncome * p.chest.length; G.stats.chestGold = (G.stats.chestGold || 0) + C.chestIncome * p.chest.length; } p.hand.push(...p.chest); p.chest = []; }
+      if (p.chest && p.chest.length) { if (C.chestIncome) { const inc = Math.min(C.chestIncome * p.chest.length, C.chestIncomeMax != null ? C.chestIncomeMax : 99); p.gold += inc; G.stats.chestGold = (G.stats.chestGold || 0) + inc; } p.hand.push(...p.chest); p.chest = []; }
       sweepSorts();
       // les défenses consommables posées au tour précédent expirent
       if (C.defenseOneTurn !== false && p.defs.length) { for (const k of p.defs) toDiscard(p, { t: 'sort', k }); G.stats.defExpired = (G.stats.defExpired || 0) + p.defs.length; p.defs = []; }
@@ -1314,7 +1314,7 @@
         if (hasRole(p, 'Alchimiste') && C.alchiDistinct) { const d = new Set(p.done.map(c => c[0])).size; score += d * C.alchiDistinct + (d >= 4 ? (C.alchiAll != null ? C.alchiAll : 4) : 0); }
         if (hasRole(p, 'Alchimiste') && C.alchiDiff) { const D = { Simple: 1, Rare: 2, 'Épique': 3, 'Légendaire': 4 }; score += C.alchiDiff * p.done.reduce((s, c) => s + (D[c[0]] || 0), 0); }
         if (hasRole(p, 'Archimage')) score += (C.archiFixed || 0) + (C.archiPerSort || 0) * (C.archiDistinct ? new Set(p.hand.filter(c => c.t === 'sort').map(c => c.k)).size : p.hand.filter(c => c.t === 'sort').length);
-        if (hasRole(p, 'Curieux') && C.collChest) score += C.chestOnly ? distinctCost(p.chest || []) : distinctCost(p.hand.concat(p.chest || []));
+        if (hasRole(p, 'Curieux') && C.collChest) score += Math.min(C.chestOnly ? distinctCost(p.chest || []) : distinctCost(p.hand.concat(p.chest || [])), C.chestBonusMax != null ? C.chestBonusMax : 99);
         else if (hasRole(p, 'Curieux')) { const nh = Math.min((C.curieux || {}).limit || 8, p.hand.length); score += C.curRule === 'per2x3' ? Math.floor(nh / 2) * 3 : Math.round(Math.floor(nh / (C.curDiv || 1)) * (C.curBonus != null ? C.curBonus : 1)) + ((C.curThr == null || nh >= C.curThr) ? (C.curFixed || 0) : 0); p._nh = nh; }
         p._bonus = score - base0;
       }

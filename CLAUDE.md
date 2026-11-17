@@ -55,7 +55,7 @@ Noms internes ≠ noms affichés : `Crafteur` = Ingénieur, `Curieux` = Collecti
 | Ingénieur | Garde 1 ingrédient (non Légendaire) de chaque commande validée ; insensible au Souffle glacé | 1 pt pour 2 commandes | OK |
 | Aventurier | Pioche 3 Items au lieu de 2 ; revend 1 pièce/carte à tout moment | Aucun | OK (un peu juste à 5 j) |
 | Voleur | Chaque tour : duel (> au dé = vole 2 pièces) OU larcin au marché (sur 6 = objet au hasard) | 1 pt / 2 pièces, +8 dès 8 pièces | OK |
-| Collectionneur | Coffre de 3 objets inviolables hors limite de main ; +1 pièce par objet du coffre à chaque tour | Prix des objets différents du coffre | OK |
+| Collectionneur | Coffre de 3 objets inviolables hors limite de main ; +1 pièce par tour si le coffre n'est pas vide | Prix des objets différents du coffre | OK (48/33/24/19 en IA v2) |
 | Archimage | 1 sort gratuit par tour, lancé tout de suite sinon défaussé | 2 pts par sort différent en main | Un peu faible à 4–5 j — en réflexion |
 | Alchimiste | Transmutation 1×/tour (comme la Pierre) | 1 pt par difficulté différente validée, +4 si les 4 | Un peu faible — en réflexion |
 | Nécromancien | Une goule ramène 2 ingrédients **au hasard** de la défausse par tour (garder ou vendre) | À définir | Faible sans bonus — en réflexion. Vincent trouve trop fort qu'elle puisse ramener un Légendaire gratuit (~0,5 par partie à 4 j) |
