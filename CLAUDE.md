@@ -59,7 +59,7 @@ Noms internes ≠ noms affichés : `Crafteur` = Ingénieur, `Curieux` = Radin (e
 | Radin (ex-Collectionneur) | Coffre de 3 objets inviolables hors limite de main ; +2 pièces par tour si le coffre n'est pas vide | 1 pt pour 2 pièces | OK (50/33/25/18 en IA v2) |
 | Archimage | 1 sort gratuit par tour, lancé tout de suite sinon défaussé | 2 pts + 2 pts par sort différent en main | OK (51/35/26/20 %, v2) |
 | Alchimiste | Transmutation 1×/tour (comme la Pierre) ; peut reposer tout de suite dans un chaudron vidé par une validation immédiate (Eau de lune, nouvelle lune) | 1 pt par difficulté différente validée, +2 si les 4 | OK (50/32/27/20 en IA v2) |
-| Nécromancien | Une goule ramène 2 ingrédients **au hasard** de la défausse par tour (garder ou vendre) | À définir | Faible sans bonus — en réflexion. Vincent trouve trop fort qu'elle puisse ramener un Légendaire gratuit (~0,5 par partie à 4 j) |
+| Nécromancien | Une goule ramène 1 objet **au hasard** de la défausse par tour (pioche si elle est vide ; garder ou revendre, Légendaires autorisés). **Occulte joker** : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire | +6 pts dès 6 Occultes demandés par ses commandes validées | Choix de Vincent ; un peu fort (56/37/28/21) |
 
 ## Méthode
 

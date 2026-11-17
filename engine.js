@@ -104,6 +104,7 @@
     });
     Object.assign(C, { // Nécromancien
       cemSize: 3, necroCemPts: 0, necroDraw: true,
+      ghoulN: 1, ghoulNoL: null, ghoulAny: true, ghoulDeck: true, necroJoker: 1, necroOcc: 0, necroOccDiv: 1, necroOccCmd: 0, necroOccMin: 1, necroOccFixed: 6, necroOccThr: 6, necroBig: 0, necroDoneDiv: 0, necroDonePts: 1, necroFixed: 0, necroThr: 4, necroThrOcc: false,
     });
     return C;
   }
@@ -227,9 +228,17 @@
       }
       return nd;
     }
+    // Nécromancien (C.necroJoker) : un Occulte peut remplacer n'importe quel ingrédient non Légendaire.
+    // Renvoie le nombre d'ingrédients manquants qu'il peut couvrir (Occultes en trop, plafonné par commande si necroJoker est un nombre).
+    function occJoker(p, nd, h) {
+      if (!C.necroJoker || !hasRole(p, 'Nécromancien')) return 0;
+      const spare = Math.max(0, (h.O || 0) - nd.O), gap = Math.max(0, nd.H - (h.H || 0)) + Math.max(0, nd.M - (h.M || 0));
+      return Math.min(spare, gap, C.necroJoker === 'all' ? 99 : C.necroJoker);
+    }
     function scoreCmd(p, cmd, avail) {
       const nd = need(cmd); let miss = 0;
       for (const f of FAM) miss += Math.max(0, nd[f] - (avail[f] || 0));
+      miss -= occJoker(p, nd, avail);
       const v = cmdValue(cmd, C);
       const rem = turnsLeft() + 1;
       // capacité estimée : ~1,5 ingrédient par tour
@@ -252,7 +261,7 @@
           let s = scoreCmd(p, cmd, avail);
           // la commande de droite part à chaque fin de tour : combien de tours lui reste-t-il ?
           const life = G.board.length - G.board.indexOf(cmd); // tours avant de sortir (fin de ce tour compris)
-          const nd0 = need(cmd); let miss = 0; for (const f of FAM) miss += Math.max(0, nd0[f] - (avail[f] || 0));
+          const nd0 = need(cmd); let miss = 0; for (const f of FAM) miss += Math.max(0, nd0[f] - (avail[f] || 0)); miss -= occJoker(p, nd0, avail);
           if (s > 0 && p.pr.reflexion > 0.4 && miss > life * 1.5) s *= 0.3;
           // concurrence : plus il y a d'adversaires, plus elle risque d'être prise
           if (s > 0) s *= Math.pow(1 - 0.05 * (P.length - 1), Math.max(0, miss - 1));
@@ -263,12 +272,24 @@
         cau.target = best;
       }
     }
+    // bonus de fin du Nécromancien, calculé sur ses commandes validées (visibles devant lui)
+    function necroEnd(done) {
+      let b = 0;
+      if (C.necroOcc) b += C.necroOcc * Math.floor(done.reduce((s, c) => s + c[2], 0) / (C.necroOccDiv || 1));
+      if (C.necroOccCmd) b += C.necroOccCmd * done.filter(c => c[2] >= (C.necroOccMin || 1)).length;
+      if (C.necroOccFixed && done.reduce((s, c) => s + c[2], 0) >= (C.necroOccThr || 6)) b += C.necroOccFixed;
+      if (C.necroBig) b += C.necroBig * done.filter(c => c[0] === 'Épique' || c[0] === 'Légendaire').length;
+      if (C.necroDoneDiv) b += Math.floor(done.length / C.necroDoneDiv) * (C.necroDonePts || 1);
+      if (C.necroFixed && done.filter(c => !C.necroThrOcc || c[2] > 0).length >= (C.necroThr || 4)) b += C.necroFixed;
+      return b;
+    }
     function cardUse(p, c, nd) {
       // utilité d'une carte en main (pour défausse / vente)
       if (c.t === 'ing') {
         let u = nd[c.f] > 0 ? 10 + C.value[c.f] : C.value[c.f] * 0.6;
         // v2 : un ingrédient demandé par une commande du tableau garde de la valeur ; un Légendaire utile passe avant les sorts
         if (ai2(p) && !(nd[c.f] > 0) && (c.f === 'L' || G.board.some(cmd => need(cmd)[c.f] > 0))) u += c.f === 'L' ? (TU.keepL || 0) : 1;
+        if (C.necroJoker && c.f === 'O' && !(nd.O > 0) && (nd.H > 0 || nd.M > 0) && hasRole(p, 'Nécromancien')) u = Math.max(u, 8 + C.value.O);
         if (hasRole(p, 'Aventurier') && G.phase >= C.fullMoon && C.scoring === 'prestige') {
           const cnt = p.hand.filter(x => x.t === 'ing' && x.f === c.f).length;
           if (cnt <= 1) u += C.advBonus * (0.4 + p.pr.objectif);
@@ -522,12 +543,16 @@
       }
       if (hasRole(p, 'Nécromancien') && C.necroMode === 'ghoul' && !p._forget) {
         const nd = totalNeeds(p);
+        { const ph = G.phase, d = G.discard.filter(c => c.t !== 'sort'); G.stats.ghoulPool = G.stats.ghoulPool || {}; const gp = G.stats.ghoulPool[ph] = G.stats.ghoulPool[ph] || { n: 0, all: 0, ing: 0, L: 0, O: 0, vide: 0 }; gp.n++; gp.all += d.length; gp.ing += d.filter(c => c.t === 'ing').length; gp.L += d.filter(c => c.f === 'L').length; gp.O += d.filter(c => c.f === 'O').length; if (!d.length) gp.vide++; } // composition de la défausse au tour de la goule
         for (let k = 0; k < (C.ghoulN || 2); k++) {
-          const ings = G.discard.filter(c => c.t === 'ing'); if (!ings.length) break;
-          let c = ings[Math.floor(R() * ings.length)]; if (C.ghoulChoose) { let bu = -1; for (const x of ings) { const u = cardUse(p, x, nd); if (u > bu) { bu = u; c = x; } } } G.discard.splice(G.discard.indexOf(c), 1);
+          const ings = G.discard.filter(c => (C.ghoulAny ? c.t !== 'sort' : c.t === 'ing') && !(C.ghoulNoL === 'skip' && c.f === 'L'));
+          let c;
+          if (!ings.length) { if (!C.ghoulDeck || !G.items.length) break; c = G.items.pop(); G.stats.ghoulDeck = (G.stats.ghoulDeck || 0) + 1; } // défausse vide : dessus de la pioche
+          else { c = ings[Math.floor(R() * ings.length)]; if (C.ghoulChoose) { let bu = -1; for (const x of ings) { const u = cardUse(p, x, nd); if (u > bu) { bu = u; c = x; } } } G.discard.splice(G.discard.indexOf(c), 1); }
+          if (c.t !== 'ing') { G.stats.ghoulObj = (G.stats.ghoulObj || 0) + 1; const u = cardUse(p, c, nd); if (c.k === 'genie' || c.k === 'chaudron' || c.k === 'bourse' || c.k === 'grimoire' || u >= 6 || p.hand.length < C.handLimit - 1) gain(p, c); else { p.gold += C.sellPrice || 1; G.discard.unshift(c); } continue; }
           G.stats.ghoul = (G.stats.ghoul || 0) + 1; if (c.f === 'L') G.stats.ghoulL = (G.stats.ghoulL || 0) + 1;
           const u = cardUse(p, c, nd);
-          if (u >= 6 || (p.hand.length < C.handLimit - 1 && u >= 2)) { p.hand.push(c); if (nd[c.f] > 0) nd[c.f]--; }
+          if (!(C.ghoulNoL === 'sell' && c.f === 'L') && (u >= 6 || (p.hand.length < C.handLimit - 1 && u >= 2))) { p.hand.push(c); if (nd[c.f] > 0) nd[c.f]--; }
           else { p.gold += C.sellPrice || 1; G.stats.ghoulSold = (G.stats.ghoulSold || 0) + 1; G.discard.unshift(c); }
         }
       }
@@ -1182,6 +1207,7 @@
           for (const f of FAM) { const d = Math.max(0, nd[f] - h[f]); miss += d; if (d) missF = f; }
           let mode = null;
           if (miss === 0) mode = 'full';
+          else if (occJoker(p, nd, h) >= miss) mode = 'full'; // Nécromancien : les Occultes en trop comblent le manque
           else if (miss === 1 && pierreIdx() >= 0 && isPL()) mode = 'pierrePL';
           else if (miss === 1 && (pierreIdx() >= 0 || (C.alchiTrans && hasRole(p, 'Alchimiste') && !p._forget)) && !pierreUsedThisTurn && missF !== 'L') {
             // transformer une carte inutile pour cette recette
@@ -1200,6 +1226,7 @@
             if (k < thr) s += (C.advEL || 0) / (thr - k);
           }
           if ((C.alchiDistinct || C.alchiAll) && hasRole(p, 'Alchimiste') && !p.done.some(c => c[0] === cmd[0])) { const d = new Set(p.done.map(c => c[0])).size; s += C.alchiDistinct + (d === 3 ? (C.alchiAll != null ? C.alchiAll : 4) : 0); }
+          if (hasRole(p, 'Nécromancien')) s += necroEnd(p.done.concat([cmd])) - necroEnd(p.done);
           if (C.alchiDiff && hasRole(p, 'Alchimiste')) s += C.alchiDiff * ({ Simple: 1, Rare: 2, 'Épique': 3, 'Légendaire': 4 }[cmd[0]] || 0);
           // coût pour le bonus de fin (cartes qui quittent la main)
           if (rb0 > 0) {
@@ -1259,6 +1286,7 @@
           for (let k = 0; k < nd[f]; k++) {
             const j = p.hand.findIndex(c => c.t === 'ing' && c.f === f);
             if (j >= 0) cau.slots.push(p.hand.splice(j, 1)[0]);
+            else if (f !== 'L' && occJoker(p, nd, { H: 0, O: 99, M: 0, L: 0 }) && p.hand.some(c => c.t === 'ing' && c.f === 'O')) { cau.slots.push(p.hand.splice(p.hand.findIndex(c => c.t === 'ing' && c.f === 'O'), 1)[0]); G.stats.occJoker = (G.stats.occJoker || 0) + 1; }
             else if (bestMode === 'pierrePL') { cau.slots.push({ t: 'ing', f, ghost: true }); if (C.pierreDiscardPL) { const pi = p.hand.splice(pierreIdx(), 1)[0]; G.discard.push(pi); } G.stats.pierreUsed++; L(`  ${name(p)} utilise la Pierre philosophale à la pleine lune.`); }
           }
         }
@@ -1348,6 +1376,7 @@
         else if (hasRole(p, 'Aventurier')) { const nf = FAM.filter(f => h[f] > 0).length; score += C.advMode === 'allFam' ? (nf === 4 ? C.advBonus : 0) : C.advMode === 'threeFam' ? (nf >= 3 ? C.advBonus : 0) : C.advBonus * nf; }
         if (thiefHoard(p)) score += C.thiefRule === 'per2x3' ? Math.floor(p.gold / 2) * 3 : Math.floor(p.gold * (C.negoMul || 1) / (C.negoDiv || 1)) + ((C.thiefThr == null || p.gold >= C.thiefThr) ? (C.thiefFixed || 0) : 0);
         if (hasRole(p, 'Nécromancien') && C.necroBonus) score += Math.floor(p.own.length / C.necroBonus);
+        if (hasRole(p, 'Nécromancien')) score += necroEnd(p.done);
         if (hasRole(p, 'Nécromancien') && C.necroOccPts) score += C.necroOccPts * p.hand.filter(c => c.t === 'ing' && c.f === 'O').length;
         if (hasRole(p, 'Nécromancien') && C.necroCemPts) score += C.necroCemPts * (C.necroMode === 'cem3' ? (p.cem || []).length : Math.min(C.cemSize || 5, p.hand.length));
         if (hasRole(p, 'Alchimiste') && (C.alchiDistinct || C.alchiAll)) { const d = new Set(p.done.map(c => c[0])).size; score += d * C.alchiDistinct + (d >= 4 ? (C.alchiAll != null ? C.alchiAll : 4) : 0); }
