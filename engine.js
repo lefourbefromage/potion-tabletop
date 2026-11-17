@@ -72,6 +72,8 @@
       buyLimit: 0,
       scoring: 'prestige', cmdGold: 'fixed3', cmdGoldFixed: 2, cmdGoldLeg: 2, cmdSet: 'expo',
       collMin: 1,
+      // ----- IA -----
+      aiVersion: 2, // 1 = ancienne IA (bruit uniforme, pile ou face), 2 = IA corrigée (softmax, lapsus, coups évidents). Un profil peut forcer sa version avec pr.ai
       reuseCaulRoles: [], // rôles qui peuvent réutiliser dans le tour un chaudron vidé par une validation immédiate (ex. ['Alchimiste'])
     };
     // ----- un bloc par rôle : une session d'équilibrage ne modifie QUE le bloc de son rôle -----
@@ -136,6 +138,37 @@
     }));
     function newCaul() { return { cmd: null, slots: [], state: 'fill', delay: 0 }; }
 
+    // ----- IA v2 : outils communs -----
+    // Version d'IA du joueur (le profil peut la forcer : pr.ai = 1 ou 2). En v1, aucun de ces outils ne tire au hasard.
+    // réglages de l'IA v2 (C.aiTune permet de les tester sans toucher au code)
+    // drawMul : la pioche apporte du choix (on garde les meilleures cartes, la limite de main sert de tri) que la valeur moyenne
+    //   d'une carte ne capte pas → +20 %, réglé par tournoi contre la v1. wait : l'attente d'une plus grosse commande fait perdre (désactivée).
+    const TU = Object.assign({ coinStep: 0.3, coinCap: 0.7, tgt: 1.3, junk: 0.7, thrAtk: 1, wait: 0, compl: 1, drawMul: 1.2, keepL: 6 }, C.aiTune || {});
+    // Débutant (stratégie simple) : valeurs « naïves » — achète ce qui sert tout de suite, ne pense pas à compléter une autre commande
+    const TU_SIMPLE = Object.assign({ junk: 0.45, compl: 0, drawMul: 1 }, C.aiTuneSimple || {});
+    const tu = (p, k) => (simple(p) && k in TU_SIMPLE && !(C.aiTune && k in C.aiTune)) ? TU_SIMPLE[k] : TU[k];
+    const ai2 = (p) => !!p && ((p.pr && p.pr.ai) || C.aiVersion || 1) >= 2;
+    const st = (k, n) => { G.stats[k] = (G.stats[k] || 0) + (n == null ? 1 : n); };
+    // température du choix pondéré (en points de prestige) : ~0 pour un Stratège, ~1,3 pour un Débutant
+    const temp = (p) => p.pr.temp != null ? p.pr.temp : 2 * Math.pow(1 - p.pr.reflexion, 1.3);
+    // taux d'erreurs d'inattention (lapsus) : ~0,5 % pour un Stratège, ~13 % pour un Débutant
+    const lapseRate = (p) => p.pr.lapse != null ? p.pr.lapse : 0.2 * Math.pow(1 - p.pr.reflexion, 1.2);
+    // Débutant : stratégie simple (glouton, horizon d'un tour), pas de calcul d'attente
+    const simple = (p) => p.pr.reflexion < 0.4;
+    function lapse(p, kind, f) {
+      if (R() >= lapseRate(p) * (f == null ? 1 : f)) return false;
+      st('lapse_' + kind); return true;
+    }
+    // choix pondéré (softmax) : indice tiré avec une probabilité proportionnelle à exp(valeur / température)
+    function pickSoft(p, vals) {
+      if (!vals.length) return -1;
+      let bi = 0; for (let i = 1; i < vals.length; i++) if (vals[i] > vals[bi]) bi = i;
+      const T = temp(p); if (T < 0.02 || vals.length === 1) return bi;
+      const w = vals.map(v => Math.exp((v - vals[bi]) / T)); const tot = w.reduce((s, x) => s + x, 0);
+      let r = R() * tot; for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return i; }
+      return bi;
+    }
+
     function drawItem() {
       if (!G.items.length && !C.noReshuffle) { G.stats.reshuffles = (G.stats.reshuffles || 0) + 1; const back = G.discard.filter(c => c.t !== 'sort'); G.discard = G.discard.filter(c => c.t === 'sort'); G.items = shuffle(back, R); }
       const c = G.items.pop() || null; if (!c) G.stats.emptyDraws = (G.stats.emptyDraws || 0) + 1; return c;
@@ -163,10 +196,13 @@
     const isPL = () => (C.phases > 8 ? ((G.phase - 1) % 8) + 1 : G.phase) === C.fullMoon;
     const lastPhase = () => G.phase === C.phases;
     const turnsLeft = () => C.phases - G.phase; // tours restants après celui-ci
+    const shopTurnsAfter = () => Math.max(0, C.newMoonEnd ? C.phases - 1 - G.phase : turnsLeft()); // tours restants avec boutiques ouvertes
     // valeur d'une pièce gardée : 1 tant qu'il reste du temps, 0 au dernier tour (sauf Voleur)
     const coinValue = (p) => {
       if (!(C.scoring === 'prestige' && C.smartSpend)) return 1;
       if (hasRole(p, 'Voleur') && G.phase >= C.fullMoon) { const near = p.gold <= (C.thiefThr || 0) + 1; return Math.max(Math.min(1, turnsLeft() * 0.3), 1 / (C.negoDiv || 1) + (near ? 1 : 0)); }
+      // v2 : une pièce ne vaut que par les boutiques encore à venir (à la nouvelle lune elles sont fermées → 0 en phase 7)
+      if (ai2(p)) return Math.min(TU.coinCap, shopTurnsAfter() * TU.coinStep);
       return Math.min(C.coinCap || 0.7, turnsLeft() * 0.25);
     };
 
@@ -196,14 +232,14 @@
       if (hasRole(p, 'Crafteur')) s *= 1 + o * (size(cmd) <= 3 ? 0.6 : -0.2);
       if (hasRole(p, 'Alchimiste')) s *= 1.05;
       // réflexion faible : choix bruité
-      s *= 1 + (1 - p.pr.reflexion) * (R() * 1.6 - 0.8);
+      if (!ai2(p)) s *= 1 + (1 - p.pr.reflexion) * (R() * 1.6 - 0.8); // v2 : pas de bruit ici, le choix pondéré se fait dans chooseTargets
       return s;
     }
     function chooseTargets(p) {
       const avail = handCount(p);
       for (const cau of p.caul) {
         if (cau.cmd || cau.state !== 'fill') continue;
-        let best = null, bs = 0;
+        let best = null, bs = 0; const opts = [];
         for (const cmd of G.board) {
           if (p.caul.some(c => c.target === cmd)) continue;
           let s = scoreCmd(p, cmd, avail);
@@ -213,8 +249,10 @@
           if (s > 0 && p.pr.reflexion > 0.4 && miss > life * 1.5) s *= 0.3;
           // concurrence : plus il y a d'adversaires, plus elle risque d'être prise
           if (s > 0) s *= Math.pow(1 - 0.05 * (P.length - 1), Math.max(0, miss - 1));
+          if (s > 0) opts.push({ cmd, s });
           if (s > bs) { bs = s; best = cmd; }
         }
+        if (ai2(p) && opts.length > 1) best = opts[pickSoft(p, opts.map(o => o.s))].cmd;
         cau.target = best;
       }
     }
@@ -222,6 +260,8 @@
       // utilité d'une carte en main (pour défausse / vente)
       if (c.t === 'ing') {
         let u = nd[c.f] > 0 ? 10 + C.value[c.f] : C.value[c.f] * 0.6;
+        // v2 : un ingrédient demandé par une commande du tableau garde de la valeur ; un Légendaire utile passe avant les sorts
+        if (ai2(p) && !(nd[c.f] > 0) && (c.f === 'L' || G.board.some(cmd => need(cmd)[c.f] > 0))) u += c.f === 'L' ? (TU.keepL || 0) : 1;
         if (hasRole(p, 'Aventurier') && G.phase >= C.fullMoon && C.scoring === 'prestige') {
           const cnt = p.hand.filter(x => x.t === 'ing' && x.f === c.f).length;
           if (cnt <= 1) u += C.advBonus * (0.4 + p.pr.objectif);
@@ -282,13 +322,16 @@
       return { Voleur: cl((q.gold - 4) / 6), Curieux: cl((nh - 5) / 3), Archimage: cl((ns - 1) / 3) };
     }
     // bonus de fin caché estimé (le plus plausible)
-    function estBonus(q) {
+    // v2 : n'utilise que l'information publique (nombre de cartes en main, or, sorts achetés à la boutique)
+    const CHEST_EST = 2.5; // prix moyen estimé d'un objet du coffre du Collectionneur
+    function estBonus(q, obs) {
       const s = suspicion(q);
-      return Math.max(s.Voleur * bonusAs('Voleur', [], q.gold), s.Curieux * bonusAs('Curieux', q.hand, 0), s.Archimage * (C.archiPerSort || 0) * estSorts(q));
+      const cur = ai2(obs) ? Math.min(C.collChest || 3, visibleHand(q)) * CHEST_EST : bonusAs('Curieux', q.hand, 0);
+      return Math.max(s.Voleur * bonusAs('Voleur', [], q.gold), s.Curieux * cur, s.Archimage * (C.archiPerSort || 0) * estSorts(q));
     }
     // menace visible : prestige déjà marqué (public), potions en cours, or, + bonus caché estimé (selon la réflexion de l'observateur)
     function leaderScore(q, obs) {
-      const est = obs ? estBonus(q) * obs.pr.reflexion * 0.8 : 0;
+      const est = obs ? estBonus(q, obs) * obs.pr.reflexion * 0.8 : 0;
       return leaderScoreBase(q) + est;
     }
     function leaderScoreBase(q) {
@@ -303,7 +346,7 @@
       if (C.distractionMode !== 'combo') return false;
       const di = att.hand.findIndex(c => c.t === 'sort' && c.k === 'distraction'); if (di < 0) return false;
       const v = attackValue(att, tgt, k);
-      if (v < 2 && R() < att.pr.reflexion) return false; // pas la peine de griller une carte rare
+      if (v < 2 && (ai2(att) || R() < att.pr.reflexion)) return false; // pas la peine de griller une carte rare
       toDiscard(att, att.hand.splice(di, 1)[0]); G.stats.distractions = (G.stats.distractions || 0) + 1;
       L(`  ${name(att)} contre avec Distraction !`);
       if (isPL()) { tgt.perm.forEach(x => G.discard.push({ t: 'sort', k: x })); tgt.perm = []; }
@@ -324,7 +367,15 @@
         if (hi >= 0) {
           const keep = hasRole(tgt, 'Archimage') && turnsLeft() <= 1 ? (C.archiPerSort || 0) : 0; // garder le sort pour ses points ?
           const dmg = attackValue(att, tgt, k) / Math.max(0.35, 1) ; 
-          if (dmg >= keep || R() > tgt.pr.reflexion) {
+          let play;
+          if (!ai2(tgt)) play = dmg >= keep || R() > tgt.pr.reflexion;
+          else {
+            // coup évident : on se défend toujours quand l'attaque coûte une potion ; sinon, oubli possible (lapsus)
+            const costly = k === 'surchauffe' || (k === 'souffle' && dmg >= 3);
+            play = dmg >= keep || costly;
+            if (play && !costly && lapse(tgt, 'defense')) play = false;
+          }
+          if (play) {
             const d = tgt.hand.splice(hi, 1)[0]; toDiscard(tgt, d); G.stats.defPlayed = (G.stats.defPlayed || 0) + 1;
             L(`  ${name(tgt)} montre ${d.k} pour annuler l'attaque.`);
             if (useCounter(att, tgt, k)) { applyEffect(att, tgt, k, pl); return; }
@@ -410,6 +461,8 @@
       if (C.defenseOneTurn !== false && p.defs.length) { for (const k of p.defs) toDiscard(p, { t: 'sort', k }); G.stats.defExpired = (G.stats.defExpired || 0) + p.defs.length; p.defs = []; }
       L(`${name(p)}${p.role ? ' (' + p.role + ')' : ''} — ${p.gold} or, ${p.hand.length} cartes`);
       if (p.skip) { p.skip--; return; }
+      // v2 : lapsus « oubli du pouvoir de rôle ce tour-ci » (pouvoirs actifs : Archimage, Alchimiste, Voleur, Nécromancien)
+      p._forget = ai2(p) && !!p.role && ['Archimage', 'Alchimiste', 'Voleur', 'Nécromancien'].some(r => hasRole(p, r)) && lapse(p, 'pouvoir', 0.5);
       // 0. pouvoirs de début de tour
       if (hasRole(p, 'Aventurier')) {
         const pw = (C.aventurier || {}).power || 'draw1';
@@ -420,12 +473,24 @@
       }
       if (hasRole(p, 'Archimage')) {
         const ap = (C.archimage || {}).power || 'ifNone';
-        if (ap === 'drawCast') for (let ac = 0; ac < (C.archiCount || 1); ac++) {
+        if (ap === 'drawCast' && ai2(p)) for (let ac = 0; ac < (C.archiCount || 1); ac++) {
+          // v2 : le sort gratuit est évalué avec la vraie main (Distraction, Troc…) et lancé dès que sa valeur attendue est positive
+          const c = drawSort(); if (!c) continue;
+          st('archiFree'); p.hand.push(c);
+          if (!p._forget) spellPhase(p, c);
+          const cast = !p.hand.includes(c);
+          if (cast) { G.stats.cast = (G.stats.cast || 0) + 1; p.prestige = (p.prestige || 0) + (C.archiCastBonus || 0); if (G.phase >= C.fullMoon) p.casts = (p.casts || 0) + 1; }
+          else {
+            st('archiLost'); if (OFFENSIVE.includes(c.k) && P.some(q => q !== p && attackValue(p, q, c.k) > 0)) st('archiLostAtk');
+            const acm = C.archiCastMode || (C.archiCastOrDiscard ? 'discard' : 'keep');
+            if (acm !== 'keep') { p.hand.splice(p.hand.indexOf(c), 1); if (acm === 'under') G.sorts.unshift(c); else { toDiscard(p, c); if (acm === 'sell') { p.gold += 1; G.stats.archiSold = (G.stats.archiSold || 0) + 1; } } }
+          }
+        } else if (ap === 'drawCast') for (let ac = 0; ac < (C.archiCount || 1); ac++) {
           const c = drawSort();
           if (c) {
             const saved = p.hand; p.hand = [c];
             spellPhase(p);
-            const cast = !p.hand.includes(c); if (cast) { G.stats.cast = (G.stats.cast || 0) + 1; p.prestige = (p.prestige || 0) + (C.archiCastBonus || 0); }
+            const cast = !p.hand.includes(c); st('archiFree'); if (!cast) { st('archiLost'); if (OFFENSIVE.includes(c.k) && P.some(q => q !== p && attackValue(p, q, c.k) > 0)) st('archiLostAtk'); } if (cast) { G.stats.cast = (G.stats.cast || 0) + 1; p.prestige = (p.prestige || 0) + (C.archiCastBonus || 0); }
             if (cast && G.phase >= C.fullMoon) p.casts = (p.casts || 0) + 1;
             const acm = C.archiCastMode || (C.archiCastOrDiscard ? 'discard' : 'keep');
             if (!cast && acm === 'discard') { p.hand.forEach(x => toDiscard(p, x)); p.hand = []; }
@@ -442,7 +507,7 @@
           if (!permT && !full && (turnsLeft() <= 3 || R() < 0.6)) { const c = drawSort(); if (c) { p.hand.push(c); p._archiDrew = true; } }
         } else if (ap === 'always' || !p.hand.some(c => c.t === 'sort')) { const c = drawSort(); if (c) p.hand.push(c); }
       }
-      if (hasRole(p, 'Nécromancien') && C.necroMode === 'ghoul') {
+      if (hasRole(p, 'Nécromancien') && C.necroMode === 'ghoul' && !p._forget) {
         const nd = totalNeeds(p);
         for (let k = 0; k < (C.ghoulN || 2); k++) {
           const ings = G.discard.filter(c => c.t === 'ing'); if (!ings.length) break;
@@ -517,7 +582,7 @@
         if (wantDef) { if (def.perm.length) G.discard.push({ t: 'sort', k: def.perm.pop() }); else G.discard.push({ t: 'sort', k: def.defs.pop() }); L(`  ${name(p)} (Voleur) désamorce une défense de ${name(def)}.`); p._thiefDisarm = true; }
         else if (rich && rich.gold > 0) { rich.gold--; p.gold++; L(`  ${name(p)} (Voleur) vole 1 pièce à ${name(rich)}.`); }
       }
-      if (hasRole(p, 'Voleur') && C.thiefMarket) {
+      if (hasRole(p, 'Voleur') && C.thiefMarket && !p._forget) {
         const nd = totalNeeds(p);
         // meilleur objet du marché
         let bestItem = null, bestV = 0, from = null;
@@ -607,7 +672,9 @@
         for (const c of extra) { const t = c.t === 'ing' ? 'ingrédient' : c.t === 'sort' ? 'sort' : 'bonus'; G.stats.forcedType = G.stats.forcedType || {}; G.stats.forcedType[t] = (G.stats.forcedType[t] || 0) + 1; }
         p.forced = (p.forced || 0) + extra.length; p.forcedTimes = (p.forcedTimes || 0) + 1; G.stats.forced = (G.stats.forced || 0) + extra.length; G.stats.forcedTimes = (G.stats.forcedTimes || 0) + 1;
         if (G.phase < C.fullMoon) G.stats.forcedEarly = (G.stats.forcedEarly || 0) + extra.length;
+        st('forcedL', extra.filter(c => c.t === 'ing' && c.f === 'L').length); st('forcedSort', extra.filter(c => c.t === 'sort').length);
       }
+      if (G.phase === C.phases - 1) p._goldShop = p.gold; // or restant après la dernière boutique (si la nouvelle lune les ferme)
     }
     function gain(p, c) {
       if (c.t === 'bonus' && c.k === 'grimoire') { toDiscard(p, c); const s = drawSort(); if (s) p.hand.push(s); G.stats.grimoires = (G.stats.grimoires || 0) + 1; return; }
@@ -663,12 +730,23 @@
           else if (c.t === 'bonus') cands.push({ cost: dc(C.price[c.k]), val: bonusValue(p, c.k, nd) });
         }
         if (magOpen()) for (const c of G.magician) cands.push({ cost: dc(C.sorts[c.k][1]), val: sortValue(p, c.k) });
+        const v2 = ai2(p);
         cands.map(x => ({ ...x, net: x.val - x.cost * v })).filter(x => x.net > 0).sort((a, b) => b.net - a.net)
           .forEach(x => { if (x.cost <= budget && !thiefGuard(p, x.cost)) { budget -= x.cost; gainBuy += x.net; } });
         const dv = drawItemValue(p, nd);
-        const gainDraw = C.draw * dv * (hasRole(p, 'Aventurier') && (C.aventurier || {}).power === 'draw3keep2' ? 1.35 : 1) + (C.drawPlusSort ? avgSortDraw(p) : 0);
+        let gainDraw;
+        if (!v2) gainDraw = C.draw * dv * (hasRole(p, 'Aventurier') && (C.aventurier || {}).power === 'draw3keep2' ? 1.35 : 1) + (C.drawPlusSort ? avgSortDraw(p) : 0);
+        else {
+          // v2 : l'Aventurier pioche bien 3 cartes (la v1 n'en comptait que 2). Piocher main pleine n'est pas pénalisé :
+          // la limite de main sert de tri (on garde les meilleures), mesuré plus fort que de l'éviter.
+          const nItems = C.draw + (hasRole(p, 'Aventurier') && (C.aventurier || {}).power === 'draw3' ? 1 : 0);
+          gainDraw = (nItems * dv + (C.drawPlusSort ? avgSortDraw(p) : 0)) * tu(p, 'drawMul');
+        }
         let choice = gainBuy > gainDraw;
-        if (R() > p.pr.reflexion) choice = R() < 0.4;
+        if (!v2) { if (R() > p.pr.reflexion) choice = R() < 0.4; }
+        // v2 : choix pondéré (les erreurs portent sur les choix serrés) ; dernière boutique avant la nouvelle lune = coup évident
+        else if (!(C.newMoonEnd && shopTurnsAfter() === 0 && shopsOpen())) choice = pickSoft(p, [gainDraw, gainBuy]) === 1;
+        st('mainDec'); if (choice !== (gainBuy > gainDraw)) st('mainFlip');
         goMarket = choice;
       }
       if (hasRole(p, 'Voleur') && (C.negociant || {}).mission === 'achats' && R() < p.pr.objectif && (buyable.length || G.merchant.length)) goMarket = true;
@@ -748,6 +826,7 @@
       const mn = C.collMin != null ? C.collMin : 1;
       const pr = k => Math.max(mn, (C.price[k] != null ? C.price[k] : 0) - disc);
       const sp = k => Math.max(mn, C.sorts[k][1] - disc);
+      const v2 = ai2(p), thr = v2 ? 0.05 : 0.2;
       while (buys-- > 0) {
         const opts = [];
         const cv = coinValue(p);
@@ -756,7 +835,7 @@
           if (p.gold < cost) continue;
           const val = c.t === 'ing' ? ingValue(p, c.f, nd) : c.t === 'bonus' ? bonusValue(p, c.k, nd) : 0;
           const s = val - cost * cv;
-          if (s > 0.2) opts.push({ c, from: 'm', s, cost });
+          if (s > thr) opts.push({ c, from: 'm', s, cost });
         }
         if (magOpen()) {
           const ticket = p.hand.findIndex(c => c.t === 'bonus' && c.k === 'ticket');
@@ -764,12 +843,12 @@
             const cost = ticket >= 0 ? 0 : sp(c.k);
             if (p.gold < cost) continue;
             const s = sortValue(p, c.k) - cost * cv;
-            if (s > 0.2) opts.push({ c, from: 'g', s, cost, ticket });
+            if (s > thr) opts.push({ c, from: 'g', s, cost, ticket });
           }
         }
         if (!opts.length) break;
         opts.sort((a, b) => b.s - a.s);
-        const o = R() < p.pr.reflexion ? opts[0] : opts[Math.floor(R() * opts.length)];
+        const o = v2 ? opts[pickSoft(p, opts.map(x => x.s))] : R() < p.pr.reflexion ? opts[0] : opts[Math.floor(R() * opts.length)];
         if (thiefGuard(p, o.cost)) break;
         if (o.from === 'm') { G.merchant.splice(G.merchant.indexOf(o.c), 1); p.gold -= o.cost; gain(p, o.c); }
         else {
@@ -790,11 +869,24 @@
       if (!p.role || C.scoring !== 'prestige') return 0;
       return (roleBonus(p, p.hand.concat([c]), p.gold) - roleBonus(p, p.hand, p.gold)) * endWeight(p);
     }
+    // v2 : commande du tableau qu'un seul ingrédient de la famille f permettrait de poser tout de suite (chaudron libre)
+    function completerFor(p, f) {
+      if (!p.caul.some(c => c.state === 'fill' && !c.cmd)) return null;
+      const h = handCount(p); let best = null;
+      for (const cmd of G.board) {
+        const n0 = need(cmd); if (n0[f] <= h[f]) continue;
+        let miss = 0; for (const g of FAM) miss += Math.max(0, n0[g] - h[g]);
+        if (miss === 1 && (!best || cmdValue(cmd, C) > cmdValue(best, C))) best = cmd;
+      }
+      return best;
+    }
     function ingValue(p, f, nd) {
-      const t = (nd[f] > 0) ? targetFor(p, f) : null;
+      let t = (nd[f] > 0) ? targetFor(p, f) : null;
+      if (!t && ai2(p) && tu(p, 'compl')) t = completerFor(p, f);
       let v;
-      if (t) v = cmdValue(t, C) / size(t) * 1.3; // complète une commande visée
-      else v = C.value[f] * 0.45 * Math.min(1, turnsLeft() / 3); // servira peut-être plus tard
+      const v2 = ai2(p);
+      if (t) v = cmdValue(t, C) / size(t) * (v2 ? TU.tgt : 1.3); // complète une commande visée
+      else v = C.value[f] * (v2 ? tu(p, 'junk') : 0.45) * Math.min(1, turnsLeft() / 3); // servira peut-être plus tard
       if (lastPhase() && !C.newMoonEnd && !(hasRole(p, 'Alchimiste') && ['all', 'small', 'small4'].includes(C.alchiMode))) v = 0;
       return v + roleDelta(p, { t: 'ing', f });
     }
@@ -890,7 +982,8 @@
         if (visibleHand(q) < 1) return 0;
         const ns = estSorts(q);
         v = 2.5 * x;
-        v += s.Curieux * (bonusAs('Curieux', q.hand, 0) - bonusAs('Curieux', q.hand.slice(x), 0)) * p.pr.reflexion;
+        if (ai2(p)) v += s.Curieux * x * 1.0 * p.pr.reflexion; // v2 : main inconnue → perte moyenne estimée par carte volée
+        else v += s.Curieux * (bonusAs('Curieux', q.hand, 0) - bonusAs('Curieux', q.hand.slice(x), 0)) * p.pr.reflexion;
         v += s.Archimage * (C.archiPerSort || 0) * x * ns / q.hand.length * p.pr.reflexion;
       }
       // frapper le leader rapporte plus que frapper le dernier
@@ -913,29 +1006,39 @@
       }
       return Math.min(0.85, q.defs.length * 0.3);
     }
-    function spellPhase(p) {
+    // free : sort gratuit de l'Archimage (v2) — seul ce sort peut être lancé, il est perdu s'il ne l'est pas
+    function spellPhase(p, free) {
       if (C.genieNow && useGenie(p, true)) return;
-      const sorts = p.hand.filter(c => c.t === 'sort');
+      const sorts = free ? [free] : p.hand.filter(c => c.t === 'sort');
+      const src = free ? [free] : p.hand;
       if (!sorts.length) return;
       const pl = isPL();
-      const archiKeep = hasRole(p, 'Archimage') && C.scoring === 'prestige' && (C.archiPerSort || 0) > 0 && (turnsLeft() === 0 || (turnsLeft() === 1 && R() < p.pr.objectif));
+      const archiKeep = !free && hasRole(p, 'Archimage') && C.scoring === 'prestige' && (C.archiPerSort || 0) > 0 && (turnsLeft() === 0 || (turnsLeft() === 1 && R() < p.pr.objectif));
       const opp = P.filter(q => q !== p);
       // attaque : chaque couple (sort, cible) est évalué
       const offs = sorts.filter(c => OFFENSIVE.includes(c.k));
       if (offs.length && !archiKeep) {
-        const combo = C.distractionMode === 'combo' && sorts.some(x => x.k === 'distraction');
-        let best = null;
+        const combo = C.distractionMode === 'combo' && (free ? p.hand : sorts).some(x => x.k === 'distraction');
+        let best = null; const cands = [];
         for (const c of offs) for (const q of opp) {
           let v = attackValue(p, q, c.k); if (v <= 0) continue;
           const pb = blockChance(p, q, c.k, false);
           let useDis = false, ev = v * (1 - pb);
           if (combo && pb > 0 && C.defenseMode !== 'reaction') { const evD = v - 2.5; if (evD > ev) { ev = evD; useDis = true; } } // Distraction a un coût (carte rare)
-          ev *= 1 + (1 - p.pr.reflexion) * (R() * 1.2 - 0.6); // jugement imparfait
+          if (!ai2(p)) ev *= 1 + (1 - p.pr.reflexion) * (R() * 1.2 - 0.6); // jugement imparfait (v1)
+          cands.push({ c, q, ev, useDis });
           if (!best || ev > best.ev) best = { c, q, ev, useDis };
         }
         // seuil : valeur de garder le sort pour plus tard, abaissée par l'agressivité
-        const thr = (turnsLeft() === 0 ? 0.3 : 2.2) * (1.3 - p.pr.agressivite) * (pl ? 0.7 : 1);
-        if (best && best.ev > thr) {
+        let thr = (turnsLeft() === 0 ? 0.3 : 2.2) * (1.3 - p.pr.agressivite) * (pl ? 0.7 : 1) * (ai2(p) ? TU.thrAtk : 1);
+        let go = best && best.ev > thr;
+        if (ai2(p) && cands.length) {
+          // v2 : sort gratuit (perdu sinon) ou dernier tour (un sort gardé ne vaut plus rien) = coup évident, lancé dès que sa valeur est positive ;
+          // sinon choix pondéré entre les attaques et « garder le sort » (valeur thr)
+          if (free || turnsLeft() === 0) { thr = 0; go = best.ev > 0; }
+          else { const i = pickSoft(p, cands.map(x => x.ev).concat([thr])); go = i < cands.length && cands[i].ev > 0; if (go) best = cands[i]; }
+        }
+        if (go) {
           const { c, q: tgt } = best;
           p.hand.splice(p.hand.indexOf(c), 1); toDiscard(p, c);
           let ign = false;
@@ -981,7 +1084,7 @@
       if (archiKeep) return;
       const nd = totalNeeds(p);
       if (useGenie(p, false)) return;
-      const fou = p.hand.find(c => c.t === 'sort' && c.k === 'fouille');
+      const fou = src.find(c => c.t === 'sort' && c.k === 'fouille');
       if (fou) {
         const want = G.discard.filter(c => c.t === 'ing' && nd[c.f] > 0).sort((a, b) => C.value[b.f] - C.value[a.f]);
         if (want.length) {
@@ -990,7 +1093,7 @@
           return;
         }
       }
-      const sta = p.hand.find(c => c.t === 'sort' && c.k === 'stagiaire');
+      const sta = src.find(c => c.t === 'sort' && c.k === 'stagiaire');
       if (sta) {
         p.hand.splice(p.hand.indexOf(sta), 1); toDiscard(p, sta);
         const got = []; for (let i = 0; i < 4; i++) { const c = drawItem(); if (c) got.push(c); }
@@ -998,7 +1101,7 @@
         const k = pl ? 3 : 2; got.slice(0, k).forEach(c => gain(p, c)); G.items.unshift(...got.slice(k));
         return;
       }
-      const troc = p.hand.find(c => c.t === 'sort' && c.k === 'troc');
+      const troc = src.find(c => c.t === 'sort' && c.k === 'troc');
       if (troc) {
         const target = G.merchant.find(c => c.t === 'ing' && nd[c.f] > 0);
         const junk = p.hand.filter(c => c.t === 'ing' && nd[c.f] <= 0 && !keepForMission(p, c));
@@ -1017,7 +1120,7 @@
       // Règle : 1 craft par chaudron et par tour. Un chaudron vidé dans le tour (Eau de lune, nouvelle lune…)
       // ne resert pas ce tour-ci, sauf pour un rôle de C.reuseCaulRoles (1 craft de plus, variante à tester).
       let extra = (C.reuseCaulRoles || []).some(r => hasRole(p, r)) ? 1 : 0;
-      const before = new Set(p.caul);
+      const before = new Set(p.caul); const w0 = G.stats.waited || 0;
       for (let pass = 0; pass < (extra ? 2 : 1); pass++)
       for (const cau of p.caul) {
         if (cau.state !== 'fill') continue;
@@ -1036,14 +1139,14 @@
         const h = handCount(p);
         const instant = (cmd) => { if ((C.newMoonEnd && lastPhase())) return true; if (hasRole(p, 'Alchimiste')) { const am = C.alchiMode || 'all'; if (am === 'all' || (am === 'small' && size(cmd) <= 3) || (am === 'small4' && size(cmd) <= 4)) return true; } return p.hand.some(c => c.t === 'bonus' && c.k === 'eau'); };
         const rb0 = roleBonus(p, p.hand, p.gold);
-        let best = null, bs = 0, bestMode = null;
+        let best = null, bs = 0, bestMode = null; const cands = [];
         for (const cmd of G.board) {
           const nd = need(cmd); let miss = 0, missF = null;
           for (const f of FAM) { const d = Math.max(0, nd[f] - h[f]); miss += d; if (d) missF = f; }
           let mode = null;
           if (miss === 0) mode = 'full';
           else if (miss === 1 && pierreIdx() >= 0 && isPL()) mode = 'pierrePL';
-          else if (miss === 1 && (pierreIdx() >= 0 || (C.alchiTrans && hasRole(p, 'Alchimiste'))) && !pierreUsedThisTurn && missF !== 'L') {
+          else if (miss === 1 && (pierreIdx() >= 0 || (C.alchiTrans && hasRole(p, 'Alchimiste') && !p._forget)) && !pierreUsedThisTurn && missF !== 'L') {
             // transformer une carte inutile pour cette recette
             const spare = p.hand.some(c => c.t === 'ing' && h[c.f] > (nd[c.f] || 0));
             if (spare) mode = 'pierre';
@@ -1063,12 +1166,24 @@
             if (s <= 0) continue;
           }
           if (hasRole(p, 'Crafteur')) s += 3 * p.pr.objectif;
-          s *= 1 + (1 - p.pr.reflexion) * (R() * 0.8 - 0.4);
+          if (!ai2(p)) s *= 1 + (1 - p.pr.reflexion) * (R() * 0.8 - 0.4); // v1 : bruit uniforme
+          cands.push({ cmd, s, mode });
           if (s > bs) { bs = s; best = cmd; bestMode = mode; }
         }
         if (!best) continue;
+        // v2 : poser sur la commande qui sort ou au dernier tour = coup évident (meilleur choix, jamais bruité) ;
+        // sinon lapsus « combo non vu » possible, puis choix pondéré entre les combos posables
+        const expiring = G.board[G.board.length - 1];
+        const obvious = ai2(p) && (lastPhase() || cands.some(x => x.cmd === expiring));
+        if (ai2(p) && !obvious) {
+          if (lapse(p, 'combo')) continue;
+          if (cands.length > 1) { const i = pickSoft(p, cands.map(x => x.s)); best = cands[i].cmd; bestMode = cands[i].mode; }
+        }
         // attendre une commande bien plus grosse, presque prête, qui utilise les mêmes cartes ?
-        if (p.pr.reflexion > 0.5 && turnsLeft() >= 2 && R() < p.pr.reflexion) {
+        const think = ai2(p)
+          ? TU.wait && p.pr.reflexion > 0.5 && turnsLeft() >= 2 && !simple(p) && !(obvious && best === expiring) && !lapse(p, 'myopie')
+          : p.pr.reflexion > 0.5 && turnsLeft() >= 2 && R() < p.pr.reflexion;
+        if (think) {
           const vA = cmdValue(best, C), ndA = need(best);
           let wait = false;
           for (const cmd of G.board) {
@@ -1092,7 +1207,8 @@
         if (bestMode === 'pierre') {
           const f = FAM.find(x => nd[x] > handCount(p)[x]);
           const hc = handCount(p);
-          const j = p.hand.findIndex(c => c.t === 'ing' && hc[c.f] > (nd[c.f] || 0));
+          let j = p.hand.findIndex(c => c.t === 'ing' && hc[c.f] > (nd[c.f] || 0));
+          if (ai2(p)) { const tn = totalNeeds(p); let ju = 1e9; p.hand.forEach((c, i) => { if (c.t === 'ing' && hc[c.f] > (nd[c.f] || 0)) { const u = cardUse(p, c, tn); if (u < ju) { ju = u; j = i; } } }); } // v2 : transforme la carte la moins utile (jamais un Légendaire utile en premier)
           const c = p.hand.splice(j, 1)[0]; G.discard.push(c); p.hand.push({ t: 'ing', f });
           pierreUsedThisTurn = true; G.stats.pierreUsed++;
         }
@@ -1108,6 +1224,18 @@
         onComplete(p, cau);
       }
       G.discard = G.discard.filter(c => !c.ghost);
+      // compteur : chaudron libre (pas utilisé ce tour) alors qu'un combo complet est en main
+      const free = p.caul.filter(c => before.has(c) && c.state === 'fill' && !c.cmd);
+      if (free.length) {
+        st('turnsFree'); const h = handCount(p);
+        const ok = G.board.filter(cmd => FAM.every(f => need(cmd)[f] <= h[f]));
+        if (ok.length && (!lastPhase() || C.newMoonEnd)) {
+          st('missCombo'); if ((G.stats.waited || 0) > w0) st('missComboWait');
+          G.stats.missByProf = G.stats.missByProf || {}; G.stats.missByProf[p.pr.name] = (G.stats.missByProf[p.pr.name] || 0) + 1;
+          if (ok.includes(G.board[G.board.length - 1])) st('missExpiring');
+          if (lastPhase()) st('missLast');
+        }
+      }
     }
 
     // ----- déroulement -----
@@ -1131,6 +1259,7 @@
     // décompte
     const res = P.map(p => {
       for (const cau of p.caul) if (cau.state === 'decoct' || (cau.cmd && cau.slots.length)) G.stats.lostAtEnd += cau.state === 'decoct' ? 1 : 0;
+      if (!hasRole(p, 'Voleur')) { st('goldN'); st('goldEnd', p.gold); st('goldShop', p._goldShop || 0); }
       const h = handCount(p);
       let mission = false;
       switch (p.role) {
@@ -1185,7 +1314,7 @@
         p._bonus = score - base0;
       }
       return {
-        i: p.i, role: p.role, roles: p.roles || [p.role], profile: p.pr.name, gold: p.gold, mission, hasMission,
+        i: p.i, role: p.role, roles: p.roles || [p.role], profile: p.pr.name, ai: ai2(p) ? 2 : 1, gold: p.gold, mission, hasMission,
         score: score != null ? score : p.gold + (mission ? (hasRole(p, 'Voleur') && (C.negociant || {}).bonus != null ? C.negociant.bonus : (hasRole(p, 'Archimage') && (C.archimage || {}).bonus != null ? C.archimage.bonus : C.missionBonus)) : 0) + (hasRole(p, 'Curieux') && (C.curieux || {}).perCard ? Math.min(8, h.H + h.O + h.M + h.L) : 0), done: p.done.length,
         endGold: p.gold, endHand: p.hand.length, thiefTries: p.thiefTries || 0, cemN: (p.cem || []).length, forced: p.forced || 0, forcedTimes: p.forcedTimes || 0, rarities: p.done.map(c => c[0]), prestige: p.prestige || 0, bonus: p._bonus || 0, attacks: p.attacksMade, taken: p.attacksTaken, own: p.own.length,
       };

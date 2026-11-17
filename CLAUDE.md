@@ -14,7 +14,8 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 - `ui.html` : interface du simulateur, contient le marqueur `/*ENGINE*/`.
 - Build : `node outils/build.js` (régénère `simulateur-potion.html`, fichier ignoré par git).
 - `test-role.js` : `node test-role.js <Rôle> [parties]` mesure le % de victoire du rôle avec les règles actuelles puis chaque variante de `variantes/<role>.js`.
-- `outils/empreinte.js` : empreinte des résultats (seeds fixes). Doit rester identique après un changement censé ne rien modifier au jeu (refactor, mise en forme).
+- `outils/empreinte.js` : empreinte des résultats (seeds fixes), en IA v1 et v2. Doit rester identique après un changement censé ne rien modifier au jeu (refactor, mise en forme). L'empreinte v1 vaut toujours `9a6644b2…`.
+- IA : `C.aiVersion` (2 par défaut, 1 = ancienne IA, ou `pr.ai` par profil). Outils : `outils/diagnostic-ia.js` (compteurs natifs), `outils/tournoi-ia.js` (v2 contre v1), `outils/roles-ia.js` (% de victoire des rôles en v1/v2), `outils/reglage-ia.js` (tester `C.aiTune`). Détails et mesures : `docs/diagnostic-ia.md`.
 
 ## Travail en parallèle (une session par rôle)
 
