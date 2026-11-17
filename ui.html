@@ -165,7 +165,7 @@ details summary { cursor: pointer; font-weight: 700; }
         <label class="f" for="craftBonus">Ingénieur : points pour 2 commandes<input id="craftBonus" type="number" min="0" step="1" value="1"></label>
         <label class="f" for="craftCaul">Ingénieur : 2e chaudron<select id="craftCaul"><option value="0">Non</option><option value="1">Oui</option></select></label>
         <label class="f" for="advBonus">Aventurier : points<input id="advBonus" type="number" min="0" value="4"></label>
-        <label class="f" for="advMode">Aventurier : compté<select id="advMode"><option value="none">Aucun bonus de fin</option><option value="epicLeg">par commande Épique ou Légendaire validée</option><option value="perFam">par famille en main</option><option value="threeFam">si 3 familles en main</option><option value="allFam">si les 4 familles en main</option></select></label>
+        <label class="f" for="advMode">Aventurier : compté<select id="advMode"><option value="none">Aucun bonus de fin</option><option value="epicLeg" selected>par commande Épique ou Légendaire validée</option><option value="perFam">par famille en main</option><option value="threeFam">si 3 familles en main</option><option value="allFam">si les 4 familles en main</option></select></label>
         <label class="f" for="thiefMode">Voleur : vol<select id="thiefMode"><option value="diceFree" selected>Aux dés, gratuit chaque tour</option><option value="free">Gratuit chaque tour (1 pièce ou 1 défense)</option><option value="diceAction">Aux dés, à la place de piocher/acheter</option></select></label>
         <label class="f" for="negoDiv">Voleur : 1 point pour X pièces<select id="negoDiv"><option value="2">2</option><option value="1">1</option></select></label>
         <label class="f" for="thiefFixed">Voleur : bonus si objectif<input id="thiefFixed" type="number" min="0" step="1" value="8"></label>
@@ -176,7 +176,7 @@ details summary { cursor: pointer; font-weight: 700; }
         <label class="f" for="rolesPerPlayer">Rôles par joueur<select id="rolesPerPlayer"><option value="auto">2 à 2-3 joueurs, 1 à 4-5</option><option value="1">1</option><option value="2">2</option></select></label>
         <label class="f" for="collChest">Collectionneur : places dans le coffre (0 = ancien Collectionneur)<input id="collChest" type="number" min="0" step="1" value="3"></label>
         <label class="f" for="chestIncome">Collectionneur : pièces par objet du coffre, chaque tour<input id="chestIncome" type="number" min="0" step="1" value="1"></label>
-        <label class="f" for="advEL">Aventurier : points par Épique/Légendaire<input id="advEL" type="number" min="0" step="1" value="5"></label>
+        <label class="f" for="advEL">Aventurier : points par Épique/Légendaire<input id="advEL" type="number" min="0" step="1" value="1"></label>
         <label class="f" for="necroOccPts">Nécromancien : points par Occulte en main<input id="necroOccPts" type="number" min="0" step="1" value="0"></label>
         <label class="f" for="collDiscount">Collectionneur : réduction au marché (prix minimum 1)<input id="collDiscount" type="number" min="0" step="1" value="0"></label>
         <label class="f" for="curDiv">Collectionneur : 1 point pour X cartes<input id="curDiv" type="number" min="1" step="1" value="2"></label>
