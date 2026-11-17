@@ -6,7 +6,7 @@ const base = require('./profils.js');
 const N = +process.argv[2] || 2000;
 const tables = (process.argv[3] || '2,3,4,5').split(',').map(Number);
 const versions = (process.argv[4] || '1,2').split(',').map(Number);
-const AFF = { Crafteur: 'Ingénieur', Curieux: 'Collectionneur' };
+const AFF = { Crafteur: 'Ingénieur', Curieux: 'Radin' };
 for (const ai of versions) {
   const rows = {}; const score = {};
   for (const n of tables) {

@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path');
 const S = require('./engine.js');
 const base = require('./outils/profils.js'); // tous au même niveau (voir outils/profils.js)
-const NOMS = { Ingénieur: 'Crafteur', Collectionneur: 'Curieux' };
+const NOMS = { Ingénieur: 'Crafteur', Collectionneur: 'Curieux', Radin: 'Curieux' };
 const arg = process.argv[2] || 'Archimage';
 const role = NOMS[arg] || arg;
 const N = +process.argv[3] || 2500;
