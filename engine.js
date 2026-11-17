@@ -100,7 +100,7 @@
     });
     Object.assign(C, { // Nécromancien
       cemSize: 3, necroCemPts: 0, necroDraw: true,
-      ghoulN: 1, ghoulNoL: null, ghoulAny: true, ghoulDeck: true, necroJoker: 'all', necroOcc: 0, necroOccDiv: 1, necroOccCmd: 0, necroOccMin: 1, necroOccFixed: 6, necroOccThr: 8, necroBig: 0, necroDoneDiv: 0, necroDonePts: 1, necroFixed: 0, necroThr: 4, necroThrOcc: false,
+      ghoulN: 1, ghoulNoL: null, ghoulAny: true, ghoulDeck: true, necroJoker: 1, necroOcc: 0, necroOccDiv: 1, necroOccCmd: 0, necroOccMin: 1, necroOccFixed: 6, necroOccThr: 6, necroBig: 0, necroDoneDiv: 0, necroDonePts: 1, necroFixed: 0, necroThr: 4, necroThrOcc: false,
     });
     return C;
   }

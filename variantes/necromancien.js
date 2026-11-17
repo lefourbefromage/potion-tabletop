@@ -7,7 +7,7 @@
 // Bonus : necroOccFixed/necroOccThr (+X dès N Occultes demandés par ses commandes validées), necroOccCmd/necroOccMin,
 //   necroOcc/necroOccDiv, necroBig, necroDoneDiv/necroDonePts, necroFixed/necroThr (+X dès N commandes).
 // 1er tour (goule 2 ingrédients sans Légendaire) : +6 dès 6 Occultes = 53/33/24/20 ; 2 pts/cde 2+ Occ. = 52/33/23/20 ; +6 dès 6 cdes = 53/34/24/20.
-// Retenu en défaut (17/11) : goule 1 objet (Lég. ok, pioche si défausse vide) + Occulte joker illimité + 6 pts dès 8 Occultes validés.
+// Choix de Vincent (17/11) : goule 1 objet (Lég. ok, pioche si défausse vide) + 1 Occulte joker par commande + 6 pts dès 6 Occultes validés.
 const R = (C, n) => { C.ghoulNoL = null; C.ghoulAny = true; C.ghoulDeck = true; C.ghoulN = n; C.necroJoker = 0; C.necroOccFixed = 0; C.necroFixed = 0; C.necroOccCmd = 0; };
 module.exports = [
   ['Ancienne règle (2 ingr., Lég. ok, sans bonus)', C => { R(C, 2); C.ghoulAny = false; C.ghoulDeck = false; }],

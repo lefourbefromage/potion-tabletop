@@ -58,7 +58,7 @@ Noms internes ≠ noms affichés : `Crafteur` = Ingénieur, `Curieux` = Collecti
 | Collectionneur | Coffre de 3 objets inviolables hors limite de main ; +1 pièce par objet du coffre à chaque tour | Prix des objets différents du coffre | OK |
 | Archimage | 1 sort gratuit par tour, lancé tout de suite sinon défaussé | 2 pts par sort différent en main | Un peu faible à 4–5 j — en réflexion |
 | Alchimiste | Transmutation 1×/tour (comme la Pierre) | 1 pt par difficulté différente validée, +4 si les 4 | Un peu faible — en réflexion |
-| Nécromancien | Une goule ramène 1 objet **au hasard** de la défausse par tour (pioche si elle est vide ; garder ou revendre, Légendaires autorisés). **Occulte joker** : un Occulte peut remplacer n'importe quel ingrédient non Légendaire | +6 pts dès 8 Occultes demandés par ses commandes validées | OK (53/34/26/18) — alternative : 1 pt / commande à 2+ Occultes |
+| Nécromancien | Une goule ramène 1 objet **au hasard** de la défausse par tour (pioche si elle est vide ; garder ou revendre, Légendaires autorisés). **Occulte joker** : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire | +6 pts dès 6 Occultes demandés par ses commandes validées | Choix de Vincent ; un peu fort (56/37/28/21) |
 
 ## Méthode
 
