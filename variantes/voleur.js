@@ -9,12 +9,12 @@
 //   Larcin, la victime choisit      : 57,9 / 37,6 / 30,0 / 22,0
 //   Larcin en échange (rend un objet): 46,4 / 27,8 / 17,8 / 13,9   (trop faible)
 //   Marché seul                     : 53,4 / 34,0 / 23,7 / 17,6
-//   Marché seul sans Légendaire     : 52,5 / 33,0 / 24,6 / 18,8   ← dans ±3
+//   Marché seul sans Légendaire     : 52,5 / 33,0 / 24,6 / 18,8   ← RETENU (défaut depuis le 17/11)
 //   Joueur seul                     : 53,8 / 35,6 / 27,4 / 20,8
 //   Joueur seul sans Légendaire     : 51,6 / 32,5 / 24,9 / 18,7   ← dans ±3
-const L = C => { C.thiefLarcin = true; C.thiefMarket = false; C.thiefBonus = false; };
+// « Règles actuelles » = larcin au marché sans Légendaire, sans bonus de fin.
 module.exports = [
-  ['Larcin marché ou joueur, sans bonus', C => { L(C); }],
-  ['Larcin marché seul sans Lég.', C => { L(C); C.thiefNoLeg = true; C.thiefLarcinPlayer = false; }],
-  ['Larcin joueur seul sans Lég.', C => { L(C); C.thiefNoLeg = true; C.thiefLarcinMarket = false; }],
+  ['Larcin marché, Légendaire permis', C => { C.thiefNoLeg = false; }],
+  ['Larcin marché ou joueur', C => { C.thiefLarcinPlayer = true; }],
+  ['Ancien pouvoir (dés, +8 dès 8)', C => { C.thiefLarcin = false; C.thiefMarket = true; C.thiefBonus = true; }],
 ];

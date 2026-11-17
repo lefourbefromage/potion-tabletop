@@ -84,8 +84,10 @@
       advDiscardGold: true, advBonus: 4, advMode: 'none', advEL: 5,
     });
     Object.assign(C, { // Voleur
-      thiefRandom: true, thiefMarket: true, negoDiv: 2, negoMul: 1, thiefFixed: 8, thiefThr: 8,
+      thiefRandom: true, thiefMarket: false, negoDiv: 2, negoMul: 1, thiefFixed: 8, thiefThr: 8,
       thiefPower: true, thiefDice: true, thiefDiceFree: true, thiefWin: 1, thiefSix: 2,
+      // Larcin (17/11) : chaque tour, 1 objet gratuit au marché (pas de Légendaire) ; plus de dé ni de bonus de fin
+      thiefLarcin: true, thiefLarcinPlayer: false, thiefNoLeg: true, thiefBonus: false,
     });
     Object.assign(C, { // Collectionneur (Curieux)
       chestOnly: true, collChest: 3, collDiscount: 0, chestIncome: 1, curDiv: 2,
