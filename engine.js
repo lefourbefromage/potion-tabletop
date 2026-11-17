@@ -87,8 +87,9 @@
       thiefRandom: true, thiefMarket: true, negoDiv: 2, negoMul: 1, thiefFixed: 8, thiefThr: 8,
       thiefPower: true, thiefDice: true, thiefDiceFree: true, thiefWin: 1, thiefSix: 2,
     });
-    Object.assign(C, { // Collectionneur (Curieux)
-      chestOnly: true, collChest: 3, collDiscount: 0, chestIncome: 1, chestIncomeMax: 1, curDiv: 2,
+    Object.assign(C, { // Radin (Curieux, ex-Collectionneur)
+      chestOnly: true, collChest: 3, collDiscount: 0, chestIncome: 2, chestIncomeMax: 2, curDiv: 2,
+      collScore: 'gold', radinDiv: 2, // 'gold' = Radin : 1 pt pour radinDiv pièces ; 'chest' = ancien Collectionneur (prix des objets du coffre)
       curFixed: 0, curThr: 6, curBonus: 1,
     });
     Object.assign(C, { // Archimage
@@ -201,6 +202,7 @@
     const coinValue = (p) => {
       if (!(C.scoring === 'prestige' && C.smartSpend)) return 1;
       if (hasRole(p, 'Voleur') && G.phase >= C.fullMoon) { const near = p.gold <= (C.thiefThr || 0) + 1; return Math.max(Math.min(1, turnsLeft() * 0.3), 1 / (C.negoDiv || 1) + (near ? 1 : 0)); }
+      if (hasRole(p, 'Curieux') && C.collChest && C.collScore === 'gold' && G.phase >= C.fullMoon) return Math.max(ai2(p) ? Math.min(TU.coinCap, shopTurnsAfter() * TU.coinStep) : Math.min(1, turnsLeft() * 0.3), 1 / (C.radinDiv || 2));
       // v2 : une pièce ne vaut que par les boutiques encore à venir (à la nouvelle lune elles sont fermées → 0 en phase 7)
       if (ai2(p)) return Math.min(TU.coinCap, shopTurnsAfter() * TU.coinStep);
       return Math.min(C.coinCap || 0.7, turnsLeft() * 0.25);
@@ -283,7 +285,8 @@
       const fams = new Set(hand.filter(c => c.t === 'ing').map(c => c.f));
       if (hasRole(p, 'Aventurier') && C.advMode === 'none') {} else if (hasRole(p, 'Aventurier') && C.advMode === 'leg') b += (C.advLegPts || 3) * hand.filter(c => c.t === 'ing' && c.f === 'L').length;
       else if (hasRole(p, 'Aventurier')) { const nf = fams.size; b += C.advMode === 'allFam' ? (nf === 4 ? C.advBonus : 0) : C.advMode === 'threeFam' ? (nf >= 3 ? C.advBonus : 0) : C.advBonus * nf; }
-      if (hasRole(p, 'Curieux') && C.collChest) b += C.chestOnly ? bestChest(hand.concat(p.chest || [])) : distinctCost(hand.concat(p.chest || []));
+      if (hasRole(p, 'Curieux') && C.collChest && C.collScore === 'gold') b += Math.floor(gold / (C.radinDiv || 2));
+      else if (hasRole(p, 'Curieux') && C.collChest) b += C.chestOnly ? bestChest(hand.concat(p.chest || [])) : distinctCost(hand.concat(p.chest || []));
       else if (hasRole(p, 'Curieux')) { const nh = Math.min((C.curieux || {}).limit || 8, hand.length); b += Math.floor(nh / (C.curDiv || 1)) * (C.curBonus != null ? C.curBonus : 1) + (nh >= C.curThr ? (C.curFixed || 0) : 0); }
       if (hasRole(p, 'Archimage')) b += (C.archiPerSort || 0) * (C.archiDistinct ? new Set(hand.filter(c => c.t === 'sort').map(c => c.k)).size : hand.filter(c => c.t === 'sort').length);
       if (hasRole(p, 'Nécromancien') && C.necroOccPts) b += C.necroOccPts * hand.filter(c => c.t === 'ing' && c.f === 'O').length;
@@ -1314,7 +1317,8 @@
         if (hasRole(p, 'Alchimiste') && C.alchiDistinct) { const d = new Set(p.done.map(c => c[0])).size; score += d * C.alchiDistinct + (d >= 4 ? (C.alchiAll != null ? C.alchiAll : 4) : 0); }
         if (hasRole(p, 'Alchimiste') && C.alchiDiff) { const D = { Simple: 1, Rare: 2, 'Épique': 3, 'Légendaire': 4 }; score += C.alchiDiff * p.done.reduce((s, c) => s + (D[c[0]] || 0), 0); }
         if (hasRole(p, 'Archimage')) score += (C.archiFixed || 0) + (C.archiPerSort || 0) * (C.archiDistinct ? new Set(p.hand.filter(c => c.t === 'sort').map(c => c.k)).size : p.hand.filter(c => c.t === 'sort').length);
-        if (hasRole(p, 'Curieux') && C.collChest) score += Math.min(C.chestOnly ? distinctCost(p.chest || []) : distinctCost(p.hand.concat(p.chest || [])), C.chestBonusMax != null ? C.chestBonusMax : 99);
+        if (hasRole(p, 'Curieux') && C.collChest && C.collScore === 'gold') score += Math.floor(p.gold / (C.radinDiv || 2));
+        else if (hasRole(p, 'Curieux') && C.collChest) score += Math.min(C.chestOnly ? distinctCost(p.chest || []) : distinctCost(p.hand.concat(p.chest || [])), C.chestBonusMax != null ? C.chestBonusMax : 99);
         else if (hasRole(p, 'Curieux')) { const nh = Math.min((C.curieux || {}).limit || 8, p.hand.length); score += C.curRule === 'per2x3' ? Math.floor(nh / 2) * 3 : Math.round(Math.floor(nh / (C.curDiv || 1)) * (C.curBonus != null ? C.curBonus : 1)) + ((C.curThr == null || nh >= C.curThr) ? (C.curFixed || 0) : 0); p._nh = nh; }
         p._bonus = score - base0;
       }
