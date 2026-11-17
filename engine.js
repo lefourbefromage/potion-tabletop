@@ -100,6 +100,7 @@
     });
     Object.assign(C, { // Nécromancien
       cemSize: 3, necroCemPts: 0, necroDraw: true,
+      ghoulNoL: 'skip', necroOcc: 0, necroOccDiv: 1, necroOccCmd: 0, necroOccMin: 1, necroOccFixed: 6, necroOccThr: 6, necroBig: 0, necroDoneDiv: 0, necroDonePts: 1, necroFixed: 0, necroThr: 4, necroThrOcc: false,
     });
     return C;
   }
@@ -255,6 +256,17 @@
         if (ai2(p) && opts.length > 1) best = opts[pickSoft(p, opts.map(o => o.s))].cmd;
         cau.target = best;
       }
+    }
+    // bonus de fin du Nécromancien, calculé sur ses commandes validées (visibles devant lui)
+    function necroEnd(done) {
+      let b = 0;
+      if (C.necroOcc) b += C.necroOcc * Math.floor(done.reduce((s, c) => s + c[2], 0) / (C.necroOccDiv || 1));
+      if (C.necroOccCmd) b += C.necroOccCmd * done.filter(c => c[2] >= (C.necroOccMin || 1)).length;
+      if (C.necroOccFixed && done.reduce((s, c) => s + c[2], 0) >= (C.necroOccThr || 6)) b += C.necroOccFixed;
+      if (C.necroBig) b += C.necroBig * done.filter(c => c[0] === 'Épique' || c[0] === 'Légendaire').length;
+      if (C.necroDoneDiv) b += Math.floor(done.length / C.necroDoneDiv) * (C.necroDonePts || 1);
+      if (C.necroFixed && done.filter(c => !C.necroThrOcc || c[2] > 0).length >= (C.necroThr || 4)) b += C.necroFixed;
+      return b;
     }
     function cardUse(p, c, nd) {
       // utilité d'une carte en main (pour défausse / vente)
@@ -515,11 +527,11 @@
       if (hasRole(p, 'Nécromancien') && C.necroMode === 'ghoul' && !p._forget) {
         const nd = totalNeeds(p);
         for (let k = 0; k < (C.ghoulN || 2); k++) {
-          const ings = G.discard.filter(c => c.t === 'ing'); if (!ings.length) break;
+          const ings = G.discard.filter(c => c.t === 'ing' && !(C.ghoulNoL === 'skip' && c.f === 'L')); if (!ings.length) break;
           let c = ings[Math.floor(R() * ings.length)]; if (C.ghoulChoose) { let bu = -1; for (const x of ings) { const u = cardUse(p, x, nd); if (u > bu) { bu = u; c = x; } } } G.discard.splice(G.discard.indexOf(c), 1);
           G.stats.ghoul = (G.stats.ghoul || 0) + 1; if (c.f === 'L') G.stats.ghoulL = (G.stats.ghoulL || 0) + 1;
           const u = cardUse(p, c, nd);
-          if (u >= 6 || (p.hand.length < C.handLimit - 1 && u >= 2)) { p.hand.push(c); if (nd[c.f] > 0) nd[c.f]--; }
+          if (!(C.ghoulNoL === 'sell' && c.f === 'L') && (u >= 6 || (p.hand.length < C.handLimit - 1 && u >= 2))) { p.hand.push(c); if (nd[c.f] > 0) nd[c.f]--; }
           else { p.gold += C.sellPrice || 1; G.stats.ghoulSold = (G.stats.ghoulSold || 0) + 1; G.discard.unshift(c); }
         }
       }
@@ -1162,6 +1174,7 @@
           let s = cmdValue(cmd, C);
           if (C.advMode === 'epicLeg' && hasRole(p, 'Aventurier') && (cmd[0] === 'Épique' || cmd[0] === 'Légendaire')) s += (C.advEL != null ? C.advEL : 2);
           if (C.alchiDistinct && hasRole(p, 'Alchimiste') && !p.done.some(c => c[0] === cmd[0])) { const d = new Set(p.done.map(c => c[0])).size; s += C.alchiDistinct + (d === 3 ? (C.alchiAll || 4) : 0); }
+          if (hasRole(p, 'Nécromancien')) s += necroEnd(p.done.concat([cmd])) - necroEnd(p.done);
           if (C.alchiDiff && hasRole(p, 'Alchimiste')) s += C.alchiDiff * ({ Simple: 1, Rare: 2, 'Épique': 3, 'Légendaire': 4 }[cmd[0]] || 0);
           // coût pour le bonus de fin (cartes qui quittent la main)
           if (rb0 > 0) {
@@ -1309,6 +1322,7 @@
         else if (hasRole(p, 'Aventurier')) { const nf = FAM.filter(f => h[f] > 0).length; score += C.advMode === 'allFam' ? (nf === 4 ? C.advBonus : 0) : C.advMode === 'threeFam' ? (nf >= 3 ? C.advBonus : 0) : C.advBonus * nf; }
         if (hasRole(p, 'Voleur')) score += C.thiefRule === 'per2x3' ? Math.floor(p.gold / 2) * 3 : Math.floor(p.gold * (C.negoMul || 1) / (C.negoDiv || 1)) + ((C.thiefThr == null || p.gold >= C.thiefThr) ? (C.thiefFixed || 0) : 0);
         if (hasRole(p, 'Nécromancien') && C.necroBonus) score += Math.floor(p.own.length / C.necroBonus);
+        if (hasRole(p, 'Nécromancien')) score += necroEnd(p.done);
         if (hasRole(p, 'Nécromancien') && C.necroOccPts) score += C.necroOccPts * p.hand.filter(c => c.t === 'ing' && c.f === 'O').length;
         if (hasRole(p, 'Nécromancien') && C.necroCemPts) score += C.necroCemPts * (C.necroMode === 'cem3' ? (p.cem || []).length : Math.min(C.cemSize || 5, p.hand.length));
         if (hasRole(p, 'Alchimiste') && C.alchiDistinct) { const d = new Set(p.done.map(c => c[0])).size; score += d * C.alchiDistinct + (d >= 4 ? (C.alchiAll != null ? C.alchiAll : 4) : 0); }
