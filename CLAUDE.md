@@ -57,7 +57,7 @@ Noms internes ≠ noms affichés : `Crafteur` = Ingénieur, `Curieux` = Collecti
 | Voleur | Chaque tour : duel (> au dé = vole 2 pièces) OU larcin au marché (sur 6 = objet au hasard) | 1 pt / 2 pièces, +8 dès 8 pièces | OK |
 | Collectionneur | Coffre de 3 objets inviolables hors limite de main ; +1 pièce par objet du coffre à chaque tour | Prix des objets différents du coffre | OK |
 | Archimage | 1 sort gratuit par tour, lancé tout de suite sinon défaussé | 2 pts par sort différent en main | Un peu faible à 4–5 j — en réflexion |
-| Alchimiste | Transmutation 1×/tour (comme la Pierre) | 1 pt par difficulté différente validée, +4 si les 4 | Un peu faible — en réflexion |
+| Alchimiste | Transmutation 1×/tour (comme la Pierre) ; peut reposer tout de suite dans un chaudron vidé par une validation immédiate (Eau de lune, nouvelle lune) | 1 pt par difficulté différente validée, +2 si les 4 | OK (50/32/27/20 en IA v2) |
 | Nécromancien | Une goule ramène 2 ingrédients **au hasard** de la défausse par tour (garder ou vendre) | À définir | Faible sans bonus — en réflexion. Vincent trouve trop fort qu'elle puisse ramener un Légendaire gratuit (~0,5 par partie à 4 j) |
 
 ## Méthode

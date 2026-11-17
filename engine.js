@@ -96,7 +96,8 @@
       archiActBonus: 0, archiPerSort: 2, archiFixed: 0,
     });
     Object.assign(C, { // Alchimiste
-      alchiTrans: true, alchiDiff: 0, alchiDistinct: 1, alchiAll: 4, alchiBonus: 0,
+      alchiTrans: true, alchiDiff: 0, alchiDistinct: 1, alchiAll: 2, alchiBonus: 0,
+      alchiReuse: true, // réutilise dans le tour un chaudron vidé par une validation immédiate (Eau de lune, nouvelle lune)
     });
     Object.assign(C, { // Nécromancien
       cemSize: 3, necroCemPts: 0, necroDraw: true,
@@ -1124,7 +1125,7 @@
       let pierreUsedThisTurn = false;
       // Règle : 1 craft par chaudron et par tour. Un chaudron vidé dans le tour (Eau de lune, nouvelle lune…)
       // ne resert pas ce tour-ci, sauf pour un rôle de C.reuseCaulRoles (1 craft de plus, variante à tester).
-      let extra = (C.reuseCaulRoles || []).some(r => hasRole(p, r)) ? 1 : 0;
+      let extra = (C.reuseCaulRoles || []).some(r => hasRole(p, r)) || (C.alchiReuse && hasRole(p, 'Alchimiste')) ? 1 : 0;
       const before = new Set(p.caul); const w0 = G.stats.waited || 0;
       for (let pass = 0; pass < (extra ? 2 : 1); pass++)
       for (const cau of p.caul) {
@@ -1161,7 +1162,7 @@
           if (lastPhase() && !instant(cmd) && p.pr.reflexion > 0.25) continue;
           let s = cmdValue(cmd, C);
           if (C.advMode === 'epicLeg' && hasRole(p, 'Aventurier') && (cmd[0] === 'Épique' || cmd[0] === 'Légendaire')) s += (C.advEL != null ? C.advEL : 2);
-          if (C.alchiDistinct && hasRole(p, 'Alchimiste') && !p.done.some(c => c[0] === cmd[0])) { const d = new Set(p.done.map(c => c[0])).size; s += C.alchiDistinct + (d === 3 ? (C.alchiAll || 4) : 0); }
+          if ((C.alchiDistinct || C.alchiAll) && hasRole(p, 'Alchimiste') && !p.done.some(c => c[0] === cmd[0])) { const d = new Set(p.done.map(c => c[0])).size; s += C.alchiDistinct + (d === 3 ? (C.alchiAll != null ? C.alchiAll : 4) : 0); }
           if (C.alchiDiff && hasRole(p, 'Alchimiste')) s += C.alchiDiff * ({ Simple: 1, Rare: 2, 'Épique': 3, 'Légendaire': 4 }[cmd[0]] || 0);
           // coût pour le bonus de fin (cartes qui quittent la main)
           if (rb0 > 0) {
@@ -1311,7 +1312,7 @@
         if (hasRole(p, 'Nécromancien') && C.necroBonus) score += Math.floor(p.own.length / C.necroBonus);
         if (hasRole(p, 'Nécromancien') && C.necroOccPts) score += C.necroOccPts * p.hand.filter(c => c.t === 'ing' && c.f === 'O').length;
         if (hasRole(p, 'Nécromancien') && C.necroCemPts) score += C.necroCemPts * (C.necroMode === 'cem3' ? (p.cem || []).length : Math.min(C.cemSize || 5, p.hand.length));
-        if (hasRole(p, 'Alchimiste') && C.alchiDistinct) { const d = new Set(p.done.map(c => c[0])).size; score += d * C.alchiDistinct + (d >= 4 ? (C.alchiAll != null ? C.alchiAll : 4) : 0); }
+        if (hasRole(p, 'Alchimiste') && (C.alchiDistinct || C.alchiAll)) { const d = new Set(p.done.map(c => c[0])).size; score += d * C.alchiDistinct + (d >= 4 ? (C.alchiAll != null ? C.alchiAll : 4) : 0); }
         if (hasRole(p, 'Alchimiste') && C.alchiDiff) { const D = { Simple: 1, Rare: 2, 'Épique': 3, 'Légendaire': 4 }; score += C.alchiDiff * p.done.reduce((s, c) => s + (D[c[0]] || 0), 0); }
         if (hasRole(p, 'Archimage')) score += (C.archiFixed || 0) + (C.archiPerSort || 0) * (C.archiDistinct ? new Set(p.hand.filter(c => c.t === 'sort').map(c => c.k)).size : p.hand.filter(c => c.t === 'sort').length);
         if (hasRole(p, 'Curieux') && C.collChest) score += C.chestOnly ? distinctCost(p.chest || []) : distinctCost(p.hand.concat(p.chest || []));
