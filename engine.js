@@ -93,7 +93,7 @@
     });
     Object.assign(C, { // Archimage
       archiDistinct: true, archiCastBonus: 0, archiNoLimit: false, archiPower: null, archiSwap: 2,
-      archiActBonus: 0, archiPerSort: 2, archiFixed: 0,
+      archiActBonus: 0, archiPerSort: 2, archiFixed: 2,
     });
     Object.assign(C, { // Alchimiste
       alchiTrans: true, alchiDiff: 0, alchiDistinct: 1, alchiAll: 4, alchiBonus: 0,
