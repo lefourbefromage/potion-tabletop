@@ -599,8 +599,10 @@
         for (const c of G.merchant) { const v = c.t === 'ing' ? ingValue(p, c.f, nd) : c.t === 'bonus' ? bonusValue(p, c.k, nd) : 0; if (v > bestV) { bestV = v; bestItem = c; from = 'm'; } }
         if (magOpen() && !C.thiefRandom) for (const c of G.magician) { const v = sortValue(p, c.k); if (v > bestV) { bestV = v; bestItem = c; from = 'g'; } }
         const evMarket = shopsOpen() ? bestV / 3 : -1;
-        const tgt = P.filter(q => q !== p && q.gold > 0).sort((a, b) => leaderScore(b, p) + b.gold - leaderScore(a, p) - a.gold)[0];
-        const g2 = tgt ? Math.min(2, tgt.gold) : 0;
+        // thiefTarget 'left' : le duel se fait contre le voisin de gauche (sinon : la cible au choix)
+        const tgt = C.thiefTarget === 'left' ? [P[(P.indexOf(p) + 1) % P.length]].filter(q => q !== p && q.gold > 0)[0]
+          : P.filter(q => q !== p && q.gold > 0).sort((a, b) => leaderScore(b, p) + b.gold - leaderScore(a, p) - a.gold)[0];
+        const g2 = tgt ? Math.min(C.thiefSteal || 2, tgt.gold) : 0;
         const evDuel = tgt ? (15 / 36) * (g2 * Math.max(0.5, coinValue(p)) + g2 * 0.3) : 0;
         G.stats.thiefTries = (G.stats.thiefTries || 0) + 1; p.thiefTries = (p.thiefTries || 0) + 1;
         if (bestItem && evMarket >= evDuel) {
