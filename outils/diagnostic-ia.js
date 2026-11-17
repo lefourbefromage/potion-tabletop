@@ -1,7 +1,8 @@
-// Usage : node outils/diagnostic-ia.js [parties] [tables, ex. 2,4,5] [versions, ex. 1,2]
+// Usage : node outils/diagnostic-ia.js [parties] [tables, ex. 2,4,5] [versions, ex. 1,2] [niveaux]
+// (ajouter « niveaux » pour jouer avec les anciens profils Débutant / Stratège au lieu de profils de même niveau)
 // Indicateurs de qualité de l'IA (compteurs natifs de G.stats), tables tout en v1 puis tout en v2.
 const S = require('../engine.js');
-const base = require('./profils.js');
+const base = process.argv[5] === 'niveaux' ? require('./profils.js').AVEC_NIVEAUX : require('./profils.js');
 const N = +process.argv[2] || 1500;
 const tables = (process.argv[3] || '2,4,5').split(',').map(Number);
 const versions = (process.argv[4] || '1,2').split(',').map(Number);

@@ -370,10 +370,15 @@
           let play;
           if (!ai2(tgt)) play = dmg >= keep || R() > tgt.pr.reflexion;
           else {
-            // coup évident : on se défend toujours quand l'attaque coûte une potion ; sinon, oubli possible (lapsus)
-            const costly = k === 'surchauffe' || (k === 'souffle' && dmg >= 3);
-            play = dmg >= keep || costly;
-            if (play && !costly && lapse(tgt, 'defense')) play = false;
+            // v2 : on se défend toujours (coup évident). Seul l'Archimage réfléchit : le sort gardé peut lui rapporter
+            // ses points de fin (s'il n'en a pas d'autre du même type), d'autant plus sûrement que la fin approche.
+            play = true;
+            if (hasRole(tgt, 'Archimage') && C.scoring === 'prestige') {
+              const d0 = tgt.hand[hi];
+              const dup = C.archiDistinct && tgt.hand.some(c => c !== d0 && c.t === 'sort' && c.k === d0.k);
+              const tl = turnsLeft(), sure = tl === 0 ? 1 : tl === 1 ? 0.8 : tl === 2 ? 0.5 : 0.3;
+              play = dmg >= (dup ? 0 : (C.archiPerSort || 0) * sure);
+            }
           }
           if (play) {
             const d = tgt.hand.splice(hi, 1)[0]; toDiscard(tgt, d); G.stats.defPlayed = (G.stats.defPlayed || 0) + 1;
