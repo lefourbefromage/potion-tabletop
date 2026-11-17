@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateur Potion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Atelier d'alchimiste : panneau de réglages à gauche, résultats à droite ; couleurs des 4 familles d'ingrédients comme code sémantique */
+:root {
+  --bg: #f3f2ee;
+  --panel: #ffffff;
+  --ink: #23212b;
+  --muted: #6b6775;
+  --line: #dddae2;
+  --accent: #6b3fa0;
+  --accent-soft: #ece4f6;
+  --herbe: #5f9a2e;
+  --occulte: #b23a3a;
+  --mineral: #55545c;
+  --legend: #8a55cc;
+  --good: #2f7d4f;
+  --warn: #b5751b;
+  --bad: #b23a3a;
+  --display: "Grenze Gotisch", "UnifrakturMaguntia", Georgia, serif;
+  --body: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17151c; --panel: #211e28; --ink: #ece9f2; --muted: #a29dad; --line: #35313e;
+    --accent: #b48ce6; --accent-soft: #2e2540; --herbe: #8cc65a; --occulte: #e2706c; --mineral: #a9a7b2; --legend: #b48ce6;
+    --good: #5fbf86; --warn: #e0a54a; --bad: #e2706c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17151c; --panel: #211e28; --ink: #ece9f2; --muted: #a29dad; --line: #35313e;
+  --accent: #b48ce6; --accent-soft: #2e2540; --herbe: #8cc65a; --occulte: #e2706c; --mineral: #a9a7b2; --legend: #b48ce6;
+  --good: #5fbf86; --warn: #e0a54a; --bad: #e2706c; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); }
+h1, h2 { font-family: var(--display); font-weight: 700; letter-spacing: .01em; text-wrap: balance; margin: 0; }
+h1 { font-size: 34px; line-height: 1.1; }
+h2 { font-size: 24px; }
+h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; }
+.wrap { display: grid; grid-template-columns: 340px 1fr; gap: 20px; padding: 20px; max-width: 1400px; margin: 0 auto; }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; padding: 16px; } }
+header.top { padding: 20px 20px 0; max-width: 1400px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+header.top p { margin: 0; color: var(--muted); max-width: 70ch; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+aside { display: flex; flex-direction: column; gap: 16px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+label.f { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); }
+label.f input, select { font: 600 14px var(--mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seat { border-top: 1px solid var(--line); padding: 10px 0 4px; display: grid; gap: 6px; }
+.seat:first-of-type { border-top: 0; padding-top: 0; }
+.seat-head { display: flex; align-items: center; gap: 8px; }
+.seat-head b { font-family: var(--mono); font-size: 13px; width: 24px; }
+.seat-head select { flex: 1; }
+.slider { display: grid; grid-template-columns: 92px 1fr 34px; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.slider input { accent-color: var(--accent); width: 100%; }
+.slider output { font: 600 12px var(--mono); color: var(--ink); text-align: right; }
+.checks { display: flex; gap: 8px; flex-wrap: wrap; }
+.checks label { display: flex; gap: 4px; align-items: center; font: 600 13px var(--mono); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+button.run { font: 700 15px var(--body); background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; width: 100%; }
+:root[data-theme="dark"] button.run { color: #17151c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.run { color: #17151c; } }
+button.run:disabled { opacity: .6; cursor: progress; }
+.progress { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-top: 8px; }
+.progress div { height: 100%; background: var(--accent); width: 0; transition: width .15s; }
+.note { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs button { font: 700 14px var(--body); background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.tile .k { font-size: 12px; color: var(--muted); }
+.tile .v { font: 600 26px var(--mono); font-variant-numeric: tabular-nums; }
+.tile .s { font-size: 12px; color: var(--muted); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 1100px) { .two { grid-template-columns: 1fr; } }
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { font-size: 12px; color: var(--muted); font-weight: 700; }
+td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+th.n { text-align: right; }
+.pill { display: inline-block; font: 700 12px var(--body); padding: 2px 8px; border-radius: 999px; }
+.pill.good { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+.pill.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.pill.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
+.findings { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.findings li::marker { color: var(--accent); }
+svg text { fill: var(--muted); font: 12px var(--body); }
+svg .lbl { fill: var(--ink); font-weight: 700; }
+pre.log { font: 12px/1.5 var(--mono); max-height: 420px; overflow: auto; background: var(--bg); border-radius: 8px; padding: 12px; margin: 8px 0 0; white-space: pre-wrap; }
+details summary { cursor: pointer; font-weight: 700; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+@media (prefers-reduced-motion: reduce) { .progress div { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Simulateur Potion</h1>
+  <p>Joue des centaines de parties avec les règles V1 et des joueurs automatiques réglables, de 2 à 5 joueurs. Système en prestige : les commandes rapportent du prestige, l'or sert à acheter. Chiffres de la feuille « Liste des cartes V1 » au 15 novembre 2026.</p>
+</header>
+<div class="wrap">
+  <aside>
+    <section class="card">
+      <h3>Simulation</h3>
+      <div class="grid2">
+        <label class="f" for="games">Parties par configuration<input id="games" type="number" min="20" max="5000" step="20" value="600"></label>
+        <label class="f" for="phases">Cycles de lune<select id="phases"><option value="8" selected>1 cycle (8 phases)</option><option value="16">2 cycles (16 phases)</option></select></label>
+      </div>
+      <p class="note" style="margin-top:10px">Nombre de joueurs</p>
+      <div class="checks" id="counts">
+        <label><input type="checkbox" value="2">2</label>
+        <label><input type="checkbox" value="3">3</label>
+        <label><input type="checkbox" value="4" checked>4</label>
+        <label><input type="checkbox" value="5" checked>5</label>
+      </div>
+      <label class="f" for="fixedSeed" style="flex-direction:row;align-items:center;gap:6px;margin-top:10px"><input id="fixedSeed" type="checkbox" style="width:auto;accent-color:var(--accent)"> Rejouer les mêmes parties (pour comparer deux réglages)</label>
+      <div style="margin-top:10px"><button class="run" id="run" type="button">Lancer la simulation</button></div>
+      <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+      <p class="note" id="status">Prêt.</p>
+    </section>
+
+    <section class="card">
+      <h3>Joueurs</h3>
+      <p class="note" style="margin:0 0 10px">À 2 joueurs, seuls J1 et J2 jouent ; à 3, J1 à J3, etc.</p>
+      <div id="seats"></div>
+            <p class="note">À chaque tour, un joueur compare ce que lui rapporterait une pioche et ce que lui rapporteraient ses meilleurs achats. Une pièce gardée a moins de valeur à mesure que la fin approche, et plus aucune au dernier tour, sauf pour le Voleur.</p>
+      <p class="note">Réflexion : qualité des choix (à 0, le joueur choisit souvent au hasard). Agressivité : envie d'acheter et de lancer des attaques. Objectif : poids donné au bonus de fin de son rôle.</p>
+    </section>
+
+    <section class="card">
+      <h3>Règles réglables</h3>
+      <div class="grid2">
+        <label class="f" for="startGold">Or de départ<input id="startGold" type="number" min="0" value="4"></label>
+        <label class="f" for="startHand">Cartes de départ<input id="startHand" type="number" min="0" value="3"></label>
+        <label class="f" for="startSorts">Sorts de départ<input id="startSorts" type="number" min="0" value="1"></label>
+        <label class="f" for="handLimit">Limite de main<input id="handLimit" type="number" min="3" value="7"></label>
+        <label class="f" for="draw">Pioche (cartes)<input id="draw" type="number" min="1" value="2"></label>
+        <label class="f" for="boardSize">Commandes au tableau<input id="boardSize" type="number" min="2" max="8" value="5"></label>
+        <label class="f" for="drawPlusSort">Piocher donne aussi 1 sort<select id="drawPlusSort"><option value="1" selected>Oui (2 items + 1 sort)</option><option value="0">Non</option></select></label>
+        <label class="f" for="nBourse">Bourses de composants<input id="nBourse" type="number" min="0" value="4"></label>
+        <label class="f" for="merchantItems">Items chez le commerçant<input id="merchantItems" type="number" min="2" max="8" value="6"></label>
+        <label class="f" for="cmdGold">Or par commande<input id="cmdGold" type="number" min="0" value="2"></label>
+        <label class="f" for="cmdGoldLeg">Or en plus si Légendaire<input id="cmdGoldLeg" type="number" min="0" value="2"></label>
+        <label class="f" for="buyLimit">Achats au marché<select id="buyLimit"><option value="0">Illimités</option><option value="1">1 par tour</option></select></label>
+        <label class="f" for="spellsPerTurn">Sorts lançables par tour<input id="spellsPerTurn" type="number" min="1" max="9" value="1"></label>
+        <label class="f" for="defenseIsSpell">Poser une défense<select id="defenseIsSpell"><option value="1">= le sort du tour</option><option value="0">gratuit</option></select></label>
+      </div>
+      <h3 style="margin-top:14px">Rôles (prestige)</h3>
+      <div class="grid2">
+        <label class="f" for="craftBonus">Ingénieur : points pour 2 commandes<input id="craftBonus" type="number" min="0" step="1" value="1"></label>
+        <label class="f" for="craftCaul">Ingénieur : 2e chaudron<select id="craftCaul"><option value="0">Non</option><option value="1">Oui</option></select></label>
+        <label class="f" for="advBonus">Aventurier : points<input id="advBonus" type="number" min="0" value="4"></label>
+        <label class="f" for="advMode">Aventurier : compté<select id="advMode"><option value="none">Aucun bonus de fin</option><option value="epicLeg">par commande Épique ou Légendaire validée</option><option value="perFam">par famille en main</option><option value="threeFam">si 3 familles en main</option><option value="allFam">si les 4 familles en main</option></select></label>
+        <label class="f" for="thiefMode">Voleur : vol<select id="thiefMode"><option value="diceFree" selected>Aux dés, gratuit chaque tour</option><option value="free">Gratuit chaque tour (1 pièce ou 1 défense)</option><option value="diceAction">Aux dés, à la place de piocher/acheter</option></select></label>
+        <label class="f" for="negoDiv">Voleur : 1 point pour X pièces<select id="negoDiv"><option value="2">2</option><option value="1">1</option></select></label>
+        <label class="f" for="thiefFixed">Voleur : bonus si objectif<input id="thiefFixed" type="number" min="0" step="1" value="8"></label>
+        <label class="f" for="thiefThr">Voleur : objectif (pièces)<input id="thiefThr" type="number" min="0" step="1" value="8"></label>
+        <label class="f" for="curFixed">Collectionneur : bonus si objectif<input id="curFixed" type="number" min="0" step="1" value="0"></label>
+        <label class="f" for="curThr">Collectionneur : objectif (cartes)<input id="curThr" type="number" min="0" step="1" value="6"></label>
+        <label class="f" for="curBonus">Collectionneur : points par carte en main<input id="curBonus" type="number" min="0" step="1" value="1"></label>
+        <label class="f" for="rolesPerPlayer">Rôles par joueur<select id="rolesPerPlayer"><option value="auto">2 à 2-3 joueurs, 1 à 4-5</option><option value="1">1</option><option value="2">2</option></select></label>
+        <label class="f" for="collChest">Collectionneur : places dans le coffre (0 = ancien Collectionneur)<input id="collChest" type="number" min="0" step="1" value="3"></label>
+        <label class="f" for="chestIncome">Collectionneur : pièces par objet du coffre, chaque tour<input id="chestIncome" type="number" min="0" step="1" value="1"></label>
+        <label class="f" for="advEL">Aventurier : points par Épique/Légendaire<input id="advEL" type="number" min="0" step="1" value="5"></label>
+        <label class="f" for="necroOccPts">Nécromancien : points par Occulte en main<input id="necroOccPts" type="number" min="0" step="1" value="0"></label>
+        <label class="f" for="collDiscount">Collectionneur : réduction au marché (prix minimum 1)<input id="collDiscount" type="number" min="0" step="1" value="0"></label>
+        <label class="f" for="curDiv">Collectionneur : 1 point pour X cartes<input id="curDiv" type="number" min="1" step="1" value="2"></label>
+        <label class="f" for="alchiDistinct">Alchimiste : points par difficulté différente validée<input id="alchiDistinct" type="number" min="0" step="1" value="1"></label>
+        <label class="f" for="alchiAll">Alchimiste : bonus en plus si les 4 difficultés<input id="alchiAll" type="number" min="0" step="1" value="4"></label>
+        <label class="f" for="craftImmune">Ingénieur : insensible au Souffle glacé<select id="craftImmune"><option value="1">Oui</option><option value="0">Non</option></select></label>
+        <label class="f" for="necroCemPts">Nécromancien : points par carte au cimetière<input id="necroCemPts" type="number" min="0" step="1" value="0"></label>
+        <label class="f" for="alchiMode">Alchimiste : craft instantané<select id="alchiMode"><option value="small">Simples et Rares</option><option value="small4">Jusqu'aux Épiques</option><option value="all">Toutes les commandes</option><option value="none" selected>Aucun (transmutation à la place)</option></select></label>
+        <label class="f" for="necroMode">Nécromancien : pouvoir<select id="necroMode"><option value="ghoul" selected>Goule : 2 ingrédients de la défausse par tour (garder ou vendre)</option><option value="cem3">Cimetière à part : chaque tour, 1 carte défausse → cimetière OU cimetière → main</option><option value="cemetery">Cimetière utilisable comme la main + 1 carte/tour</option><option value="drawDiscard">Pioche au choix dans la défausse (sans sort)</option><option value="commonTop3">1 parmi les 3 du dessus de la défausse commune</option><option value="top3">1 parmi les 3 du dessus de sa pile</option><option value="any">1 au choix dans sa pile</option><option value="two">2 au choix dans sa pile</option><option value="common">1 au choix dans la défausse commune</option><option value="swap">Échange libre main ↔ sa défausse</option></select></label>
+        <label class="f" for="keepIng">Ingrédients des potions validées<select id="keepIng"><option value="0">Vont à la défausse (la commande reste)</option><option value="1">Restent sous la commande</option></select></label>
+        <label class="f" for="surchMode">Surchauffe<select id="surchMode"><option value="refill">1 ingrédient détruit, on complète et ça repart</option><option value="back">Ingrédients repris en main, commande au tableau</option><option value="destroy">Potion ratée : tout à la défausse</option></select></label>
+        <label class="f" for="genieMode">Génie en bouteille (unique, joué dès qu'on l'obtient)<select id="genieMode"><option value="random">8 prestige OU commande au hasard (dé)</option><option value="any">X pièces OU commande au choix</option><option value="simple">X pièces OU une Simple</option><option value="none">Absent</option></select></label>
+        <label class="f" for="genieGold">Génie : pièces proposées<input id="genieGold" type="number" min="0" step="1" value="5"></label>
+        <label class="f" for="moonCycle">Cycle de la lune<select id="moonCycle"><option value="nm4" selected>Croissant → nouvelle lune (pleine lune en 4, dernier tour instantané, boutiques fermées)</option><option value="nm5">Croissant → nouvelle lune, pleine lune en 5</option><option value="classic">Nouvelle lune au début, pleine lune en 5</option></select></label>
+        <label class="f" for="defMode">Défenses consommables<select id="defMode"><option value="reaction">Jouées en réaction (main)</option><option value="turn">Posées, durent 1 tour</option><option value="keep">Posées, jusqu'à usage</option></select></label>
+        <label class="f" for="disMode">Distraction<select id="disMode"><option value="combo">Ignore une protection + sort ensuite</option><option value="destroy">Détruit une protection (ancien)</option></select></label>
+        <label class="f" for="archiFree">Archimage : sort gratuit par tour<select id="archiFree"><option value="castOrDiscard">Joué tout de suite, sinon défaussé</option><option value="under">Joué tout de suite, sinon remis sous le paquet</option><option value="sell">Joué tout de suite, sinon vendu 1 pièce</option><option value="always">Pioché, gardé en main</option><option value="choice">Action au choix (sort / désamorcer / échanger)</option><option value="none">Non</option></select></label>
+        <label class="f" for="archiPerSort">Archimage : points par sort en main<input id="archiPerSort" type="number" min="0" step="1" value="2"></label>
+        <label class="f" for="archiFixed">Archimage : points fixes<input id="archiFixed" type="number" min="0" step="1" value="0"></label>
+        <label class="f" for="alchiBonus">Alchimiste : points par craft instantané<input id="alchiBonus" type="number" min="0" value="0"></label>
+        <label class="f" for="cemSize">Nécromancien : cartes du cimetière<input id="cemSize" type="number" min="1" max="7" value="3"></label>
+        <label class="f" for="cemOnce">Nécromancien : remplissage<select id="cemOnce"><option value="1">Une seule fois (au rôle)</option><option value="0">À chaque tour</option></select></label>
+        <label class="f" for="advPower">Aventurier : pouvoir<select id="advPower"><option value="draw3" selected>Pioche 3 et garde tout (+1 pièce par carte défaussée)</option><option value="draw3keep2">Pioche 3, en garde 2</option><option value="draw1discard1">Pioche 1, défausse 1</option><option value="draw1">Pioche 1 carte en plus</option></select></label>
+      </div>
+      <h3 style="margin-top:14px">Prestige des ingrédients en commande</h3>
+      <div class="grid2">
+        <label class="f" for="vH">Herbe<input id="vH" type="number" min="0" value="2"></label>
+        <label class="f" for="vO">Occulte<input id="vO" type="number" min="0" value="3"></label>
+        <label class="f" for="vM">Minéral<input id="vM" type="number" min="0" value="2"></label>
+        <label class="f" for="vL">Légendaire<input id="vL" type="number" min="0" value="5"></label>
+      </div>
+      <p class="note">Une commande rapporte la somme du prestige de ses ingrédients, plus un bonus de taille (+1 à 3 ingrédients, +2 à 4, +4 à 5). L'or ne sert qu'à acheter et ne compte pas à la fin, sauf pour le Voleur.</p>
+    </section>
+  </aside>
+
+  <main>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="out"><div class="card"><p class="note">La simulation démarre…</p></div></div>
+  </main>
+</div>
+
+<script>
+  const RN = (r) => ({ Crafteur: 'Ingénieur', Curieux: 'Collectionneur' }[r] || r);
+/*ENGINE*/
+</script>
+<script>
+(function () {
+  const S = PotionSim;
+  const PRESETS = {
+    'Équilibré': [0.7, 0.5, 0.5], 'Agressif': [0.7, 0.9, 0.3], 'Prudent': [0.8, 0.15, 0.6],
+    'Débutant': [0.3, 0.5, 0.3], 'Stratège': [0.95, 0.4, 0.9], 'Personnalisé': null,
+  };
+  const DEFAULT_SEATS = ['Équilibré', 'Agressif', 'Prudent', 'Débutant', 'Stratège'];
+  const seatsEl = document.getElementById('seats');
+  const seatState = DEFAULT_SEATS.map(n => ({ preset: n, v: PRESETS[n].slice() }));
+
+  function renderSeats() {
+    seatsEl.innerHTML = '';
+    seatState.forEach((st, i) => {
+      const d = document.createElement('div'); d.className = 'seat';
+      const opts = Object.keys(PRESETS).map(k => `<option${k === st.preset ? ' selected' : ''}>${k}</option>`).join('');
+      d.innerHTML = `<div class="seat-head"><b>J${i + 1}</b><select id="preset${i}" aria-label="Profil du joueur ${i + 1}">${opts}</select></div>` +
+        ['Réflexion', 'Agressivité', 'Objectif'].map((lab, j) =>
+          `<div class="slider"><label for="s${i}_${j}">${lab}</label><input id="s${i}_${j}" type="range" min="0" max="100" value="${Math.round(st.v[j] * 100)}"><output id="o${i}_${j}">${Math.round(st.v[j] * 100)}</output></div>`).join('');
+      seatsEl.appendChild(d);
+      d.querySelector('select').addEventListener('change', e => {
+        st.preset = e.target.value; if (PRESETS[st.preset]) st.v = PRESETS[st.preset].slice(); renderSeats();
+      });
+      [0, 1, 2].forEach(j => d.querySelector(`#s${i}_${j}`).addEventListener('input', e => {
+        st.v[j] = e.target.value / 100; d.querySelector(`#o${i}_${j}`).textContent = e.target.value;
+        if (st.preset !== 'Personnalisé') { st.preset = 'Personnalisé'; d.querySelector('select').value = 'Personnalisé'; }
+      }));
+    });
+  }
+  renderSeats();
+
+  const num = id => Number(document.getElementById(id).value);
+  function config() {
+    const C = S.defaultConfig();
+    C.phases = num('phases'); C.fullMoon = 5;
+    C.startGold = num('startGold'); C.startHand = num('startHand'); C.startSorts = num('startSorts');
+    C.handLimit = num('handLimit'); C.draw = num('draw'); C.boardSize = num('boardSize');
+    C.cmdGoldFixed = num('cmdGold'); C.cmdGoldLeg = num('cmdGoldLeg'); C.merchantItems = num('merchantItems'); C.drawPlusSort = document.getElementById('drawPlusSort').value === '1'; C.deck = Object.assign({}, C.deck, { grimoire: 0, bourse: num('nBourse') }); C.buyLimit = Number(document.getElementById('buyLimit').value);
+    C.cmdSet = 'expo';
+    C.defenseIsSpell = document.getElementById('defenseIsSpell').value === '1';
+    C.craftBonus = num('craftBonus'); C.craftMode = 'half'; C.craftNoCaul = document.getElementById('craftCaul').value === '0'; C.archiNoLimit = false; C.distractionMode = document.getElementById('disMode').value; C.defenseMode = document.getElementById('defMode').value; { const mc = document.getElementById('moonCycle').value; C.newMoonEnd = mc !== 'classic'; C.fullMoon = mc === 'nm4' ? 4 : 5; } C.surchMode = document.getElementById('surchMode').value; { const gm = document.getElementById('genieMode').value; if (gm === 'none') { C.deck = { ...C.deck, genie: 0 }; } else { C.deck = { ...C.deck, genie: 1 }; C.genieRandom = gm === 'random'; C.genieMode = gm === 'random' ? 'any' : gm; C.genieUnique = true; C.genieNow = true; C.genieGold = num('genieGold'); } } C.defenseOneTurn = C.defenseMode === 'turn'; { const af = document.getElementById('archiFree').value; const cast = ['under', 'sell', 'castOrDiscard', 'cast'].includes(af); C.archimage = { power: cast ? 'drawCast' : af, mission: 'none' }; C.archiCastMode = { under: 'under', sell: 'sell', castOrDiscard: 'discard', cast: 'keep' }[af] || 'keep'; C.archiPower = af === 'choice' ? 'disarmSwap' : null; } C.thiefPower = true; C.advMode = document.getElementById('advMode').value; C.advBonus = num('advBonus'); C.negoDiv = Number(document.getElementById('negoDiv').value); C.negoMul = 1; C.archiCastBonus = 0; C.archiActBonus = 0; C.archiPerSort = num('archiPerSort'); C.archiFixed = num('archiFixed'); C.alchiBonus = num('alchiBonus'); C.cemSize = num('cemSize'); C.necroCemOnce = document.getElementById('cemOnce').value === '1'; C.curBonus = num('curBonus'); C.thiefFixed = num('thiefFixed'); { const tm = document.getElementById('thiefMode').value; C.thiefDice = tm !== 'free'; C.thiefDiceFree = tm === 'diceFree'; C.thiefWin = 1; C.thiefSix = 2; } C.curFixed = num('curFixed'); C.collDiscount = num('collDiscount'); C.collChest = num('collChest'); C.chestIncome = num('chestIncome'); C.advEL = num('advEL'); C.necroOccPts = num('necroOccPts'); C.collMin = 1; C.curDiv = Math.max(1, num('curDiv')); C.alchiDiff = 0; C.alchiDistinct = num('alchiDistinct'); C.alchiAll = num('alchiAll'); C.craftImmune = document.getElementById('craftImmune').value === '1'; C.necroCemPts = num('necroCemPts'); C.thiefThr = num('thiefThr'); C.curThr = num('curThr');
+    C.alchiMode = document.getElementById('alchiMode').value; { const rp = document.getElementById('rolesPerPlayer').value; C.rolesPerPlayer = rp === 'auto' ? 'auto' : Number(rp); } C.necroDraw = true; C.keepIngredients = document.getElementById('keepIng').value === '1'; C.noReshuffle = false; C.necroMode = document.getElementById('necroMode').value;
+    C.sortPerTurn = false; C.smartSpend = true; C.spellsPerTurn = num('spellsPerTurn');
+    C.aventurier = { power: document.getElementById('advPower').value, mission: 'legend1' };
+    C.value = { H: num('vH'), O: num('vO'), M: num('vM'), L: num('vL') };
+    return C;
+  }
+  function profiles(n) {
+    return seatState.slice(0, n).map((st, i) => ({ name: `J${i + 1} · ${st.preset}`, reflexion: st.v[0], agressivite: st.v[1], objectif: st.v[2] }));
+  }
+
+  let results = {}, current = null, running = false;
+  const runBtn = document.getElementById('run'), bar = document.getElementById('bar'), status = document.getElementById('status');
+
+  function run() {
+    if (running) return; running = true; runBtn.disabled = true;
+    const counts = [...document.querySelectorAll('#counts input:checked')].map(x => +x.value);
+    if (!counts.length) { status.textContent = 'Cochez au moins un nombre de joueurs.'; running = false; runBtn.disabled = false; return; }
+    const N = Math.max(20, num('games')); const C = config();
+    const seedBase = document.getElementById('fixedSeed').checked ? 1 : (Math.floor(Math.random() * 1e9) + 1);
+    const jobs = counts.map(n => ({ n, games: [], prof: profiles(n) }));
+    const total = N * jobs.length; let doneCount = 0, j = 0;
+    results = {};
+    function step() {
+      const t0 = performance.now();
+      while (j < jobs.length && performance.now() - t0 < 30) {
+        const job = jobs[j];
+        job.games.push(S.playGame(C, job.prof, (seedBase + 1000 * job.n + job.games.length * 7919 + 13) >>> 0, false));
+        doneCount++;
+        if (job.games.length >= N) {
+          results[job.n] = S.summarize(job.games, job.n);
+          results[job.n].sample = S.playGame(C, job.prof, (seedBase + 4242 + job.n) >>> 0, true).log;
+          results[job.n].C = C; j++;
+        }
+      }
+      bar.style.width = (100 * doneCount / total) + '%';
+      status.textContent = `${doneCount} / ${total} parties jouées`;
+      if (j < jobs.length) setTimeout(step, 0);
+      else {
+        running = false; runBtn.disabled = false;
+        status.textContent = `${total} parties jouées.`;
+        current = results[current] ? current : counts[counts.length - 1];
+        renderTabs(counts); render();
+      }
+    }
+    step();
+  }
+  runBtn.addEventListener('click', run);
+
+  function renderTabs(counts) {
+    const t = document.getElementById('tabs'); t.innerHTML = '';
+    counts.forEach(n => {
+      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(n === current)); b.textContent = `${n} joueurs`;
+      b.addEventListener('click', () => { current = n; renderTabs(counts); render(); });
+      t.appendChild(b);
+    });
+  }
+
+  const f1 = x => x.toFixed(1).replace('.', ',');
+  const pc = x => Math.round(x * 100) + ' %';
+  function winPill(w) {
+    if (w >= 1.35) return `<span class="pill bad">trop fort</span>`;
+    if (w >= 1.15) return `<span class="pill warn">fort</span>`;
+    if (w <= 0.65) return `<span class="pill bad">trop faible</span>`;
+    if (w <= 0.85) return `<span class="pill warn">faible</span>`;
+    return `<span class="pill good">équilibré</span>`;
+  }
+  function missionPill(m) {
+    if (m == null) return '<span class="note">sans mission</span>';
+    const cls = m < 0.15 || m > 0.85 ? 'bad' : (m < 0.3 || m > 0.7 ? 'warn' : 'good');
+    return `<span class="pill ${cls}">${pc(m)}</span>`;
+  }
+
+  function rolesChart(roles) {
+    const W = 560, rowH = 30, top = 24, left = 110, right = 50, H = top + roles.length * rowH + 24;
+    const max = Math.max(2, ...roles.map(r => r.win)); const x = v => left + (W - left - right) * v / max;
+    let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Indice de victoire par rôle">`;
+    for (let g = 0; g <= max; g += 0.5) s += `<line x1="${x(g)}" x2="${x(g)}" y1="${top - 6}" y2="${H - 22}" stroke="var(--line)"/><text x="${x(g)}" y="${H - 6}" text-anchor="middle">${String(g).replace('.', ',')}</text>`;
+    s += `<line x1="${x(1)}" x2="${x(1)}" y1="${top - 10}" y2="${H - 22}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${x(1)}" y="${top - 12}" text-anchor="middle">équilibre</text>`;
+    roles.forEach((r, i) => {
+      const y = top + i * rowH; const col = r.win >= 1.35 || r.win <= 0.65 ? 'var(--bad)' : (r.win >= 1.15 || r.win <= 0.85 ? 'var(--warn)' : 'var(--good)');
+      s += `<text class="lbl" x="${left - 8}" y="${y + 18}" text-anchor="end">${RN(r.role)}</text>`;
+      s += `<rect x="${left}" y="${y + 6}" width="${Math.max(1, x(r.win) - left)}" height="16" rx="3" fill="${col}" opacity=".85"/>`;
+      s += `<text x="${x(r.win) + 6}" y="${y + 18}">${f1(r.win)}</text>`;
+    });
+    return s + '</svg>';
+  }
+  function goldHist(vals) {
+    const W = 560, H = 200, l = 36, r = 12, t = 14, b = 30;
+    const max = Math.max(...vals), step = 5, bins = Math.ceil((max + 1) / step);
+    const cnt = new Array(bins).fill(0); vals.forEach(v => cnt[Math.min(bins - 1, Math.floor(Math.max(0, v) / step))]++);
+    const cmax = Math.max(...cnt); const bw = (W - l - r) / bins;
+    const yv = c => t + (H - t - b) * (1 - c / cmax);
+    let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Répartition du prestige final">`;
+    [0.5, 1].forEach(f => { const y = yv(cmax * f); s += `<line x1="${l}" x2="${W - r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${l - 6}" y="${y + 4}" text-anchor="end">${Math.round(100 * cmax * f / vals.length)}%</text>`; });
+    cnt.forEach((c, i) => { s += `<rect x="${l + i * bw + 1}" y="${yv(c)}" width="${bw - 2}" height="${H - b - yv(c)}" fill="var(--accent)" opacity=".75" rx="2"/>`; if (i % 2 === 0) s += `<text x="${l + i * bw}" y="${H - 12}" text-anchor="middle">${i * step}</text>`; });
+    s += `<text x="${W - r}" y="${t + 10}" text-anchor="end">prestige final →</text>`;
+    return s + '</svg>';
+  }
+
+  function goldLine(vals) {
+    const W = 560, H = 190, l = 36, r = 16, t = 16, b = 30;
+    const max = Math.ceil(Math.max(...vals) / 10) * 10; const x = i => l + (W - l - r) * i / Math.max(1, vals.length - 1); const y = v => t + (H - t - b) * (1 - v / max);
+    let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Or moyen par tour">`;
+    for (let g = 0; g <= max; g += 10) s += `<line x1="${l}" x2="${W - r}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${l - 6}" y="${y(g) + 4}" text-anchor="end">${g}</text>`;
+    const pts = vals.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+    s += `<polygon points="${l},${y(0)} ${pts} ${x(vals.length - 1)},${y(0)}" fill="var(--accent)" opacity=".12"/><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>`;
+    vals.forEach((v, i) => { s += `<text x="${x(i)}" y="${H - 10}" text-anchor="middle">${i + 1}</text>`; });
+    const lv = vals[vals.length - 1]; s += `<circle cx="${x(vals.length - 1)}" cy="${y(lv)}" r="4" fill="var(--accent)"/><text class="lbl" x="${x(vals.length - 1) - 8}" y="${y(lv) - 8}" text-anchor="end">${f1(lv)} pièces</text>`;
+    return s + '</svg>';
+  }
+  function findings(R) {
+    const out = [];
+    const strong = R.roles.filter(r => r.win >= 1.35).map(r => RN(r.role));
+    const weak = R.roles.filter(r => r.win <= 0.65).map(r => RN(r.role));
+    if (strong.length) out.push(`Rôles nettement trop forts : <b>${strong.join(', ')}</b>.`);
+    if (weak.length) out.push(`Rôles nettement trop faibles : <b>${weak.join(', ')}</b>.`);
+    if (!strong.length && !weak.length) out.push('Aucun rôle ne sort nettement de la marge (indice entre 0,65 et 1,35).');
+    out.push(`Un joueur valide en moyenne <b>${f1(R.done.avg)} commandes</b> sur ${R.C.phases} tours de table.`);
+    out.push(`Le gagnant finit en moyenne à <b>${f1(R.winScore)} prestige</b>, le dernier à ${f1(R.lastScore)}.`);
+    out.push(`Les joueurs piochent dans <b>${Math.round(100 - R.marketShare * 100)} %</b> des tours et vont au marché dans ${Math.round(R.marketShare * 100)} %. Or en réserve en fin de partie : ${f1(R.goldByPhase[R.goldByPhase.length - 1])} pièces en moyenne.`);
+    out.push(`<b>${f1(R.attacksPerGame)} attaques</b> par partie (${f1(R.attacksPerGame / R.n)} par joueur), dont ${pc(R.blockedRate)} bloquées.`);
+    if (R.lostAtEnd > 0.3) out.push(`En moyenne ${f1(R.lostAtEnd)} potion(s) par partie sont encore en décoction à la fin et ne comptent pas.`);
+    return out;
+  }
+  function render() {
+    const R = results[current]; if (!R) return;
+    const totalRar = Object.values(R.rarities).reduce((a, b) => a + b, 0) || 1;
+    const rarColors = { Simple: 'var(--mineral)', Rare: 'var(--herbe)', 'Épique': 'var(--occulte)', 'Légendaire': 'var(--legend)' };
+    let rarBar = '<svg viewBox="0 0 560 26" width="100%" role="img" aria-label="Commandes validées par rareté">'; let x = 0;
+    for (const k in R.rarities) { const w = 560 * R.rarities[k] / totalRar; rarBar += `<rect x="${x}" y="0" width="${w}" height="26" fill="${rarColors[k]}"/>`; x += w; }
+    rarBar += '</svg>';
+    const legend = Object.keys(R.rarities).map(k => `<span><i style="background:${rarColors[k]}"></i>${k} ${pc(R.rarities[k] / totalRar)}</span>`).join('');
+    document.getElementById('out').innerHTML = `
+      <div class="tiles">
+        <div class="tile"><div class="k">Score du gagnant</div><div class="v">${f1(R.winScore)}</div><div class="s">dernier : ${f1(R.lastScore)} prestige</div></div>
+        <div class="tile"><div class="k">Prestige médian</div><div class="v">${R.prestige.p50}</div><div class="s">de ${R.prestige.p25} à ${R.prestige.p75} (moitié centrale)</div></div>
+        <div class="tile"><div class="k">Commandes par joueur</div><div class="v">${f1(R.done.avg)}</div><div class="s">sur ${R.C.phases} tours de table</div></div>
+        <div class="tile"><div class="k">Piocher / acheter</div><div class="v">${Math.round(100 - R.marketShare * 100)} / ${Math.round(R.marketShare * 100)}</div><div class="s">% des actions principales</div></div>
+        <div class="tile"><div class="k">Sorts lancés par tour de table</div><div class="v">${f1(R.castPerRound)}</div><div class="s">attaques, défenses et utilitaires, tous joueurs</div></div>
+        <div class="tile"><div class="k">Attaques par partie</div><div class="v">${f1(R.attacksPerGame)}</div><div class="s">${f1(R.attacksPerGame / R.n)} par joueur, ${pc(R.blockedRate)} bloquées</div></div>
+      </div>
+      <section class="card"><h2>Ce que montrent ${R.games} parties à ${R.n} joueurs</h2><ul class="findings" style="margin-top:10px">${findings(R).map(s => `<li>${s}</li>`).join('')}</ul></section>
+      <div class="two">
+        <section class="card"><h3>Indice de victoire par rôle</h3><p class="note" style="margin:0 0 6px">1 = gagne aussi souvent que le hasard le voudrait ; 2 = deux fois plus souvent.</p>${rolesChart(R.roles)}</section>
+        <section class="card"><h3>Prestige en fin de partie</h3><p class="note" style="margin:0 0 6px">Part des joueurs par tranche de 5 points, bonus de rôle compris.</p>${goldHist(R.scoreHist)}</section>
+      </div>
+      <section class="card tbl"><h3>Rôles</h3><table><thead><tr><th>Rôle</th><th class="n">Indice de victoire</th><th>Équilibre</th><th class="n">Bonus de fin moyen</th><th class="n">Score moyen</th></tr></thead><tbody>
+        ${R.roles.slice().sort((a, b) => b.win - a.win).map(r => `<tr><td>${RN(r.role)}</td><td class="n">${f1(r.win)}</td><td>${winPill(r.win)}</td><td class="n">${r.bonus ? '+' + f1(r.bonus) : '—'}</td><td class="n">${f1(r.score)}</td></tr>`).join('')}
+      </tbody></table></section>
+      <div class="two">
+        <section class="card tbl"><h3>Profils de joueurs</h3><table><thead><tr><th>Joueur</th><th class="n">Indice de victoire</th><th class="n">Score moyen</th><th class="n">Attaques lancées</th></tr></thead><tbody>
+          ${R.profiles.map(p => `<tr><td>${p.profile}</td><td class="n">${f1(p.win)}</td><td class="n">${f1(p.score)}</td><td class="n">${f1(p.attacks)}</td></tr>`).join('')}
+        </tbody></table></section>
+        <section class="card"><h3>Or en réserve d'un joueur, tour par tour</h3><p class="note" style="margin:0 0 6px">Pièces non dépensées à la fin de chaque tour de table. L'or sert à acheter ; il ne compte à la fin que pour le Voleur.</p>${goldLine(R.goldByPhase)}</section>
+      </div>
+      <div class="two">
+        <section class="card"><h3>Commandes validées par rareté</h3>${rarBar}<div class="legend" style="margin-top:8px">${legend}</div></section>
+      </div>
+      <section class="card"><details><summary>Journal d'une partie type à ${R.n} joueurs</summary><pre class="log">${R.sample.join('\n')}</pre></details></section>`;
+  }
+
+  run();
+})();
+</script>
+</body>
+</html>
