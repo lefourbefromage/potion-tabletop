@@ -72,8 +72,7 @@
       buyLimit: 0,
       scoring: 'prestige', cmdGold: 'fixed3', cmdGoldFixed: 2, cmdGoldLeg: 2, cmdSet: 'expo',
       collMin: 1,
-      posesPerTurn: 1, // potions posées par tour (même avec 2 chaudrons)
-      posesRoles: [], // rôles autorisés à poser une potion de plus par tour (ex. ['Alchimiste'])
+      reuseCaulRoles: [], // rôles qui peuvent réutiliser dans le tour un chaudron vidé par une validation immédiate (ex. ['Alchimiste'])
     };
     // ----- un bloc par rôle : une session d'équilibrage ne modifie QUE le bloc de son rôle -----
     Object.assign(C, { // Ingénieur (Crafteur)
@@ -1015,18 +1014,21 @@
       // Version C : on pose un combo complet d'un coup, sous une commande prise au tableau
       const pierreIdx = () => p.hand.findIndex(c => c.t === 'bonus' && c.k === 'pierre');
       let pierreUsedThisTurn = false;
-      let poses = 0;
-      const maxPoses = (C.posesPerTurn || 99) + ((C.posesRoles || []).some(r => hasRole(p, r)) ? 1 : 0);
+      // Règle : 1 craft par chaudron et par tour. Un chaudron vidé dans le tour (Eau de lune, nouvelle lune…)
+      // ne resert pas ce tour-ci, sauf pour un rôle de C.reuseCaulRoles (1 craft de plus, variante à tester).
+      let extra = (C.reuseCaulRoles || []).some(r => hasRole(p, r)) ? 1 : 0;
+      const before = new Set(p.caul);
+      for (let pass = 0; pass < (extra ? 2 : 1); pass++)
       for (const cau of p.caul) {
         if (cau.state !== 'fill') continue;
-        if (poses >= maxPoses) break;
+        if (pass === 1 && (before.has(cau) || extra <= 0)) continue;
         if (cau.cmd && cau.slots.length) {
           // pile abîmée par une Surchauffe : on la complète depuis la main
           const m = missingFor(cau, cau.cmd);
           const wasted = lastPhase() && !C.newMoonEnd && !(hasRole(p, 'Alchimiste') && ['all', 'small', 'small4'].includes(C.alchiMode)) && !p.hand.some(c => c.t === 'bonus' && c.k === 'eau');
           if (!wasted && FAM.every(f => m[f] <= p.hand.filter(c => c.t === 'ing' && c.f === f).length)) {
             for (const f of FAM) for (let k = 0; k < m[f]; k++) { const j = p.hand.findIndex(c => c.t === 'ing' && c.f === f); cau.slots.push(p.hand.splice(j, 1)[0]); }
-            poses++;
+            if (pass === 1) extra--;
             onComplete(p, cau);
           }
           continue;
@@ -1102,7 +1104,7 @@
           }
         }
         L(`  ${name(p)} pose un combo pour une commande ${best[0]} (${cmdValue(best, C)} or).`);
-        poses++;
+        if (pass === 1) extra--;
         onComplete(p, cau);
       }
       G.discard = G.discard.filter(c => !c.ghost);
