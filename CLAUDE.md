@@ -52,7 +52,7 @@ Noms internes ≠ noms affichés : `Crafteur` = Ingénieur, `Curieux` = Collecti
 
 | Rôle | Pouvoir | Bonus de fin | État |
 |---|---|---|---|
-| Ingénieur | Garde 1 ingrédient (non Légendaire) de chaque commande validée ; insensible au Souffle glacé | 1 pt pour 2 commandes | OK |
+| Ingénieur | Garde 1 ingrédient (non Légendaire) de chaque commande validée (plus d'insensibilité au Souffle glacé, 17/11) | 1 pt pour 2 commandes | OK — 50 / 30 / 25 / 20 % (v2, 2 500 parties) |
 | Aventurier | Pioche 3 Items au lieu de 2 ; revend 1 pièce/carte à tout moment | Aucun | OK (un peu juste à 5 j) |
 | Voleur | Chaque tour : duel (> au dé = vole 2 pièces) OU larcin au marché (sur 6 = objet au hasard) | 1 pt / 2 pièces, +8 dès 8 pièces | OK |
 | Collectionneur | Coffre de 3 objets inviolables hors limite de main ; +1 pièce par objet du coffre à chaque tour | Prix des objets différents du coffre | OK |

@@ -1,7 +1,11 @@
 // Variantes testées par : node test-role.js Ingénieur
 // Format : [ 'libellé', C => { modifications de la config } ]
-// Attention : avec les règles actuelles l'Ingénieur est déjà au-dessus de la part équitable (1 500 parties : 4 j 32 %, 5 j 27 %).
+// 17/11 (IA v2, profils de même niveau, 2 500 parties) — avant : 57 / 41 / 34 / 29 % (insensible au Souffle glacé).
+// Retenu : sans insensibilité → 50 / 30 / 25 / 20 % (mis en défaut : craftImmune = false).
+// Autres mesures : sans bonus de fin 53 / 36 / 30 / 24 ; sans insensibilité + 1 pt par commande 54 / 35 / 29 / 25 ;
+// 800 parties : 1 pt pour 3 commandes 56 / 39 / 31 / 29 ; sans bonus ni insensibilité 47 / 26 / 20 / 19 ; sans garder d'ingrédient 45 / 32 / 22 / 17.
 module.exports = [
-  // Idée de Vincent (17/11) : refaire un craft dans un chaudron vidé dans le tour. Premier essai : trop fort (4 j 36 %, 5 j 32 %).
+  ['Avec insensibilité (ancienne règle)', C => { C.craftImmune = true; }],
+  ['Sans insensibilité, 1 pt par commande', C => { C.craftMode = 'flat'; }],
   ['Réutilise un chaudron vidé', C => { C.reuseCaulRoles = ['Crafteur']; }],
 ];

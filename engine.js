@@ -78,7 +78,7 @@
     };
     // ----- un bloc par rôle : une session d'équilibrage ne modifie QUE le bloc de son rôle -----
     Object.assign(C, { // Ingénieur (Crafteur)
-      craftKeep: true, craftImmune: true, craftBonus: 1, craftMode: 'half', craftNoCaul: true,
+      craftKeep: true, craftImmune: false, craftBonus: 1, craftMode: 'half', craftNoCaul: true,
     });
     Object.assign(C, { // Aventurier
       advDiscardGold: true, advBonus: 4, advMode: 'none', advEL: 5,
