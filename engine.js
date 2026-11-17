@@ -81,7 +81,7 @@
       craftKeep: true, craftImmune: false, craftBonus: 1, craftMode: 'half', craftNoCaul: true,
     });
     Object.assign(C, { // Aventurier
-      advDiscardGold: true, advBonus: 4, advMode: 'none', advEL: 5,
+      advDiscardGold: true, advBonus: 4, advMode: 'epicLeg', advEL: 1, // +1 pt par commande Épique ou Légendaire validée (17/11)
     });
     Object.assign(C, { // Voleur
       thiefRandom: true, thiefMarket: true, negoDiv: 2, negoMul: 1, thiefFixed: 8, thiefThr: 8,
@@ -1161,6 +1161,12 @@
           if (lastPhase() && !instant(cmd) && p.pr.reflexion > 0.25) continue;
           let s = cmdValue(cmd, C);
           if (C.advMode === 'epicLeg' && hasRole(p, 'Aventurier') && (cmd[0] === 'Épique' || cmd[0] === 'Légendaire')) s += (C.advEL != null ? C.advEL : 2);
+          if (C.advMode === 'legDone' && hasRole(p, 'Aventurier') && cmd[4] > 0) s += (C.advLegPts || 0);
+          if (C.advMode === 'epicLegThr' && hasRole(p, 'Aventurier') && (cmd[0] === 'Épique' || cmd[0] === 'Légendaire')) {
+            // bonus à seuil : +advEL dès advThr commandes Épiques ou Légendaires validées (l'IA compte la progression vers le seuil)
+            const k = p.done.filter(c => c[0] === 'Épique' || c[0] === 'Légendaire').length, thr = C.advThr || 1;
+            if (k < thr) s += (C.advEL || 0) / (thr - k);
+          }
           if (C.alchiDistinct && hasRole(p, 'Alchimiste') && !p.done.some(c => c[0] === cmd[0])) { const d = new Set(p.done.map(c => c[0])).size; s += C.alchiDistinct + (d === 3 ? (C.alchiAll || 4) : 0); }
           if (C.alchiDiff && hasRole(p, 'Alchimiste')) s += C.alchiDiff * ({ Simple: 1, Rare: 2, 'Épique': 3, 'Légendaire': 4 }[cmd[0]] || 0);
           // coût pour le bonus de fin (cartes qui quittent la main)
@@ -1304,6 +1310,7 @@
         score = p.prestige || 0; const base0 = score;
         if (hasRole(p, 'Crafteur')) score += C.craftMode === 'rarePlus' ? C.craftBonus * p.done.filter(c => c[0] !== 'Simple').length : C.craftMode === 'all' ? Math.floor(C.craftBonus * p.done.length) : C.craftMode === 'half' ? Math.floor(p.done.length / 2) * C.craftBonus : C.craftMode === 'third' ? Math.floor(p.done.length / 3) * C.craftBonus : C.craftMode === 'none' ? 0 : C.craftBonus * p.done.length;
         if (hasRole(p, 'Aventurier') && C.advMode === 'epicLeg') score += (C.advEL != null ? C.advEL : 2) * p.done.filter(c => c[0] === 'Épique' || c[0] === 'Légendaire').length;
+        else if (hasRole(p, 'Aventurier') && C.advMode === 'epicLegThr') score += p.done.filter(c => c[0] === 'Épique' || c[0] === 'Légendaire').length >= (C.advThr || 1) ? (C.advEL || 0) : 0;
         else if (hasRole(p, 'Aventurier') && C.advMode === 'legDone') score += (C.advLegPts || 4) * p.done.filter(c => c[4] > 0).length;
         else if (hasRole(p, 'Aventurier') && C.advMode === 'none') {} else if (hasRole(p, 'Aventurier') && C.advMode === 'leg') score += (C.advLegPts || 3) * h.L;
         else if (hasRole(p, 'Aventurier')) { const nf = FAM.filter(f => h[f] > 0).length; score += C.advMode === 'allFam' ? (nf === 4 ? C.advBonus : 0) : C.advMode === 'threeFam' ? (nf >= 3 ? C.advBonus : 0) : C.advBonus * nf; }
