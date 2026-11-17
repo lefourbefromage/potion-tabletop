@@ -41,6 +41,7 @@ Noms internes ≠ noms affichés : `Crafteur` = Ingénieur, `Curieux` = Collecti
 - 8 phases : premier croissant → nouvelle lune. Pleine lune en phase 4 (rôles tirés). Nouvelle lune (phase 8) : boutiques fermées, toute potion posée est validée tout de suite.
 - Mise en place : 4 pièces, 3 Items + 1 sort. Limite de main 7. 5 commandes au tableau (la plus à droite sort à chaque tour de table).
 - Action : piocher 2 Items + 1 sort, OU acheter (illimité, selon l'or). Personne ne revend sauf l'Aventurier.
+- Pose : 1 potion posée par tour au maximum, même avec 2 chaudrons (`posesPerTurn: 1`). Le 2e chaudron (carte Chaudron) sert à préparer une potion pendant qu'une autre décocte. `posesRoles` permet de tester un rôle qui en pose 2.
 - Validation : prestige de la commande + 2 pièces (4 avec un Légendaire). La commande reste, les ingrédients vont à la défausse.
 - Sorts : 1 par tour. Défenses consommables jouées en réaction depuis la main. Distraction = contre. Tout sort quittant le jeu repart sous la pile des sorts.
 - Génie en bouteille : objet unique (pioche Items), joué immédiatement : 8 prestige OU commande au dé (6 = au choix).
@@ -56,7 +57,7 @@ Noms internes ≠ noms affichés : `Crafteur` = Ingénieur, `Curieux` = Collecti
 | Collectionneur | Coffre de 3 objets inviolables hors limite de main ; +1 pièce par objet du coffre à chaque tour | Prix des objets différents du coffre | OK |
 | Archimage | 1 sort gratuit par tour, lancé tout de suite sinon défaussé | 2 pts par sort différent en main | Un peu faible à 4–5 j — en réflexion |
 | Alchimiste | Transmutation 1×/tour (comme la Pierre) | 1 pt par difficulté différente validée, +4 si les 4 | Un peu faible — en réflexion |
-| Nécromancien | Une goule ramène 2 ingrédients de la défausse par tour (garder ou vendre) | À définir | Faible sans bonus — en réflexion |
+| Nécromancien | Une goule ramène 2 ingrédients **au hasard** de la défausse par tour (garder ou vendre) | À définir | Faible sans bonus (11 % à 5 j depuis la limite d'1 potion/tour) — en réflexion. Vincent trouve trop fort qu'elle puisse ramener un Légendaire gratuit (~0,5 par partie à 4 j) |
 
 ## Méthode
 
