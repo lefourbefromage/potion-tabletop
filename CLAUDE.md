@@ -55,7 +55,6 @@ Noms internes ≠ noms affichés : `Crafteur` = Ingénieur, `Curieux` = Radin (e
 | Ingénieur | Garde 1 ingrédient (non Légendaire) de chaque commande validée (plus d'insensibilité au Souffle glacé, 17/11) | 1 pt pour 2 commandes | OK — 50 / 30 / 25 / 20 % (v2, 2 500 parties) |
 | Aventurier | Pioche 3 Items au lieu de 2 ; revend 1 pièce/carte à tout moment | 1 pt par commande Épique ou Légendaire validée | OK (50/34/23/20 %) |
 | Voleur | Larcin : chaque tour, prend gratuitement 1 objet du marché (pas de Légendaire) | Aucun | OK (IA v2 : 52/33/25/19) |
-| Collectionneur | Coffre de 3 objets inviolables hors limite de main ; +1 pièce par objet du coffre à chaque tour | Prix des objets différents du coffre | OK |
 | Radin (ex-Collectionneur) | Coffre de 3 objets inviolables hors limite de main ; +2 pièces par tour si le coffre n'est pas vide | 1 pt pour 2 pièces | OK (50/33/25/18 en IA v2) |
 | Archimage | 1 sort gratuit par tour, lancé tout de suite sinon défaussé | 2 pts + 2 pts par sort différent en main | OK (51/35/26/20 %, v2) |
 | Alchimiste | Transmutation 1×/tour (comme la Pierre) ; peut reposer tout de suite dans un chaudron vidé par une validation immédiate (Eau de lune, nouvelle lune) | 1 pt par difficulté différente validée, +2 si les 4 | OK (50/32/27/20 en IA v2) |
