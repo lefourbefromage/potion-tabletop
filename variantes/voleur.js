@@ -1,13 +1,20 @@
 // Variantes testées par : node test-role.js Voleur
 // Format : [ 'libellé', C => { modifications de la config } ]
-// Mesures du 17/11 (IA v2, profils de même niveau, 3 000 parties, 2/3/4/5 j) :
-//   Règles actuelles (+8 dès 8, duel 2) : 49,3 / 34,1 / 25,3 / 22,5  ← retenu, dans ±3 partout
-//   +7 dès 8 : 48,3 / 32,8 / 23,6 / 21,8   +6 dès 8 : 47,0 / 31,4 / 23,6 / 20,7
-//   +8 dès 9 : 50,3 / 35,4 / 26,1 / 23,7   +8 dès 10 : 47,8 / 33,8 / 27,1 / 23,2  (l'IA garde plus d'or)
-//   duel contre le voisin : 49,3 / 34,6 / 23,8 / 22,5   voisin + vole 3 : 50,3 / 35,6 / 25,4 / 23,1
-//   +6 dès 8, vole 3 : 47,7 / 33,5 / 24,9 / 22,9   +5 dès 8, vole 3 : 46,9 / 32,3 / 24,2 / 21,6
-//   +7 dès 8, vole 3 : 48,8 / 35,0 / 25,1 / 24,1   +6 dès 6 : 46,5 / 32,6 / 24,2 / 21,3
+// Mesures du 17/11 (IA v2, profils de même niveau, 3 000 parties, 2/3/4/5 j ; part équitable 50/33/25/20) :
+//   Règles actuelles (duel/larcin au dé, +8 dès 8) : 49,3 / 34,1 / 25,3 / 22,5   (+7 dès 8 : 48,3 / 32,8 / 23,6 / 21,8)
+// Larcin sans dé (demande de Vincent) : chaque tour, un objet gratuit au marché (au choix) ou chez un joueur (au hasard).
+//   Larcin + bonus actuel           : 72,0 / 58,5 / 46,5 / 40,0   (bien trop fort)
+//   Larcin, sans bonus              : 57,2 / 36,6 / 29,2 / 21,8
+//   Larcin sans Légendaire          : 56,3 / 36,8 / 27,3 / 20,0
+//   Larcin, la victime choisit      : 57,9 / 37,6 / 30,0 / 22,0
+//   Larcin en échange (rend un objet): 46,4 / 27,8 / 17,8 / 13,9   (trop faible)
+//   Marché seul                     : 53,4 / 34,0 / 23,7 / 17,6
+//   Marché seul sans Légendaire     : 52,5 / 33,0 / 24,6 / 18,8   ← dans ±3
+//   Joueur seul                     : 53,8 / 35,6 / 27,4 / 20,8
+//   Joueur seul sans Légendaire     : 51,6 / 32,5 / 24,9 / 18,7   ← dans ±3
+const L = C => { C.thiefLarcin = true; C.thiefMarket = false; C.thiefBonus = false; };
 module.exports = [
-  ['Règles actuelles (décimales)', C => {}],
-  ['+7 dès 8 pièces (repli si 5 j reste à +3)', C => { C.thiefFixed = 7; }],
+  ['Larcin marché ou joueur, sans bonus', C => { L(C); }],
+  ['Larcin marché seul sans Lég.', C => { L(C); C.thiefNoLeg = true; C.thiefLarcinPlayer = false; }],
+  ['Larcin joueur seul sans Lég.', C => { L(C); C.thiefNoLeg = true; C.thiefLarcinMarket = false; }],
 ];

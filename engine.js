@@ -198,9 +198,11 @@
     const turnsLeft = () => C.phases - G.phase; // tours restants après celui-ci
     const shopTurnsAfter = () => Math.max(0, C.newMoonEnd ? C.phases - 1 - G.phase : turnsLeft()); // tours restants avec boutiques ouvertes
     // valeur d'une pièce gardée : 1 tant qu'il reste du temps, 0 au dernier tour (sauf Voleur)
+    // Voleur qui garde son or pour son bonus de fin (C.thiefBonus === false : Voleur sans bonus)
+    const thiefHoard = (p) => hasRole(p, 'Voleur') && C.thiefBonus !== false;
     const coinValue = (p) => {
       if (!(C.scoring === 'prestige' && C.smartSpend)) return 1;
-      if (hasRole(p, 'Voleur') && G.phase >= C.fullMoon) { const near = p.gold <= (C.thiefThr || 0) + 1; return Math.max(Math.min(1, turnsLeft() * 0.3), 1 / (C.negoDiv || 1) + (near ? 1 : 0)); }
+      if (thiefHoard(p) && G.phase >= C.fullMoon) { const near = p.gold <= (C.thiefThr || 0) + 1; return Math.max(Math.min(1, turnsLeft() * 0.3), 1 / (C.negoDiv || 1) + (near ? 1 : 0)); }
       // v2 : une pièce ne vaut que par les boutiques encore à venir (à la nouvelle lune elles sont fermées → 0 en phase 7)
       if (ai2(p)) return Math.min(TU.coinCap, shopTurnsAfter() * TU.coinStep);
       return Math.min(C.coinCap || 0.7, turnsLeft() * 0.25);
@@ -288,7 +290,7 @@
       if (hasRole(p, 'Archimage')) b += (C.archiPerSort || 0) * (C.archiDistinct ? new Set(hand.filter(c => c.t === 'sort').map(c => c.k)).size : hand.filter(c => c.t === 'sort').length);
       if (hasRole(p, 'Nécromancien') && C.necroOccPts) b += C.necroOccPts * hand.filter(c => c.t === 'ing' && c.f === 'O').length;
       if (hasRole(p, 'Nécromancien') && C.necroCemPts && C.necroMode !== 'cem3') b += C.necroCemPts * Math.min(C.cemSize || 5, hand.length);
-      if (hasRole(p, 'Voleur')) b += Math.floor(gold / (C.negoDiv || 1)) + (gold >= C.thiefThr ? (C.thiefFixed || 0) : 0);
+      if (thiefHoard(p)) b += Math.floor(gold / (C.negoDiv || 1)) + (gold >= C.thiefThr ? (C.thiefFixed || 0) : 0);
       return b;
     }
     const bestChest = (arr) => { const best = {}; for (const c of arr) { if (c.t !== 'ing' && c.t !== 'bonus') continue; const key = c.t === 'ing' ? c.f : c.k; best[key] = C.price[key] || 0; } return Object.values(best).sort((a, b) => b - a).slice(0, C.collChest || 3).reduce((s, x) => s + x, 0); };
@@ -297,7 +299,7 @@
     const endWeight = (p) => p.pr.objectif * (turnsLeft() === 0 ? 1 : turnsLeft() === 1 ? 0.75 : turnsLeft() === 2 ? 0.4 : 0.15) + (turnsLeft() === 0 ? 0.3 * p.pr.reflexion : 0);
     // Voleur : refuse une dépense qui le ferait passer sous son objectif de pièces (s'il est atteignable)
     function thiefGuard(p, cost) {
-      if (!hasRole(p, 'Voleur') || C.scoring !== 'prestige' || p.pr.reflexion < 0.4) return false;
+      if (!thiefHoard(p) || C.scoring !== 'prestige' || p.pr.reflexion < 0.4) return false;
       const thr = C.thiefThr || 0, after = p.gold - cost;
       if (after >= thr) return false;
       const reachable = p.gold >= thr || (thr - after) <= turnsLeft() * 1.5 + 1;
@@ -587,7 +589,29 @@
         if (wantDef) { if (def.perm.length) G.discard.push({ t: 'sort', k: def.perm.pop() }); else G.discard.push({ t: 'sort', k: def.defs.pop() }); L(`  ${name(p)} (Voleur) désamorce une défense de ${name(def)}.`); p._thiefDisarm = true; }
         else if (rich && rich.gold > 0) { rich.gold--; p.gold++; L(`  ${name(p)} (Voleur) vole 1 pièce à ${name(rich)}.`); }
       }
-      if (hasRole(p, 'Voleur') && C.thiefMarket && !p._forget) {
+      // Larcin (C.thiefLarcin) : chaque tour, prend gratuitement un objet du marché (au choix) ou un objet au hasard dans la main d'un joueur
+      if (hasRole(p, 'Voleur') && C.thiefLarcin && !p._forget) {
+        const nd = totalNeeds(p);
+        const val = c => c.t === 'ing' ? ingValue(p, c.f, nd) : c.t === 'bonus' ? bonusValue(p, c.k, nd) : 0;
+        let best = null, bestV = -1;
+        // thiefNoLeg : pas de Légendaire (au marché on ne peut pas le prendre ; tiré chez un joueur, il est rendu)
+        const isLeg = c => c.t === 'ing' && c.f === 'L';
+        if (shopsOpen() && C.thiefLarcinMarket !== false) for (const c of G.merchant) { if (C.thiefNoLeg && isLeg(c)) continue; const v = val(c); if (v > bestV) { bestV = v; best = c; } }
+        // chez un joueur : on ne voit pas sa main → valeur estimée = valeur moyenne d'un objet du marché, + gêne le leader
+        const avgV = G.merchant.length ? G.merchant.reduce((a, c) => a + val(c), 0) / G.merchant.length : 1.5;
+        const tgt = C.thiefLarcinPlayer === false ? null : P.filter(q => q !== p && q.hand.some(c => c.t !== 'sort')).sort((a, b) => leaderScore(b, p) - leaderScore(a, p))[0];
+        const evPlayer = tgt ? avgV + 0.5 : -1;
+        G.stats.thiefTries = (G.stats.thiefTries || 0) + 1; p.thiefTries = (p.thiefTries || 0) + 1;
+        // thiefSwap : en échange, le Voleur laisse un objet de sa main (le moins utile) au marché ou au joueur volé
+        const swap = (dest, got) => { if (!C.thiefSwap) return; const mine = p.hand.filter(c => c.t !== 'sort' && c !== got); if (!mine.length) return;
+          const c = mine.sort((a, b) => val(a) - val(b))[0]; p.hand.splice(p.hand.indexOf(c), 1); dest.push(c); };
+        if (best && bestV >= evPlayer) { G.merchant.splice(G.merchant.indexOf(best), 1); swap(G.merchant, best); gain(p, best); G.stats.thiefMarket = (G.stats.thiefMarket || 0) + 1; L(`  ${name(p)} (Voleur) chaparde au marché.`); }
+        else if (tgt) { const objs = tgt.hand.filter(c => c.t !== 'sort'); const tn = totalNeeds(tgt);
+          // thiefVictimChooses : la victime donne l'objet de son choix (le moins utile pour elle)
+          const c = C.thiefVictimChooses ? objs.slice().sort((a, b) => (a.t === 'ing' ? ingValue(tgt, a.f, tn) : bonusValue(tgt, a.k, tn)) - (b.t === 'ing' ? ingValue(tgt, b.f, tn) : bonusValue(tgt, b.k, tn)))[0] : objs[Math.floor(R() * objs.length)];
+          if (C.thiefNoLeg && isLeg(c)) { G.stats.thiefLegBack = (G.stats.thiefLegBack || 0) + 1; } else { tgt.hand.splice(tgt.hand.indexOf(c), 1); swap(tgt.hand, c); gain(p, c); G.stats.thiefHand = (G.stats.thiefHand || 0) + 1; L(`  ${name(p)} (Voleur) dérobe un objet à ${name(tgt)}.`); } }
+      }
+      if (hasRole(p, 'Voleur') && C.thiefMarket && !C.thiefLarcin && !p._forget) {
         const nd = totalNeeds(p);
         // meilleur objet du marché
         let bestItem = null, bestV = 0, from = null;
@@ -710,12 +734,12 @@
       }
       const r = p.pr.reflexion;
       // dernier tour : on vend tout ce qui ne servira plus
-      if (lastPhase() && r > 0.3 && (C.scoring !== 'prestige' || hasRole(p, 'Voleur'))) {
+      if (lastPhase() && r > 0.3 && (C.scoring !== 'prestige' || thiefHoard(p))) {
         const useless = p.hand.filter(c => !(c.t === 'ing' && nd[c.f] > 0) && !keepForMission(p, c));
         if (useless.length >= 2 && shopsOpen()) return market(p, nd, true);
       }
       const buyable = G.merchant.filter(c => c.t === 'ing' && nd[c.f] > 0 && p.gold >= C.price[c.f]);
-      const negoCareful = C.scoring === 'prestige' ? (hasRole(p, 'Voleur') && R() < p.pr.objectif * 0.6) : (hasRole(p, 'Voleur') && p.pr.objectif > 0.5 && G.phase >= C.fullMoon && p.gold < C.thresholds.negociant + 4);
+      const negoCareful = C.scoring === 'prestige' ? (thiefHoard(p) && R() < p.pr.objectif * 0.6) : (hasRole(p, 'Voleur') && p.pr.objectif > 0.5 && G.phase >= C.fullMoon && p.gold < C.thresholds.negociant + 4);
       const wantSort = G.phase > 1 && G.magician.some(c => OFFENSIVE.includes(c.k) && p.gold >= C.sorts[c.k][1] + 2) && R() < p.pr.agressivite * 0.35;
       let goMarket = false;
       if (buyable.length && !negoCareful) {
@@ -723,7 +747,7 @@
         goMarket = missingTotal <= 2 || buyable.some(c => c.f === 'L') || R() < 0.4;
       }
       if (wantSort) goMarket = true;
-      const spendy = C.scoring === 'prestige' && !(hasRole(p, 'Voleur') && G.phase >= C.fullMoon);
+      const spendy = C.scoring === 'prestige' && !(thiefHoard(p) && G.phase >= C.fullMoon);
       if (!C.smartSpend) {
         if (spendy && p.gold >= (C.spendAt || 99) && R() < 0.75) goMarket = true;
         if (spendy && C.spendAt && lastPhase() && p.gold >= 2) goMarket = true;
@@ -960,7 +984,7 @@
       let cmd = null, cmdV = 0;
       if (gm !== 'gold') for (const c of ok) { const v = cmdValue(c, C) + (2 + (c[4] > 0 ? 2 : 0)) * coinValue(p) + (hasRole(p, 'Crafteur') ? C.craftBonus : 0); if (v > cmdV) { cmdV = v; cmd = c; } }
       const gg = C.genieGold || 5;
-      const gold = gg * Math.max(0.5, coinValue(p)) + (hasRole(p, 'Voleur') ? bonusAs('Voleur', [], p.gold + gg) - bonusAs('Voleur', [], p.gold) : 0);
+      const gold = gg * Math.max(0.5, coinValue(p)) + (thiefHoard(p) ? bonusAs('Voleur', [], p.gold + gg) - bonusAs('Voleur', [], p.gold) : 0);
       return { cmd, cmdV, gold };
     }
     function avgSortDraw(p) { // valeur moyenne d'un sort pioché
@@ -1309,7 +1333,7 @@
         else if (hasRole(p, 'Aventurier') && C.advMode === 'legDone') score += (C.advLegPts || 4) * p.done.filter(c => c[4] > 0).length;
         else if (hasRole(p, 'Aventurier') && C.advMode === 'none') {} else if (hasRole(p, 'Aventurier') && C.advMode === 'leg') score += (C.advLegPts || 3) * h.L;
         else if (hasRole(p, 'Aventurier')) { const nf = FAM.filter(f => h[f] > 0).length; score += C.advMode === 'allFam' ? (nf === 4 ? C.advBonus : 0) : C.advMode === 'threeFam' ? (nf >= 3 ? C.advBonus : 0) : C.advBonus * nf; }
-        if (hasRole(p, 'Voleur')) score += C.thiefRule === 'per2x3' ? Math.floor(p.gold / 2) * 3 : Math.floor(p.gold * (C.negoMul || 1) / (C.negoDiv || 1)) + ((C.thiefThr == null || p.gold >= C.thiefThr) ? (C.thiefFixed || 0) : 0);
+        if (thiefHoard(p)) score += C.thiefRule === 'per2x3' ? Math.floor(p.gold / 2) * 3 : Math.floor(p.gold * (C.negoMul || 1) / (C.negoDiv || 1)) + ((C.thiefThr == null || p.gold >= C.thiefThr) ? (C.thiefFixed || 0) : 0);
         if (hasRole(p, 'Nécromancien') && C.necroBonus) score += Math.floor(p.own.length / C.necroBonus);
         if (hasRole(p, 'Nécromancien') && C.necroOccPts) score += C.necroOccPts * p.hand.filter(c => c.t === 'ing' && c.f === 'O').length;
         if (hasRole(p, 'Nécromancien') && C.necroCemPts) score += C.necroCemPts * (C.necroMode === 'cem3' ? (p.cem || []).length : Math.min(C.cemSize || 5, p.hand.length));
