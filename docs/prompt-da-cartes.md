@@ -1,8 +1,8 @@
 # Direction artistique des cartes de Potion
 
-Référence de la DA et prompts pour générer les cartes avec **ChatGPT**, en français. État au 18/11 : les 7 cartes Rôle sont faites ; Ingrédients, Sorts, Objets et Commandes restent à faire.
+Référence de la DA et prompts pour générer les cartes avec **ChatGPT**, en français. État au 18/11 : les 7 cartes Rôle, les 4 Ingrédients et les 6 Objets sont faits ; Sorts et Commandes restent à faire.
 
-Cartes Rôle finales, fond blanc retiré : [`docs/da/roles/`](da/roles/) (PNG transparents).
+Cartes finales : [`docs/da/roles/`](da/roles/) (PNG transparents, fond blanc retiré) , [`docs/da/ingredients/`](da/ingredients/) et [`docs/da/objets/`](da/objets/). Les Ingrédients sont les copies envoyées dans la conversation (compressées, fond noir non détouré, sans les retouches Minéral et Occulte proposées) : garder les originaux ChatGPT pour l'impression.
 
 ---
 
@@ -107,13 +107,208 @@ Quelques gravures discrètes dans les coins de la bordure. Aucun texte, aucune l
 
 Puis recolorer la bordure soi-même pour Minéral, Occulte et Légendaire.
 
-### Sort et Objet
+#### Illustrations des 4 ingrédients (décor commun : l'étagère)
+
+Les quatre cartes montrent **la même étagère d'apothicaire la nuit**, au même cadrage ; seul l'objet posé au centre change. Ça fait une série qu'on reconnaît d'un coup d'œil, et la couleur de la famille n'apparaît que sur l'objet (la « touche vive » de la carte).
+
+| Famille | Objet au centre | Touche vive |
+|---|---|---|
+| Herbe | une botte d'herbes séchées liée d'une ficelle, quelques feuilles tombées | vert mousse |
+| Minéral | un petit tas de pierres brutes et un cristal pointu | bleu ardoise |
+| Occulte | un bocal fermé de cire, une patte d'oiseau griffue flottant dedans | violet prune |
+| Légendaire | une énorme écaille de dragon (variante : un croc qui suinte un venin) qui déborde de l'étagère | or ambré |
+
+Premier essai (18/11) raté : bordure verte épaisse, rendu trop simple, façon icône, et herbes géantes posées sur une table. La cause : le prompt disait « aucune texture, peu de détails » et décrivait un cadre différent de celui des Rôles. Le prompt ci-dessous reprend le cadre des Rôles (bois clair, liseré dans la couleur de la famille) et demande le même niveau de détail.
+
+Ordre conseillé : faire **Herbe** d'abord, jusqu'à ce qu'elle soit parfaite. Ensuite, pour chaque autre famille, **nouveau message** avec la carte Herbe validée jointe + 1 carte Rôle, et le prompt « même carte » ci-dessous. Si le cadre ou l'étagère dérivent trop, garder seulement l'objet et le recomposer soi-même sur le cadre et le fond de la carte Herbe (Photopea).
+
+**Prompt 1 — Herbe (joindre Alchimiste + Radine en référence) :**
+
+```
+Voici des cartes de ma série. Crée une carte Ingrédient qui semble sortir du même jeu : même dessinateur, même niveau de détail, même rendu que ces cartes. Ce n'est pas une icône simplifiée, c'est une vraie scène illustrée comme sur les cartes jointes (pierres du mur dessinées, bois avec ses veines, objets variés à l'arrière-plan).
+
+Cadre : exactement le même que les cartes jointes — la même fine bordure de bois clair craquelé, le même liseré intérieur, mais le liseré est vert mousse (#6E8B3D) au lieu de rouge. En bas, le même ruban que les cartes jointes (bande crème aux extrémités repliées en queue d'aronde, aplat crème uni, vierge), mais sans la grande plaque de description en dessous : l'illustration continue sous le ruban jusqu'à la bordure. En haut à gauche, un petit médaillon rond vert mousse, vide, cerclé de bois clair, placé à l'intérieur de l'illustration, un peu décalé de la bordure (il ne la touche pas).
+
+Illustration (full art, d'un bord à l'autre comme les cartes jointes) : gros plan sur une étagère d'apothicaire en bois sombre, la nuit, contre un mur de pierre. Plusieurs planches. Sur les planches, en arrière-plan : fioles poussiéreuses, pots fermés de tissu, un vieux livre, une bougie allumée qui donne une lumière chaude. Au fond, une petite fenêtre en ogive avec le croissant de lune.
+Au centre, sur la planche du milieu : une botte d'herbes séchées liée par une ficelle, posée à plat, de taille normale (elle tient sur la planche, elle n'envahit pas la carte), quelques feuilles tombées à côté. Pas de personnage.
+
+Palette : les mêmes bruns, gris-bleus et lumière de bougie que les cartes jointes ; la touche vive est le vert mousse des herbes.
+Aucun texte, aucune lettre, aucun chiffre.
+```
+
+**Prompt 2 — Minéral, Occulte, Légendaire (nouveau message, joindre la carte Herbe validée + Alchimiste) :**
+
+Carte Herbe validée le 18/11 : ruban des Rôles, médaillon en haut à droite avec une feuille, botte d'herbes au centre. Les trois autres cartes partent de celle-ci.
+
+Chaque famille a **sa propre étagère** : on garde la composition (trois planches, bougie à gauche, fenêtre en ogive en haut, objet principal sur la planche du milieu), mais les objets du fond sont ceux de la famille. Comme ChatGPT redessine alors toute la scène, ça ne sert à rien de demander « la même carte exactement » : on demande la même mise en page.
+
+```
+Voici la carte Ingrédient Herbe de ma série, et une carte Rôle en référence de style.
+Crée la carte Ingrédient [FAMILLE] avec exactement la même mise en page et le même style que la carte Herbe : même cadre en bois clair craquelé, même ruban crème vierge en bas, même médaillon en haut à droite décalé de la bordure, mêmes contours, même niveau de détail.
+
+Même composition : une étagère d'apothicaire à trois planches contre un mur de pierre la nuit, une fenêtre en ogive avec le croissant de lune en haut, une bougie allumée à gauche sur la planche du milieu, l'objet principal au centre de la planche du milieu, à la même taille que la botte d'herbes.
+
+Changements :
+- le liseré intérieur et le médaillon sont [COULEUR] ([HEX]) ; dans le médaillon, [ICÔNE] en silhouette crème simple, dessinée comme la feuille de la carte Herbe ;
+- objet principal : [OBJET] ;
+- les objets des étagères sont ceux d'un [THÈME] : [OBJETS DU FOND]. Plus de pots de confiture, de champignons, de lierre ni de plantes ;
+- la touche vive de la carte est le [COULEUR] de l'objet principal ; le reste garde les bruns, gris-bleus et la lumière de bougie de la carte Herbe.
+
+Aucun texte, aucune lettre, aucun chiffre.
+```
+
+Valeurs à reporter :
+
+- **Minéral** — bleu ardoise (#4F7C8C) — icône : un cristal
+  - Objet : « un petit tas de pierres brutes anguleuses avec un cristal pointu dressé au milieu ».
+  - Thème : cabinet de minéralogiste. Objets du fond : « des géodes coupées en deux, des amas de cristaux, des blocs de minerai brut, des galets dans une coupelle, un bocal de sable et de gravier, un petit marteau et un burin, une balance à plateaux, une loupe, le mortier en pierre ».
+- **Occulte** — violet prune (#6B3F69) — icône : un œil
+  - Objet : « un bocal en verre fermé par un bouchon et de la cire, dans lequel flotte une patte d'oiseau noire et griffue, dans un liquide violet prune ».
+  - Thème : réserve de sorcière. Objets du fond : « un crâne d'animal, des bocaux avec des yeux et des racines tordues, des plumes noires, des os, des bougies noires, une chauve-souris séchée suspendue, des fils et des épingles ».
+- **Légendaire** — or ambré (#C9952B) — icône : une étoile
+  - Objet : « une énorme écaille de dragon, plus grande que l'étagère, posée debout, qui déborde un peu de la planche et passe devant la bordure supérieure ». Variante : « un énorme croc de dragon posé sur la planche, dont la pointe suinte une goutte de venin ». Seul le Légendaire déborde du cadre : ça le distingue des trois autres, comme les coiffes des Rôles.
+  - Thème : trésor de chasseur de monstres. Objets du fond : « un coffret entrouvert, une corne torsadée, une plume de phénix sous cloche, un œuf à la coquille écailleuse, une vieille carte roulée, une dague ancienne ».
+
+Retouche du ruban et du médaillon (deuxième essai Herbe, 18/11 : bon rendu, mais bandeau rectangulaire et médaillon collé au coin) : joindre aussi un rognage du ruban d'une carte Rôle, puis :
+
+```
+Même carte exactement, avec seulement deux changements :
+1. Remplace le bandeau crème du bas par le ruban de l'image jointe : bande crème aux extrémités repliées en queue d'aronde, mêmes proportions, aplat crème uni et vierge. Il est posé par-dessus l'illustration, qui continue derrière et sous le ruban.
+2. Le médaillon vert reste en haut à gauche, mais déplace-le vers l'intérieur de l'illustration, un peu décalé de la bordure, pour qu'il ne la touche plus. Garde-le vide, cerclé de bois clair.
+```
+
+Retouches utiles : « l'objet doit être plus grand et occuper le centre de la carte » ; « les fioles du fond doivent rester sombres, sans couleur vive » ; « le médaillon et le bandeau doivent être un aplat crème totalement uni ».
+
+### Objet (faits le 18/11)
+
+Les 6 cartes sont dans [`docs/da/objets/`](da/objets/). Ce que ChatGPT a gardé d'une carte à l'autre, et qui sert de référence pour la suite : l'intérieur de la boutique (lanterne suspendue à gauche, fenêtre en ogive en haut à droite, étagères de bocaux, livres et mortier à gauche), l'objet posé au centre du comptoir, et le médaillon noir à la bourse crème. Seules variations voulues : la pleine lune à la fenêtre sur l'Eau de pleine lune, et le Génie qui monte au-dessus du décor.
+
+- Même mise en page que les Rôles : full art, ruban pour le nom, grande plaque crème pour l'effet.
+- Cadre : la même bordure « papier » (bois clair craquelé), avec un **liseré intérieur noir** au lieu du rouge des Rôles.
+- Médaillon en haut à droite, décalé de la bordure comme sur les Ingrédients : fond noir, **icône d'une bourse** en silhouette crème.
+- Décor commun : **le comptoir du commerçant la nuit** (on achète les Objets chez lui). Comptoir en bois sombre, lanterne, étagères de marchandises floues derrière, lune par une fenêtre. L'objet est posé au centre du comptoir, au-dessus du ruban. Pas de personnage, sauf le Génie qui sort de sa bouteille.
+- Touche vive : la couleur propre à l'objet. Pas de vert mousse, bleu ardoise, violet prune ni or ambré en grande surface, pour ne pas confondre avec les familles d'ingrédients (l'or des pièces reste permis en petit).
+
+Prompt de base (joindre Radine pour le ruban et la plaque, et la carte Occulte pour le médaillon) :
+
+```
+Voici des cartes de ma série, en référence de style. Crée une carte Objet qui sort du même jeu : même dessinateur, même niveau de détail, mêmes contours épais, mêmes aplats.
+
+Mise en page : exactement celle de la carte Rôle jointe (la Radine) — même fine bordure de bois clair craquelé, même ruban crème vierge, même grande plaque de description crème vierge en dessous, illustration full art au-dessus. Seul changement du cadre : le liseré intérieur est noir au lieu de rouge.
+En haut à droite, le même médaillon que la carte Ingrédient jointe, décalé de la bordure, mais à fond noir avec une petite bourse en silhouette crème simple.
+
+Illustration : le comptoir en bois sombre d'un commerçant de sorcellerie, la nuit. Derrière, des étagères de marchandises dans la pénombre, une lanterne allumée qui donne une lumière chaude, une petite fenêtre avec le croissant de lune. Au centre du comptoir, grand et bien en évidence : [OBJET]. Pas de personnage.
+
+Palette : bruns sombres, gris-bleus et lumière de lanterne ; la touche vive est [COULEUR] ([sur quoi]).
+Les deux zones de texte sont un aplat crème totalement uni, rien ne passe devant. Aucun texte, aucune lettre, aucun chiffre.
+```
+
+| Objet | [OBJET] | Touche vive |
+|---|---|---|
+| Chaudron | un petit chaudron de fonte noire sur trois pieds, une fumée blanche qui s'en échappe en volutes | rouge braise des braises sous le chaudron |
+| Ticket promo | un ticket de papier jauni, déchiré d'un côté, fermé d'un sceau de cire, posé sur une pile de cartes de sort | rouge du sceau de cire |
+| Eau de pleine lune | une fiole ronde au bouchon de liège, pleine d'une eau argentée qui reflète une pleine lune | blanc argenté lumineux de l'eau |
+| Pierre philosophale | une pierre rouge taillée, posée sur un petit coussin, qui rayonne doucement | rouge rubis de la pierre |
+| Bourse de composants | une bourse de cuir ouverte qui déborde de cartes et de petits ingrédients | orange cuivré du cuir |
+| Génie en bouteille | une bouteille ventrue débouchée, d'où sort une fumée qui forme une silhouette avec deux yeux jaunes lumineux (exception : un personnage) | bleu turquoise de la fumée |
+
+### Sort
 Même mise en page que le Rôle (illustration, bandeau du nom, encart d'effet), avec une teinte de cadre propre à chaque type. Pour les Sorts, l'encart d'effet peut être coupé en deux (effet normal / effet de pleine lune, avec une petite lune devant la deuxième ligne). Le médaillon pourrait porter l'icône de la catégorie de sort (attaque, défense, utilitaire) ; inutile sur les Objets.
 
-### Commande
-Illustration en haut, 5 emplacements ronds en arc pour les pastilles d'ingrédients, nom et rareté en bas, **grand médaillon de prestige** en haut à droite (le prestige est l'information à lire de loin), bordure plus épaisse en bois plus foncé, éventuellement colorée selon la rareté. Les pastilles reprennent les couleurs des familles (vert, bleu ardoise, prune, or).
+### Commande (en cours, 18/11)
 
-## 5. Points ouverts
+**Principe : un seul fond pour les 35 cartes, tout le reste est collé par script.** La commande est une **feuille de recette** : un vieux papier où quelqu'un a griffonné à l'encre le croquis d'une potion. ChatGPT ne génère que ce fond, vierge ; `outils/cartes-commandes.py` pose dessus les pastilles, le sceau de prestige, le nom et la rareté.
+
+Mise en page (carte 1056 × 1490, comme les Ingrédients) :
+
+| Zone | Hauteur | Contenu | Qui la fait |
+|---|---|---|---|
+| Croquis | haut, ~15 → 55 % | le dessin griffonné, notes illisibles dans les marges | ChatGPT |
+| Sceau de prestige | coin haut droit, Ø ~210 px | cercle à fond de la couleur de rareté, chiffre crème | script |
+| Pastilles | ~60 → 75 % | 2 à 5 médaillons en arc, dans l'ordre Herbe, Minéral, Occulte, Légendaire | script |
+| Nom + rareté | ~80 → 92 % | texte à l'encre sur le papier | script |
+
+- **Pastilles** : les médaillons des cartes Ingrédient, découpés (`docs/da/commandes/pastilles/`). Ce sont exactement les icônes des Ingrédients, donc la correspondance se voit d'un coup d'œil.
+- **Rareté** : couleur du liseré intérieur et du sceau de prestige — Simple sépia, Rare argent, Épique rouge sang, Légendaire or. Un seul fond : le script recolore son liseré orange pour chaque rareté (le liseré du fond doit donc rester orange-brun saturé, bien distinct du papier).
+- **Noms** : provisoires (« Commande 1 »…) dans `docs/da/commandes/commandes.json`, à remplacer. Recette, rareté et prestige viennent de `COMMANDES_EXPO` du moteur.
+- **Police** : en attendant mieux, Constantia (Windows). Déposer une police `.ttf` (par exemple une gothique de Google Fonts, comme sur la maquette) dans `docs/da/commandes/polices/` : le script la prend pour le nom.
+- Rendu : `python outils/cartes-commandes.py` → `docs/da/commandes/rendu/` (ignoré par git) avec une planche `apercu.png`. Sans `fond.png`, le script dessine un fond provisoire pour caler la mise en page.
+
+**Prompt du fond (joindre une carte Ingrédient pour la bordure + Alchimiste pour le trait) :**
+
+```
+Voici des cartes de ma série, en référence de style. Crée le fond des cartes Commande : même bordure de bois clair craquelé que les cartes jointes, avec un liseré intérieur brun sépia. Seulement le fond, il servira pour toutes les commandes.
+Format : carte portrait aux coins arrondis (proportions 63 × 88 mm), vue de face, à plat, sans perspective.
+
+À l'intérieur de la bordure, toute la carte est une vieille feuille de papier épais, jaunie, un peu froissée, avec des bords légèrement brûlés ou déchirés, quelques taches d'encre et une auréole de potion renversée. Ce n'est pas une illustration en couleur : c'est une page de carnet d'apothicaire.
+
+Dans la moitié haute, un croquis griffonné à la plume, à l'encre brun-noir, rapide et un peu maladroit, comme une recette notée à la hâte : un chaudron qui fume, une fiole, des flèches qui relient de petits ingrédients dessinés (une feuille, un cristal, un œil, une étoile), un ou deux traits raturés. Dans les marges, des lignes d'écriture illisibles faites de gribouillis (pas de vraies lettres) et une petite lune dessinée.
+
+Zones à laisser vides (papier uni, rien dessiné, sans tache) :
+- le coin en haut à droite (environ un quart de la largeur) : papier nu, sans aucun dessin, pas de cercle ni de cadre ;
+- toute la bande horizontale sous le croquis, de 60 à 75 % de la hauteur ;
+- le bas de la carte, de 78 à 95 % de la hauteur.
+
+Palette : papier ivoire pâle un peu grisé, peu saturé (pas jaune, pas orangé), proche du crème des rubans des cartes jointes ; encre brun-noir, au plus une touche d'aquarelle délavée sur le croquis. Mêmes contours épais que les cartes jointes pour la bordure.
+Aucun texte, aucune lettre, aucun chiffre.
+```
+
+Retouches utiles : « le croquis doit rester dans la moitié haute, le bas de la feuille est vierge » ; « moins de détails, des traits de plume rapides, comme un brouillon » ; « les gribouillis de la marge ne doivent pas ressembler à des lettres ».
+
+Une fois validé : enregistrer l'image en `docs/da/commandes/fond.png` (le script la redimensionne en 1056 × 1490) et relancer le script.
+
+### Dos (18/11)
+
+Un seul dessin (vignes, lunes, mortier et fioles, généré avec ChatGPT), décliné par script en ne changeant que le fond bleu : [`docs/da/dos/`](da/dos/).
+
+| Paquet | Fichier | Fond |
+|---|---|---|
+| Items (ingrédients + objets) **et Sorts** | `items.webp` | bleu nuit, l'original |
+| Rôles | `roles.png` | noir |
+
+**Items et Sorts ont le même dos, exprès** : ils se mélangent dans la main, et un dos différent dirait à tout le monde combien de sorts (donc de défenses) chacun garde. On ne les trie que par la face, au moment de remettre un sort sous sa pile. Ne mettre aucune marque distinctive au dos, même discrète. Les Rôles peuvent avoir leur dos : ils ne vont jamais dans la main. Le dos des Commandes reste à décider.
+
+## 5. Avatars des joueurs (faits le 18/11)
+
+10 images de profil, découpées en rond (PNG transparents 512 × 512) : [`docs/da/avatars/`](da/avatars/). Elles s'affichent dans un petit rond d'environ 50 px.
+
+- **Cadrage serré** : tête et épaules, yeux au centre exact, la coiffe occupe presque tout le cadre (elle peut être coupée en haut). Fond uni dans la teinte dominante.
+- **Mêmes règles que les cartes** : contours épais, aplats, pas de visage, deux points jaunes.
+- **Ne doivent pas rappeler un Rôle** (les rôles sont secrets) : archétypes et teintes absents des cartes Rôle.
+- **Hommes sans visage** : la barbe ou la moustache sort de l'ombre du visage, épaules larges et carrées.
+
+| Fichier | Teinte | Signe distinctif |
+|---|---|---|
+| `sorciere-marais` | turquoise | grenouille, nénuphar |
+| `sorciere-glaces` | bleu glacier | couronne de glace |
+| `sorciere-phalenes` | rose poudré | antennes, ailes de phalène |
+| `sorciere-chandelles` | corail | bougies sur le chapeau |
+| `sorciere-abeilles` | jaune miel | chapeau-ruche |
+| `sorcier-orages` | bleu roi | nuage, éclair, barbe au vent |
+| `sorcier-cerf` | ivoire | crâne et bois, barbe tressée |
+| `sorcier-citrouille` | orange | tête de citrouille |
+| `sorcier-poisons` | vert chartreuse | turban, serpent, moustache |
+| `sorcier-champignons` | brun chocolat | chapeau-champignon, barbe moussue |
+
+Testés ensemble à 48 px : aucun ne se confond. Paires les plus proches : marais / poisons, cerf / champignons, abeilles / citrouille / chandelles.
+
+Bloc commun à envoyer en premier (joindre 2 ou 3 cartes Rôle), puis un message par avatar :
+
+```
+Voici des cartes de mon jeu, en référence de style. Je veux maintenant des images de profil de joueur, qui seront affichées dans un petit rond (environ 50 pixels). Pour toutes les images de cette conversation :
+- format carré 1:1, portrait en gros plan : tête et épaules seulement ;
+- les yeux au centre exact de l'image, la tête et le chapeau occupent presque tout le cadre, le chapeau peut être coupé en haut ;
+- tout ce qui compte tient dans le cercle central (les coins seront coupés) ;
+- même style que les cartes : contours épais noir / bleu nuit, grands aplats simples, peu de détails, silhouette lisible en tout petit ;
+- on ne voit jamais le visage : une ombre noire avec deux points jaunes lumineux pour les yeux ;
+- fond uni dans la teinte dominante, sans décor, sans cadre, sans texte.
+```
+
+Modèle d'un message : « Sorcier des orages, un homme aux épaules larges : grand chapeau pointu dont la pointe se perd dans un petit nuage d'orage, longue barbe blanche en pointe qui sort de l'ombre du visage. Teinte dominante bleu roi profond ; seule touche vive : un petit éclair jaune. »
+
+Point laissé à Vincent : le sorcier des poisons (turban, serpent, poison) peut rappeler le cliché du « vizir empoisonneur » ; variante possible avec une capuche en écailles à la place du turban.
+
+## 6. Points ouverts
 - Teinte de cadre par type de carte (Sorts, Objets) et par rareté (Commandes).
 - Encart des Sorts en deux parties ou non.
 - Report des nouveaux noms de rôles dans les règles, la liste des cartes et le simulateur.

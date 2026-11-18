@@ -2,3 +2,4 @@ simulateur-potion.html
 node_modules/
 *.log
 outils/diagnostic/engine-instr*.js
+docs/da/commandes/rendu/
