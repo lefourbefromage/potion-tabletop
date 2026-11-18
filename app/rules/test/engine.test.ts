@@ -1,0 +1,245 @@
+import { describe, expect, it } from 'vitest';
+import {
+  RuleError, activeSeat, applyAction, createGame, defaultConfig, randomStep, replay, viewFor,
+  type Action, type Command, type GameLog, type GameState,
+} from '../src';
+
+function xorshift(seed: number) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+const names = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `J${i + 1}` }));
+
+/** Aucune carte ni commande ne doit apparaître, disparaître ou être en double. */
+function checkConservation(G: GameState) {
+  const C = defaultConfig();
+  const ids: string[] = [];
+  const add = (cs: { id: string; ghost?: boolean }[]) => cs.forEach(c => { if (!c.ghost) ids.push(c.id); });
+  add(G.items); add(G.sorts); add(G.discard); add(G.merchant); add(G.magician); add(G.removed.cards);
+  for (const p of G.players) { add(p.hand); add(p.chest); add(p.perms); p.cauldrons.forEach(c => add(c.slots)); expect(p.gold).toBeGreaterThanOrEqual(0); }
+  for (const pr of G.prompts) {
+    if (pr.kind === 'archimage' || pr.kind === 'ghoul') add([pr.card]);
+    if (pr.kind === 'keep' || pr.kind === 'stagiaire') add(pr.cards);
+  }
+  const nItems = Object.values(C.deck).reduce((s, x) => s + x, 0);
+  const nSorts = Object.values(C.sorts).reduce((s, x) => s + x[0], 0);
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(ids.length).toBe(nItems + nSorts);
+  const cmds: string[] = [...G.cmdDeck.map(c => c.id), ...G.removed.commands.map(c => c.id)];
+  for (const e of G.board) if (e.kind === 'cmd') cmds.push(e.cmd.id);
+  for (const p of G.players) { cmds.push(...p.done.map(c => c.id)); p.cauldrons.forEach(c => { if (c.cmd) cmds.push(c.cmd.id); }); }
+  expect(new Set(cmds).size).toBe(cmds.length);
+  expect(cmds.length).toBe(35);
+  // chaque place réservée correspond à une potion en cours, et inversement
+  const reserved = G.board.filter(e => e.kind === 'reserved').map(e => (e as { cmdId: string }).cmdId).sort();
+  const inCaul = G.players.flatMap(p => p.cauldrons.filter(c => c.cmd).map(c => c.cmd!.id)).sort();
+  expect(reserved).toEqual(inCaul);
+  expect(G.board.length).toBeLessThanOrEqual(C.boardSize);
+}
+
+function playRandom(n: number, seed: number) {
+  const r = xorshift(seed * 7919 + 13);
+  let G = createGame(names(n), seed);
+  const log: GameLog = { rulesVersion: G.rulesVersion, config: G.config, seed, players: names(n), actions: [] };
+  let guard = 0;
+  while (G.step !== 'over') {
+    const s = randomStep(G, r);
+    log.actions.push({ seat: s.seat, action: s.action });
+    G = s.state;
+    checkConservation(G);
+    if (++guard > 5000) throw new Error('Partie sans fin');
+  }
+  return { G, log };
+}
+
+const start = (n = 3, seed = 42) => createGame(names(n), seed);
+const act = (G: GameState, a: Action, seat = activeSeat(G)) => applyAction(G, seat, a);
+/** Répond au hasard aux invites en attente (Génie, goule, larcin…). */
+function clearPrompts(G: GameState) { const r = xorshift(1); while (G.prompts.length && G.step !== 'over') G = randomStep(G, r).state; return G; }
+function cardsFor(cmd: Command, prefix: string) {
+  return (['H', 'O', 'M', 'L'] as const).flatMap(f => Array.from({ length: cmd.need[f] }, (_, i) => ({ id: `${prefix}${f}${i}`, t: 'ing' as const, f })));
+}
+function firstCmd(G: GameState) {
+  const ei = G.board.findIndex(e => e.kind === 'cmd');
+  return { ei, cmd: (G.board[ei] as { cmd: Command }).cmd };
+}
+function stripSorts(G: GameState, seat: number, k: string) {
+  G.players[seat].hand = G.players[seat].hand.filter(c => !(c.t === 'sort' && c.k === k));
+}
+
+describe('parties aléatoires', () => {
+  for (const n of [2, 3, 4, 5]) {
+    it(`${n} joueurs : 25 parties jusqu'au bout, sans perte de carte`, () => {
+      for (let s = 1; s <= 25; s++) {
+        const { G } = playRandom(n, s * 100 + n);
+        expect(G.phase).toBe(8);
+        expect(G.result!.filter(r => r.win)).toHaveLength(1);
+        for (const p of G.players) expect(p.roles).toHaveLength(n <= 3 ? 2 : 1);
+      }
+    });
+  }
+
+  it('le journal rejoue exactement la partie', () => {
+    for (let s = 1; s <= 10; s++) {
+      const { G, log } = playRandom(3 + (s % 3), s);
+      const R = replay(JSON.parse(JSON.stringify(log)));
+      expect(R).toEqual(G);
+    }
+  });
+});
+
+describe('règles', () => {
+  it('mise en place : 5 commandes, 6 + 3 cartes au marché, 4 pièces', () => {
+    const G = start(4);
+    expect(G.board).toHaveLength(5);
+    expect(G.merchant).toHaveLength(6);
+    expect(G.magician).toHaveLength(3);
+    for (const p of G.players) { expect(p.gold).toBe(4); expect(p.hand.length).toBeGreaterThanOrEqual(3); }
+  });
+
+  it('refuse une action hors de son tour', () => {
+    const G = clearPrompts(start());
+    const other = (G.current + 1) % 3;
+    expect(() => applyAction(G, other, { type: 'draw' })).toThrow(RuleError);
+  });
+
+  it('piocher : 2 Items + 1 sort, puis on ne peut plus piocher', () => {
+    let G = clearPrompts(start());
+    const p = G.current, before = G.players[p].hand.length;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    expect(G.players[p].hand.length).toBeGreaterThanOrEqual(before + 3);
+    expect(() => act(G, { type: 'draw' }, p)).toThrow(RuleError);
+  });
+
+  it('un seul sort par tour', () => {
+    let G = clearPrompts(start());
+    const a = G.current, t = (a + 1) % 3;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    G.players[a].hand.push({ id: 'x1', t: 'sort', k: 'gobelin' }, { id: 'x2', t: 'sort', k: 'gobelin' });
+    stripSorts(G, t, 'parchemin');
+    G = clearPrompts(act(G, { type: 'cast', card: 'x1', target: t }));
+    expect(() => act(G, { type: 'cast', card: 'x2', target: t })).toThrow(/déjà joué/);
+  });
+
+  it('Gobelin + Parchemin : la cible réagit et l\'attaque est annulée', () => {
+    let G = clearPrompts(start());
+    const a = G.current, t = (a + 1) % 3;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    G.players[a].hand.push({ id: 'atk', t: 'sort', k: 'gobelin' });
+    G.players[t].hand.push({ id: 'def', t: 'sort', k: 'parchemin' });
+    stripSorts(G, a, 'distraction');
+    const goldT = G.players[t].gold;
+    G = act(G, { type: 'cast', card: 'atk', target: t });
+    expect(G.prompts[0]).toMatchObject({ kind: 'react', seat: t });
+    G = act(G, { type: 'react', card: 'def' }, t);
+    expect(G.players[t].gold).toBe(goldT);
+    expect(G.players[t].hand.some(c => c.id === 'def')).toBe(false);
+  });
+
+  it('Distraction contre la défense : l\'attaque passe', () => {
+    let G = clearPrompts(start());
+    const a = G.current, t = (a + 1) % 3;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    G.players[a].hand.push({ id: 'atk', t: 'sort', k: 'gobelin' }, { id: 'dis', t: 'sort', k: 'distraction' });
+    G.players[t].hand.push({ id: 'def', t: 'sort', k: 'parchemin' });
+    G.players[t].gold = 5;
+    G = act(G, { type: 'cast', card: 'atk', target: t });
+    G = act(G, { type: 'react', card: 'def' }, t);
+    expect(G.prompts[0]).toMatchObject({ kind: 'counter', seat: a });
+    G = act(G, { type: 'counter', card: 'dis' }, a);
+    expect(G.players[t].gold).toBe(3);
+  });
+
+  it('brassage : la recette doit correspondre', () => {
+    let G = clearPrompts(start());
+    const p = G.players[G.current];
+    G = clearPrompts(act(G, { type: 'draw' }));
+    const { ei, cmd } = firstCmd(G);
+    const wrong = cardsFor(cmd, 'w').map(c => ({ ...c, f: c.f === 'H' ? 'M' as const : 'H' as const }));
+    G.players[p.seat].hand.push(...wrong);
+    expect(() => act(G, { type: 'brew', cauldron: 0, entry: ei, cards: wrong.map(c => c.id) })).toThrow(/recette/);
+  });
+
+  it('Surchauffe (V2.1) : 1 ingrédient brûlé, le reste revient en main, la commande attend puis retourne à sa place', () => {
+    let G = clearPrompts(start(3, 7));
+    const t = G.current;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    const { ei, cmd } = firstCmd(G);
+    const cards = cardsFor(cmd, 't');
+    G.players[t].hand.push(...cards);
+    G = act(G, { type: 'brew', cauldron: 0, entry: ei, cards: cards.map(c => c.id) });
+    expect(G.board[ei]).toMatchObject({ kind: 'reserved', cmdId: cmd.id });
+    G = clearPrompts(act(G, { type: 'endTurn' }));
+    // l'attaquant suivant lance une Surchauffe
+    const a = G.current;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    G.players[a].hand.push({ id: 'sur', t: 'sort', k: 'surchauffe' });
+    stripSorts(G, t, 'souffle');
+    const handBefore = G.players[t].hand.length;
+    G = clearPrompts(act(G, { type: 'cast', card: 'sur', target: t }));
+    expect(G.players[t].cauldrons[0].state).toBe('pending');
+    expect(G.players[t].hand.length).toBe(handBefore + cards.length - 1);
+    // on va jusqu'à la fin du tour suivant de t sans reposer : la commande revient à sa place
+    let guard = 0;
+    while (!(G.current === t && G.step === 'free') && guard++ < 50) {
+      if (G.prompts.length) { G = clearPrompts(G); continue; }
+      G = act(G, G.step === 'main' ? { type: 'draw' } : G.step === 'market' ? { type: 'endMarket' } : { type: 'endTurn' });
+    }
+    expect(G.players[t].cauldrons[0].state).toBe('pending');
+    G = act(G, { type: 'endTurn' });
+    if (G.prompts[0]?.kind === 'discard') G = act(G, { type: 'discard', cards: G.players[t].hand.slice(0, G.prompts[0].n).map(c => c.id) });
+    expect(G.board.some(e => e.kind === 'cmd' && e.cmd.id === cmd.id)).toBe(true);
+    expect(G.players[t].cauldrons[0].state).toBe('empty');
+  });
+
+  it('nouvelle lune : boutiques fermées et validation immédiate', () => {
+    let G = clearPrompts(start(2, 3));
+    G.phase = 8;
+    expect(() => act(G, { type: 'market' })).toThrow(/fermées/);
+    const seat = G.current;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    const { ei, cmd } = firstCmd(G);
+    const cards = cardsFor(cmd, 'n');
+    G.players[seat].hand.push(...cards);
+    const before = G.players[seat].prestige;
+    G = clearPrompts(act(G, { type: 'brew', cauldron: 0, entry: ei, cards: cards.map(c => c.id) }));
+    expect(G.players[seat].prestige).toBeGreaterThan(before);
+    expect(G.board[ei].kind).toBe('free');
+    // le chaudron vidé dans le tour ne resert pas
+    const next = firstCmd(G);
+    const more = cardsFor(next.cmd, 'm');
+    G.players[seat].hand.push(...more);
+    expect(() => act(G, { type: 'brew', cauldron: 0, entry: next.ei, cards: more.map(c => c.id) })).toThrow(/vidé ce tour-ci/);
+  });
+
+  it('fin de tour de table : la plus ancienne sort, les places validées se remplissent, les réservées restent', () => {
+    let G = clearPrompts(start(2, 11));
+    G.board[1] = { kind: 'free' };
+    const keep = (G.board[3] as { cmd: Command }).cmd;
+    G.cmdDeck.push(keep); // garde la conservation des commandes
+    G.board[3] = { kind: 'reserved', cmdId: keep.id, seat: 0 };
+    G.cmdDeck = G.cmdDeck.filter(c => c.id !== keep.id);
+    G.players[0].cauldrons[0] = { ...G.players[0].cauldrons[0], state: 'decoct', cmd: keep, delay: 9 };
+    const oldest = (G.board[4] as { cmd: Command }).cmd.id;
+    for (let i = 0; i < 2; i++) {
+      G = clearPrompts(G);
+      G = clearPrompts(act(G, { type: 'draw' }));
+      G = act(G, { type: 'endTurn' });
+      if (G.prompts[0]?.kind === 'discard') G = act(G, { type: 'discard', cards: G.players[G.prompts[0].seat].hand.slice(0, G.prompts[0].n).map(c => c.id) });
+    }
+    expect(G.phase).toBe(2);
+    expect(G.board).toHaveLength(5);
+    expect(G.board.some(e => e.kind === 'cmd' && e.cmd.id === oldest)).toBe(false);
+    expect(G.board.filter(e => e.kind === 'reserved')).toHaveLength(1);
+  });
+
+  it('la vue d\'un joueur cache les mains, coffres et rôles des autres', () => {
+    const r = xorshift(99);
+    let G = createGame(names(4), 99);
+    while (G.phase < 5 && G.step !== 'over') G = randomStep(G, r).state;
+    const v = viewFor(G, 0);
+    expect(v.players[0].hand).not.toBeNull();
+    expect(v.players[1].hand).toBeNull();
+    expect(v.players[1].roles).toBeNull();
+    expect(v.players[0].roles).not.toBeNull();
+    expect(v.seed).toBeNull();
+    expect(JSON.stringify(v)).not.toContain('"rng"');
+  });
+});

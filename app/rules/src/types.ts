@@ -1,0 +1,226 @@
+// Types du moteur de règles Potion. Tout l'état est sérialisable en JSON (rejouable depuis le journal).
+
+export type Fam = 'H' | 'O' | 'M' | 'L';
+export type Rarity = 'Simple' | 'Rare' | 'Épique' | 'Légendaire';
+export type BonusKind = 'ticket' | 'chaudron' | 'eau' | 'pierre' | 'bourse' | 'genie';
+export type SortKind =
+  | 'souffle' | 'surchauffe' | 'invisibilite' | 'gobelin'
+  | 'parefeu' | 'parchemin' | 'detection'
+  | 'corneille' | 'flamme'
+  | 'stagiaire' | 'troc' | 'distraction' | 'fouille';
+export type AttackKind = 'souffle' | 'surchauffe' | 'invisibilite' | 'gobelin';
+export type RoleId = 'ingenieur' | 'aventurier' | 'voleur' | 'radin' | 'archimage' | 'alchimiste' | 'necromancien';
+
+export type IngCard = { id: string; t: 'ing'; f: Fam; ghost?: boolean };
+export type BonusCard = { id: string; t: 'bonus'; k: BonusKind };
+export type SortCard = { id: string; t: 'sort'; k: SortKind };
+export type Card = IngCard | BonusCard | SortCard;
+
+export type Need = Record<Fam, number>;
+export type Command = { id: string; rarity: Rarity; need: Need };
+
+/** Place du tableau : une commande visible, une place réservée par une potion en cours, ou une place libre (validée). */
+export type BoardEntry =
+  | { kind: 'cmd'; cmd: Command }
+  | { kind: 'reserved'; cmdId: string; seat: number }
+  | { kind: 'free' };
+
+export type Cauldron = {
+  /** empty : libre · decoct : potion en décoction · pending : commande en attente après une Surchauffe */
+  state: 'empty' | 'decoct' | 'pending';
+  cmd: Command | null;
+  slots: IngCard[];
+  /** familles « transmutées » (Pierre / Alchimiste) : id de carte → famille jouée */
+  asFam: Record<string, Fam>;
+  delay: number;
+  /** une potion a été posée dans ce chaudron ce tour-ci */
+  usedThisTurn: boolean;
+  /** chaudron vidé ce tour-ci par une validation immédiate (Eau de lune, nouvelle lune) */
+  emptiedThisTurn: boolean;
+  /** commande en attente créée depuis le dernier début de tour du joueur (ne périme pas encore) */
+  pendingFresh: boolean;
+};
+
+export type Player = {
+  seat: number;
+  name: string;
+  hand: Card[];
+  chest: Card[];
+  gold: number;
+  cauldrons: Cauldron[];
+  perms: SortCard[];
+  done: Command[];
+  prestige: number;
+  roles: RoleId[];
+};
+
+export type AttackCtx = {
+  attacker: number;
+  target: number;
+  k: AttackKind;
+  pl: boolean;
+  cauldron: number | null;
+  /** la défense jouée (si la cible a réagi) */
+  defense?: SortKind;
+  /** l'attaque a été bloquée par une défense permanente */
+  perm?: boolean;
+};
+
+export type Prompt =
+  | { kind: 'genie'; seat: number }
+  | { kind: 'genieChoose'; seat: number }
+  | { kind: 'archimage'; seat: number; card: SortCard }
+  | { kind: 'ghoul'; seat: number; card: Card }
+  | { kind: 'larcin'; seat: number }
+  | { kind: 'keep'; seat: number; cards: IngCard[] }
+  | { kind: 'stagiaire'; seat: number; cards: Card[]; keep: number }
+  | { kind: 'react'; seat: number; attack: AttackCtx }
+  | { kind: 'counter'; seat: number; attack: AttackCtx }
+  | { kind: 'discard'; seat: number; n: number };
+
+export type Step = 'main' | 'market' | 'free' | 'over';
+
+export type Visibility = 'all' | number[];
+export type GameEvent = { phase: number; text: string; vis: Visibility; seat?: number; type: string; data?: unknown };
+
+export type PlayerResult = {
+  seat: number;
+  name: string;
+  roles: RoleId[];
+  prestige: number;
+  bonus: number;
+  score: number;
+  done: number;
+  gold: number;
+  win: boolean;
+};
+
+export type GameState = {
+  rulesVersion: string;
+  config: Config;
+  seed: number;
+  rng: number;
+  phase: number;
+  first: number;
+  /** combien de joueurs ont joué dans ce tour de table */
+  turnInRound: number;
+  current: number;
+  turnNo: number;
+  step: Step;
+  spellUsed: boolean;
+  transmuteUsed: boolean;
+  alchiReuseLeft: number;
+  prompts: Prompt[];
+  items: Card[];
+  sorts: SortCard[];
+  discard: Card[];
+  cmdDeck: Command[];
+  board: BoardEntry[];
+  merchant: Card[];
+  magician: SortCard[];
+  /** cartes retirées du jeu (commandes sorties du tableau, Génie joué, Chaudron posé) */
+  removed: { cards: Card[]; commands: Command[] };
+  players: Player[];
+  events: GameEvent[];
+  result: PlayerResult[] | null;
+  idSeq: number;
+};
+
+export type Config = {
+  phases: number;
+  fullMoon: number;
+  startGold: number;
+  startItems: number;
+  startSorts: number;
+  handLimit: number;
+  draw: number;
+  boardSize: number;
+  merchantItems: number;
+  magicSorts: number;
+  sellPrice: number;
+  deck: Record<Fam | BonusKind, number>;
+  price: Record<Fam | BonusKind, number>;
+  value: Record<Fam, number>;
+  sizeBonus: number[];
+  /** [exemplaires, prix] */
+  sorts: Record<SortKind, [number, number]>;
+  /** V2.1 : une commande prise laisse sa place réservée (false = règle V2 : la place se libère, tableau complété en fin de tour de table) */
+  reservePlaces: boolean;
+  cmdGold: number;
+  cmdGoldLeg: number;
+  geniePts: number;
+  /** nombre de rôles par joueur selon le nombre de joueurs (index = nombre de joueurs) */
+  rolesPerPlayer: number[];
+  roles: {
+    ingenieurDiv: number;
+    aventurierExtraDraw: number;
+    aventurierEpicLeg: number;
+    voleurIgnoresPerm: boolean;
+    radinChest: number;
+    radinIncome: number;
+    radinDiv: number;
+    archimageFixed: number;
+    archimagePerSort: number;
+    alchimisteDistinct: number;
+    alchimisteAll: number;
+    necroGhoul: number;
+    necroJoker: number;
+    necroOccThr: number;
+    necroOccPts: number;
+  };
+};
+
+export type PlayerSetup = { name: string };
+
+// ----- actions -----
+export type CastParams = {
+  target?: number;
+  cauldron?: number;
+  /** Troc : cartes données et objet pris chez le commerçant */
+  give?: string[];
+  take?: string;
+  /** Fouille : cartes prises dans la défausse */
+  pick?: string[];
+};
+
+export type Action =
+  | { type: 'draw' }
+  | { type: 'market' }
+  | { type: 'buy'; card: string; ticket?: boolean }
+  | { type: 'endMarket' }
+  | { type: 'cast'; card: string } & CastParams
+  | {
+      type: 'brew';
+      cauldron: number;
+      /** index de la place du tableau (absent pour recompléter une commande en attente) */
+      entry?: number;
+      cards: string[];
+      transmute?: { card: string; to: Fam };
+      pierrePL?: boolean;
+      eau?: boolean;
+    }
+  | { type: 'emptyCauldron'; cauldron: number }
+  | { type: 'sell'; card: string }
+  | { type: 'endTurn'; chest?: string[] }
+  // réponses aux invites
+  | { type: 'genie'; choice: 'prestige' | 'dice' }
+  | { type: 'genieChoose'; entry: number }
+  | { type: 'archimage'; cast: boolean } & CastParams
+  | { type: 'ghoul'; keep: boolean }
+  | { type: 'larcin'; card?: string }
+  | { type: 'keep'; card: string }
+  | { type: 'stagiaire'; cards: string[] }
+  | { type: 'react'; card?: string }
+  | { type: 'counter'; card?: string }
+  | { type: 'discard'; cards: string[] };
+
+export type LoggedAction = { seat: number; action: Action; at?: number };
+
+export type GameLog = {
+  rulesVersion: string;
+  config: Config;
+  seed: number;
+  players: PlayerSetup[];
+  actions: LoggedAction[];
+  result?: PlayerResult[] | null;
+};
