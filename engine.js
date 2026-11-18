@@ -96,7 +96,7 @@
     });
     Object.assign(C, { // Archimage
       archiDistinct: true, archiCastBonus: 0, archiNoLimit: false, archiPower: null, archiSwap: 2,
-      archiActBonus: 0, archiPerSort: 2, archiFixed: 2,
+      archiActBonus: 0, archiPerSort: 2, archiFixed: 0, // 18/11 : retour à 2 pts par sort différent, sans points fixes (choix de Vincent)
     });
     Object.assign(C, { // Alchimiste
       alchiTrans: true, alchiDiff: 0, alchiDistinct: 1, alchiAll: 2, alchiBonus: 0,
