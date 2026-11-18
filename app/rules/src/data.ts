@@ -70,7 +70,7 @@ export function defaultConfig(): Config {
       aventurierExtraDraw: 1, aventurierEpicLeg: 1,
       voleurIgnoresPerm: true,
       radinChest: 3, radinIncome: 2, radinDiv: 2,
-      archimageFixed: 2, archimagePerSort: 2,
+      archimageFixed: 0, archimagePerSort: 2,
       alchimisteDistinct: 1, alchimisteAll: 2,
       necroGhoul: 1, necroJoker: 1, necroOccThr: 6, necroOccPts: 6,
     },
