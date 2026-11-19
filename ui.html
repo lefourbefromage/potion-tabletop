@@ -216,7 +216,7 @@ details summary { cursor: pointer; font-weight: 700; }
         <label class="f" for="vM">Minéral<input id="vM" type="number" min="0" value="2"></label>
         <label class="f" for="vL">Légendaire<input id="vL" type="number" min="0" value="5"></label>
       </div>
-      <p class="note">Une commande rapporte la somme du prestige de ses ingrédients, plus un bonus de taille (+1 à 3 ingrédients, +2 à 4, +4 à 5). L'or ne sert qu'à acheter et ne compte pas à la fin.</p>
+      <p class="note">Une commande rapporte la somme du prestige de ses ingrédients, plus un bonus de taille (+1 à 3 ingrédients, +2 à 4, +4 à 5). L'or ne sert qu'à acheter et ne compte à la fin que pour le Radin.</p>
     </section>
   </aside>
 
@@ -430,7 +430,7 @@ details summary { cursor: pointer; font-weight: 700; }
         <section class="card tbl"><h3>Profils de joueurs</h3><table><thead><tr><th>Joueur</th><th class="n">Indice de victoire</th><th class="n">Score moyen</th><th class="n">Attaques lancées</th></tr></thead><tbody>
           ${R.profiles.map(p => `<tr><td>${p.profile}</td><td class="n">${f1(p.win)}</td><td class="n">${f1(p.score)}</td><td class="n">${f1(p.attacks)}</td></tr>`).join('')}
         </tbody></table></section>
-        <section class="card"><h3>Or en réserve d'un joueur, tour par tour</h3><p class="note" style="margin:0 0 6px">Pièces non dépensées à la fin de chaque tour de table. L'or sert à acheter ; il ne compte pas à la fin.</p>${goldLine(R.goldByPhase)}</section>
+        <section class="card"><h3>Or en réserve d'un joueur, tour par tour</h3><p class="note" style="margin:0 0 6px">Pièces non dépensées à la fin de chaque tour de table. L'or sert à acheter ; il ne compte à la fin que pour le Radin (1 pt pour 2 pièces).</p>${goldLine(R.goldByPhase)}</section>
       </div>
       <div class="two">
         <section class="card"><h3>Commandes validées par rareté</h3>${rarBar}<div class="legend" style="margin-top:8px">${legend}</div></section>
