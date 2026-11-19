@@ -1,7 +1,8 @@
 """Maquette des cartes Rôle : titre dans le ruban, pouvoir et bonus de fin dans la plaque crème.
 
-    python outils/maquette-roles.py necromancien      # une carte, FR et EN, deux variantes
-    python outils/maquette-roles.py                   # toutes les cartes + planche-fr.png / planche-en.png
+    python outils/maquette-roles.py                   # les 7 cartes FR/EN + planche-fr.png / planche-en.png
+    python outils/maquette-roles.py necromancien      # une seule carte, FR et EN
+    python outils/maquette-roles.py radine --comparer # + gros plan des plaques dans rendu/essais/
 
 Entrées :
 - docs/da/roles/<role>.png : la carte (ruban à 63–71 % de la hauteur, plaque à 73–94 %).
@@ -9,14 +10,16 @@ Entrées :
 - docs/da/pastilles/*.png : pastilles réutilisées comme icônes dans le texte.
 
 Sorties : docs/da/roles/rendu/ (ignoré par git)
-- <role>-<langue>-<variante>.png : la carte entière ;
-- <role>-comparaison.png : les 4 plaques (FR/EN × variantes) en gros plan, côte à côte.
+- <role>-fr.png, <role>-en.png : les cartes validées (ce qu'utilisent l'impression et l'appli) ;
+- planche-fr.png, planche-en.png : les 7 cartes sur une planche ;
+- essais/ : gros plans de comparaison et variantes de style (avec --comparer, ou dès que
+  VARIANTES a plus d'une entrée).
 
 Style validé (19/11) : titre en Pirata One Regular, texte en serif Constantia à 7 pt sur toutes
 les cartes, mots-clés en gras. Le pouvoir, puis un filet avec un sceau de score au centre
 (sceau de prestige vide marqué d'une étoile), puis le bonus de fin. Pas d'étiquette écrite.
 Un texte qui ne tient pas à 7 pt est signalé (DÉBORDE). Pour comparer des styles, ajouter
-une entrée dans VARIANTES.
+une entrée dans VARIANTES (la variante A est toujours le style validé).
 """
 import json, re, sys
 from pathlib import Path
@@ -310,7 +313,15 @@ def titre(im, ruban, texte, contour):
 
 
 # ---------------------------------------------------------------- main
-def rendre(role, data):
+ESSAIS = SORTIE / 'essais'
+
+
+def nom_carte(role, langue, v):
+    """Carte validée : <role>-<langue>.png ; variante en essai : essais/<role>-<langue>-<v>.png."""
+    return SORTIE / f'{role}-{langue}.png' if v == 'A' else ESSAIS / f'{role}-{langue}-{v}.png'
+
+
+def rendre(role, data, comparer):
     src = Image.open(ROLES / f'{role}.png').convert('RGBA')
     W, H = src.size
     px_par_pt = W / LARGEUR_MM * 25.4 / 72
@@ -323,11 +334,11 @@ def rendre(role, data):
             pt, deborde = composer(im, plaque, data[langue], langue, v, px_par_pt)
             etat = f'{pt:.2f} pt' + (f' — DÉBORDE de {deborde:.0f} px' if deborde else '')
             print(f'{role:13s} {langue} {v} : {etat}')
-            nom = f'{role}-{langue}-{v}.png'
-            im.save(SORTIE / nom)
-            g, h, dr, b = plaque
-            gros.append((im.crop((0, ruban[0] - 30, W, b + 40)), f'{langue.upper()} · {v} {VARIANTES[v][4]} · {etat}'))
-    # planche de comparaison : gros plans, une ligne par langue, une colonne par variante
+            im.save(nom_carte(role, langue, v))
+            gros.append((im.crop((0, ruban[0] - 30, W, plaque[3] + 40)), f'{langue.upper()} · {v} {VARIANTES[v][4]} · {etat}'))
+    if not comparer:
+        return
+    # gros plans des plaques : une ligne par langue, une colonne par variante
     cw, ch = gros[0][0].size
     lab = 60
     nv = len(VARIANTES)
@@ -339,28 +350,13 @@ def rendre(role, data):
         x, y = col * (cw + 30), lig * (ch + lab + 30)
         d.text((x + 10, y + 10), t, font=f, fill=ENCRE)
         planche.alpha_composite(c, (x, y + lab))
-    planche.convert('RGB').save(SORTIE / f'{role}-comparaison.png')
-    # carte entière FR et EN (variante B) côte à côte, à taille réduite
-    duo = Image.new('RGBA', (W * 2 + 40, H), (255, 255, 255, 255))
-    for i, langue in enumerate(('fr', 'en')):
-        duo.alpha_composite(Image.open(SORTIE / f'{role}-{langue}-A.png'), (i * (W + 40), 0))
-    duo.convert('RGB').resize(((W * 2 + 40) // 2, H // 2), Image.LANCZOS).save(SORTIE / f'{role}-cartes.png')
-
-
-def main():
-    SORTIE.mkdir(parents=True, exist_ok=True)
-    textes = json.loads((ROLES / 'textes.json').read_text(encoding='utf-8'))
-    roles = sys.argv[1:] or [k for k in textes if not k.startswith('_')]
-    for r in roles:
-        rendre(r, textes[r])
-    if not sys.argv[1:]:
-        planches(roles)
+    planche.convert('RGB').save(ESSAIS / f'{role}-comparaison.png')
 
 
 def planches(roles):
-    """Planche des cartes entières, une par langue : rendu/planche-fr.png et planche-en.png."""
+    """Planche des cartes validées, une par langue : rendu/planche-fr.png et planche-en.png."""
     for langue in ('fr', 'en'):
-        cartes = [Image.open(SORTIE / f'{r}-{langue}-A.png') for r in roles]
+        cartes = [Image.open(nom_carte(r, langue, 'A')) for r in roles]
         w, h = 700, round(700 * 1478 / 1047)
         col = 4
         lig = (len(cartes) + col - 1) // col
@@ -369,6 +365,20 @@ def planches(roles):
             c = c.resize((w, h), Image.LANCZOS)
             pl.paste(c, (30 + (i % col) * (w + 30), 30 + (i // col) * (h + 30)), c)
         pl.save(SORTIE / f'planche-{langue}.png')
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    comparer = '--comparer' in sys.argv or len(VARIANTES) > 1
+    SORTIE.mkdir(parents=True, exist_ok=True)
+    if comparer:
+        ESSAIS.mkdir(exist_ok=True)
+    textes = json.loads((ROLES / 'textes.json').read_text(encoding='utf-8'))
+    roles = args or [k for k in textes if not k.startswith('_')]
+    for r in roles:
+        rendre(r, textes[r], comparer)
+    if not args:
+        planches(roles)
 
 
 if __name__ == '__main__':
