@@ -1,0 +1,279 @@
+{
+  "_aide": "Textes des cartes Sort, FR et EN. Même balisage que docs/da/objets/textes.json : \"effet\" = paragraphes, \"lune\" = effet de pleine lune (filet à pleine lune), \"{ou:Ou}\" = séparateur. Ton informatif (impératif en « vous » ou phrase impersonnelle). \"valide\": true seulement après accord de Vincent.",
+  "souffle-glace": {
+    "valide": true,
+    "fr": {
+      "titre": "Souffle glacé",
+      "effet": [
+        "**Attaque** : retarde d'un tour la décoction d'un joueur.",
+        "{ou:Ou}",
+        "**Réaction** : annule une Surchauffe."
+      ]
+    },
+    "en": {
+      "titre": "Frost Breath",
+      "effet": [
+        "**Attack**: delays a player's brewing by 1 turn.",
+        "{ou:Or}",
+        "**Reaction**: cancels an Overheat."
+      ]
+    },
+    "regle": "Changement de Vincent (19/11) : plus d'effet de pleine lune (avant : retarde de 2 tours). Moteur et appli à mettre à jour."
+  },
+  "surchauffe": {
+    "valide": true,
+    "fr": {
+      "titre": "Surchauffe",
+      "effet": [
+        "**Attaque** : détruit au hasard 1 ingrédient d'une potion en décoction. Les autres reviennent en main."
+      ],
+      "lune": [
+        "Détruit 2 ingrédients au lieu de 1."
+      ]
+    },
+    "en": {
+      "titre": "Overheat",
+      "effet": [
+        "**Attack**: destroys 1 random ingredient of a brewing potion. The others return to hand."
+      ],
+      "lune": [
+        "Destroys 2 ingredients instead of 1."
+      ]
+    },
+    "livret": {
+      "fr": "La cible garde la commande en attente : elle peut reposer la potion complète à son prochain tour, sinon la commande retourne au tableau.",
+      "en": "The target keeps the order on hold: they may brew the full potion again on their next turn, otherwise the order returns to the board."
+    }
+  },
+  "invisibilite": {
+    "valide": true,
+    "fr": {
+      "titre": "Invisibilité",
+      "effet": [
+        "**Attaque** : volez 1 carte au hasard dans la main d'un joueur."
+      ],
+      "lune": [
+        "Volez 2 cartes au lieu de 1."
+      ]
+    },
+    "en": {
+      "titre": "Invisibility",
+      "effet": [
+        "**Attack**: steal 1 random card from a player's hand."
+      ],
+      "lune": [
+        "Steal 2 cards instead of 1."
+      ]
+    }
+  },
+  "gobelin": {
+    "valide": true,
+    "fr": {
+      "titre": "Gobelin",
+      "effet": [
+        "**Attaque** : volez {piece:2} à un joueur."
+      ],
+      "lune": [
+        "Volez {piece:4} au lieu de 2."
+      ]
+    },
+    "en": {
+      "titre": "Goblin",
+      "effet": [
+        "**Attack**: steal {piece:2} from a player."
+      ],
+      "lune": [
+        "Steal {piece:4} instead of 2."
+      ]
+    }
+  },
+  "allume-feu": {
+    "valide": true,
+    "fr": {
+      "titre": "Allume-feu",
+      "effet": [
+        "**Réaction** : annule un Souffle glacé qui vous vise."
+      ],
+      "lune": [
+        "Renvoie le Souffle glacé à l'attaquant."
+      ]
+    },
+    "en": {
+      "titre": "Fire Starter",
+      "effet": [
+        "**Reaction**: cancels a Frost Breath aimed at you."
+      ],
+      "lune": [
+        "Sends the Frost Breath back to the attacker."
+      ]
+    }
+  },
+  "parchemin": {
+    "valide": true,
+    "fr": {
+      "titre": "Parchemin de protection",
+      "effet": [
+        "**Réaction** : annule un Gobelin qui vous vise."
+      ],
+      "lune": [
+        "Renvoie le Gobelin à l'attaquant."
+      ]
+    },
+    "en": {
+      "titre": "Protection Scroll",
+      "effet": [
+        "**Reaction**: cancels a Goblin aimed at you."
+      ],
+      "lune": [
+        "Sends the Goblin back to the attacker."
+      ]
+    }
+  },
+  "detection": {
+    "valide": true,
+    "fr": {
+      "titre": "Détection des invisibles",
+      "effet": [
+        "**Réaction** : annule une Invisibilité qui vous vise."
+      ],
+      "lune": [
+        "Renvoie l'Invisibilité à l'attaquant."
+      ]
+    },
+    "en": {
+      "titre": "Detect Invisible",
+      "effet": [
+        "**Reaction**: cancels an Invisibility aimed at you."
+      ],
+      "lune": [
+        "Sends the Invisibility back to the attacker."
+      ]
+    }
+  },
+  "corneille": {
+    "valide": true,
+    "fr": {
+      "titre": "Corneille à 3 yeux",
+      "effet": [
+        "**Permanent** : posez-la devant vous. Protège des Gobelins et des Invisibilités jusqu'à la fin de la partie."
+      ],
+      "lune": [
+        "Renvoie ces attaques à l'attaquant."
+      ]
+    },
+    "en": {
+      "titre": "Three-Eyed Crow",
+      "effet": [
+        "**Permanent**: place it in front of you. Protects you from Goblins and Invisibility for the rest of the game."
+      ],
+      "lune": [
+        "Sends these attacks back to the attacker."
+      ]
+    }
+  },
+  "flamme-eternelle": {
+    "valide": true,
+    "fr": {
+      "titre": "Flamme éternelle",
+      "effet": [
+        "**Permanent** : posez-la devant vous. Protège du Souffle glacé jusqu'à la fin de la partie."
+      ],
+      "lune": [
+        "Posée à la pleine lune : vos potions en décoction sont validées tout de suite."
+      ]
+    },
+    "en": {
+      "titre": "Eternal Flame",
+      "effet": [
+        "**Permanent**: place it in front of you. Protects you from Frost Breath for the rest of the game."
+      ],
+      "lune": [
+        "Placed at full moon: your brewing potions are completed at once."
+      ]
+    }
+  },
+  "assistant-stagiaire": {
+    "valide": true,
+    "fr": {
+      "titre": "Assistant stagiaire",
+      "effet": [
+        "Piochez 4 cartes ingrédient, gardez-en 2 et remettez les autres sous la pioche."
+      ],
+      "lune": [
+        "Gardez-en 3 au lieu de 2."
+      ]
+    },
+    "en": {
+      "titre": "Apprentice",
+      "effet": [
+        "Draw 4 ingredient cards, keep 2 and put the others at the bottom of the deck."
+      ],
+      "lune": [
+        "Keep 3 instead of 2."
+      ]
+    }
+  },
+  "troc": {
+    "valide": true,
+    "fr": {
+      "titre": "Troc",
+      "effet": [
+        "Prenez 1 carte au marché en payant avec des cartes de votre main : chacune vaut {piece:1}."
+      ],
+      "lune": [
+        "Chaque carte vaut {piece:2} au lieu de 1."
+      ]
+    },
+    "en": {
+      "titre": "Barter",
+      "effet": [
+        "Take 1 card from the market, paying with cards from your hand: each is worth {piece:1}."
+      ],
+      "lune": [
+        "Each card is worth {piece:2} instead of 1."
+      ]
+    }
+  },
+  "distraction": {
+    "valide": true,
+    "fr": {
+      "titre": "Distraction",
+      "effet": [
+        "**Contre** : se joue quand une défense annule votre attaque. L'attaque passe quand même."
+      ],
+      "lune": [
+        "La cible perd aussi toutes ses protections permanentes."
+      ]
+    },
+    "en": {
+      "titre": "Distraction",
+      "effet": [
+        "**Counter**: play it when a defense cancels your attack. The attack goes through anyway."
+      ],
+      "lune": [
+        "The target also loses all their permanent protections."
+      ]
+    }
+  },
+  "fouille": {
+    "valide": true,
+    "fr": {
+      "titre": "Fouille",
+      "effet": [
+        "Prenez la carte de votre choix dans la défausse."
+      ],
+      "lune": [
+        "Prenez-en 2 au lieu de 1."
+      ]
+    },
+    "en": {
+      "titre": "Rummage",
+      "effet": [
+        "Take the card of your choice from the discard pile."
+      ],
+      "lune": [
+        "Take 2 instead of 1."
+      ]
+    }
+  }
+}

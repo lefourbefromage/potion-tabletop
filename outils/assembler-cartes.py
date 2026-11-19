@@ -48,18 +48,26 @@ SERIES = {
         'philosophal': ('objet', {'fr': 'Pierre philosophale', 'en': "Philosopher's Stone"}),
         'ticket': ('objet', {'fr': 'Ticket promo', 'en': 'Discount Ticket'}),
     },
+    # Sorts : les titres viennent de docs/da/sorts/textes.json ; ici, le nom de fichier du fond.
+    'sorts': {s: ('sort', {'fr': s, 'en': s}) for s in [
+        'souffle-glace', 'surchauffe', 'invisibilite', 'gobelin', 'allume-feu', 'parchemin',
+        'detection', 'corneille', 'flamme-eternelle', 'assistant-stagiaire', 'troc',
+        'distraction', 'fouille']},
 }
+# Les fonds des Sorts sont directement dans docs/da/sorts/ (pas de sous-dossier fonds/).
+FONDS = {'sorts': DA / 'sorts'}
 # Place du ruban, en fraction de la carte : largeur, et centre vertical. Ingrédients : en bas.
 # Objets : comme le ruban des Rôles (63–71 % de la hauteur), la plaque de description viendra
 # en dessous.
-RUBANS = {'ingredients': (0.86, 0.885), 'objets': (0.90, 0.67)}
+RUBANS = {'ingredients': (0.86, 0.885), 'objets': (0.90, 0.67), 'sorts': (0.90, 0.67)}
 # Ingrédients : le ruban est centré entre le bas de la dernière étagère et le bas intérieur
 # du cadre. L'étagère n'est pas à la même hauteur sur toutes les cartes (fraction de la hauteur).
-BAS_CADRE = 0.95
-BAS_ETAGERE = {'herbe': 0.76, 'mineral': 0.75, 'occulte': 0.805, 'legendaire': 0.81}
+# Mesures sur les fonds au format 63 × 88 (outils/format-fonds.py).
+BAS_CADRE = 0.947
+BAS_ETAGERE = {'herbe': 0.791, 'mineral': 0.780, 'occulte': 0.827, 'legendaire': 0.831}
 CENTRE_RUBAN = {c: (b + BAS_CADRE) / 2 for c, b in BAS_ETAGERE.items()}
 # Plaque de description : largeur, haut et bas en fraction de la carte (comme sur les Rôles).
-PLAQUES = {'objets': (0.86, 0.725, 0.945)}
+PLAQUES = {'objets': (0.86, 0.725, 0.945), 'sorts': (0.86, 0.725, 0.945)}
 
 TAILLE = 0.20        # diamètre de la pastille (haut gauche)
 MARGE = 0.065        # du bord de la carte au bord de la pastille (la bordure fait ~0,045)
@@ -264,7 +272,7 @@ def carte(chemin, nom_pastille, titre, ruban, zone_plaque=None, centre_bande=Non
 
 
 def serie(nom, cartes=None):
-    fonds, rendu = DA / nom / 'fonds', DA / nom / 'rendu'
+    fonds, rendu = FONDS.get(nom, DA / nom / 'fonds'), DA / nom / 'rendu'
     rendu.mkdir(parents=True, exist_ok=True)
     faites = {l: [] for l in LANGUES}
     f_textes = DA / nom / 'textes.json'

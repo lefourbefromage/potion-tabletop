@@ -21,9 +21,10 @@ les cartes, mots-clés en gras. Le pouvoir, puis un filet avec un sceau de score
 Un texte qui ne tient pas à 7 pt est signalé (DÉBORDE). Pour comparer des styles, ajouter
 une entrée dans VARIANTES (la variante A est toujours le style validé).
 """
-import json, re, sys
+import json, math, re, sys
+from collections import Counter
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 RACINE = Path(__file__).resolve().parent.parent
 DA = RACINE / 'docs' / 'da'
@@ -357,8 +358,32 @@ def nom_carte(role, langue, v):
     return SORTIE / f'{role}-{langue}.png' if v == 'A' else ESSAIS / f'{role}-{langue}-{v}.png'
 
 
+def rogner(im):
+    """Coupe ce qui dépasse du cadre (chapeau, plumes, branches au-dessus de la carte).
+
+    Gauche, droite et bas : premier pixel opaque depuis le bord. Haut : la hauteur la plus
+    fréquente du premier pixel opaque sur la largeur de la carte (là où rien ne dépasse, c'est le
+    haut du cadre). Les coins du haut reprennent l'arrondi mesuré sur le coin bas gauche."""
+    W, H = im.size
+    a = im.getchannel('A').load()
+    op = lambda x, y: a[x, y] > 200
+    g = next(x for x in range(W) if op(x, H // 2))
+    d = next(x for x in range(W - 1, -1, -1) if op(x, H // 2))
+    b = next(y for y in range(H - 1, -1, -1) if op(W // 2, y))
+    hauts = [next((y for y in range(H) if op(x, y)), H) for x in range(int(W * .1), int(W * .9))]
+    h = Counter(hauts).most_common(1)[0][0]
+    i = next(k for k in range(min(W, H) // 4) if op(g + k, b - k))
+    r = i / (1 - 1 / math.sqrt(2))  # premier pixel sur la diagonale d'un coin de rayon r
+    s = 4  # masque suréchantillonné pour un bord lisse
+    m = Image.new('L', (W * s, H * s), 0)
+    ImageDraw.Draw(m).rounded_rectangle((g * s, h * s, (d + 1) * s - 1, (b + 1) * s - 1), radius=round(r * s), fill=255)
+    out = im.copy()
+    out.putalpha(ImageChops.multiply(im.getchannel('A'), m.resize((W, H), Image.LANCZOS)))
+    return out.crop((g, h, d + 1, b + 1))
+
+
 def rendre(role, data, comparer):
-    src = Image.open(ROLES / f'{role}.png').convert('RGBA')
+    src = rogner(Image.open(ROLES / f'{role}.png').convert('RGBA'))
     W, H = src.size
     px_par_pt = W / LARGEUR_MM * 25.4 / 72
     ruban, plaque = zones(src)
