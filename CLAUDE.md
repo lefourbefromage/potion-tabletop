@@ -14,7 +14,8 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 - `ui.html` : interface du simulateur, contient le marqueur `/*ENGINE*/`.
 - Build : `node outils/build.js` (régénère `simulateur-potion.html`, fichier ignoré par git).
 - `test-role.js` : `node test-role.js <Rôle> [parties]` mesure le % de victoire du rôle avec les règles actuelles puis chaque variante de `variantes/<role>.js`. Profils dans `outils/profils.js` : tous au même niveau (réflexion 0,9), seuls les styles diffèrent ; les niveaux (Débutant/Stratège) reviendront une fois les rôles calés.
-- `outils/empreinte.js` : empreinte des résultats (seeds fixes), en IA v1 et v2. Doit rester identique après un changement censé ne rien modifier au jeu (refactor, mise en forme). Empreintes actuelles (règles du 18/11) : v1 `66cb78ab…`, v2 `4e716c05…`.
+- `outils/empreinte.js` : empreinte des résultats (seeds fixes), en IA v1 et v2. Doit rester identique après un changement censé ne rien modifier au jeu (refactor, mise en forme). Empreintes actuelles (règles du 18/11, Archimage sans points fixes) : v1 `2368299e…`, v2 `7cda20e0…`.
+- `app/` : application web (TypeScript). `app/rules` = moteur de règles jouable par des humains (état pur + actions + journal rejouable, règles V2.1), `app/client` = client brut sur un écran (React + Vite). `cd app && npm install && npm test` / `npm run dev`. Détails et écarts V2.1 : `app/README.md`.
 - IA : `C.aiVersion` (2 par défaut, 1 = ancienne IA, ou `pr.ai` par profil). Outils : `outils/diagnostic-ia.js` (compteurs natifs), `outils/tournoi-ia.js` (v2 contre v1), `outils/roles-ia.js` (% de victoire des rôles en v1/v2), `outils/reglage-ia.js` (tester `C.aiTune`). Détails et mesures : `docs/diagnostic-ia.md`.
 
 ## Travail en parallèle (une session par rôle)
@@ -56,7 +57,7 @@ Noms internes ≠ noms affichés : `Crafteur` = Ingénieur, `Curieux` = Radin (e
 | Aventurier | Pioche 3 Items au lieu de 2 ; revend 1 pièce/carte à tout moment | 1 pt par commande Épique ou Légendaire validée | OK — 47/33/25/19 % (7 rôles ensemble, v2) |
 | Voleur | Larcin : chaque tour, prend gratuitement 1 objet du marché (pas de Légendaire) | Aucun | Un peu faible à 5 j — 53/34/23/17 % (7 rôles ensemble, v2) |
 | Radin (ex-Collectionneur) | Coffre de 3 objets inviolables hors limite de main ; +2 pièces par tour si le coffre n'est pas vide | 1 pt pour 2 pièces | OK — 47/32/25/21 % (7 rôles ensemble, v2) |
-| Archimage | 1 sort gratuit par tour, lancé tout de suite sinon défaussé | 2 pts + 2 pts par sort différent en main | Un peu fort à 4–5 j — 53/36/28/23 % (7 rôles ensemble, v2) |
+| Archimage | 1 sort gratuit par tour, lancé tout de suite sinon défaussé | 2 pts par sort différent en main (plus de points fixes, 18/11) | OK — 50/32/25/21 % (7 rôles ensemble, v2) |
 | Alchimiste | Transmutation 1×/tour (comme la Pierre) ; peut reposer tout de suite dans un chaudron vidé par une validation immédiate (Eau de lune, nouvelle lune) | 1 pt par difficulté différente validée, +2 si les 4 | OK — 48/33/24/19 % (7 rôles ensemble, v2) |
 | Nécromancien | Une goule ramène 1 objet **au hasard** de la défausse par tour (pioche si elle est vide ; garder ou revendre, Légendaires autorisés). **Occulte joker** : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire | +6 pts dès 6 Occultes demandés par ses commandes validées | Un peu fort à 4–5 j (choix de Vincent) — 53/36/29/23 % (7 rôles ensemble, v2) |
 

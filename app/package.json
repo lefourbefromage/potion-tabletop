@@ -1,0 +1,11 @@
+{
+  "name": "potion-app",
+  "private": true,
+  "workspaces": ["rules", "client"],
+  "scripts": {
+    "test": "npm test -w rules",
+    "dev": "npm run dev -w client",
+    "build": "npm run build -w client",
+    "typecheck": "npm run typecheck -w rules && npm run typecheck -w client"
+  }
+}
