@@ -1,6 +1,6 @@
 # Direction artistique des cartes de Potion
 
-Référence de la DA et prompts pour générer les cartes avec **ChatGPT**, en français. État au 18/11 : les 7 cartes Rôle, les 4 Ingrédients et les 6 Objets sont faits ; Sorts et Commandes restent à faire.
+Référence de la DA et prompts pour générer les cartes (ChatGPT, puis OpenArt pour les Sorts). État au 19/11 : Rôles, Ingrédients, Objets et les 13 Sorts sont faits ; les Commandes sont en cours.
 
 Cartes finales : [`docs/da/roles/`](da/roles/) (PNG transparents, fond blanc retiré) , [`docs/da/ingredients/`](da/ingredients/) et [`docs/da/objets/`](da/objets/). Les Ingrédients sont les copies envoyées dans la conversation (compressées, fond noir non détouré, sans les retouches Minéral et Occulte proposées) : garder les originaux ChatGPT pour l'impression.
 
@@ -212,8 +212,47 @@ Les deux zones de texte sont un aplat crème totalement uni, rien ne passe devan
 | Bourse de composants | une bourse de cuir ouverte qui déborde de cartes et de petits ingrédients | orange cuivré du cuir |
 | Génie en bouteille | une bouteille ventrue débouchée, d'où sort une fumée qui forme une silhouette avec deux yeux jaunes lumineux (exception : un personnage) | bleu turquoise de la fumée |
 
-### Sort
-Même mise en page que le Rôle (illustration, bandeau du nom, encart d'effet), avec une teinte de cadre propre à chaque type. Pour les Sorts, l'encart d'effet peut être coupé en deux (effet normal / effet de pleine lune, avec une petite lune devant la deuxième ligne). Le médaillon pourrait porter l'icône de la catégorie de sort (attaque, défense, utilitaire) ; inutile sur les Objets.
+### Sort (générés le 19/11 avec OpenArt)
+
+Les 13 cartes sont dans [`docs/da/sorts/`](da/sorts/) (PNG 1696 × 2528, 2:3, fond non détouré), avec la planche `apercu.png` ; versions écartées dans `essais/`. Générées avec **OpenArt, modèle Nano Banana Pro en image2image, 2K, 2:3** (40 crédits l'image), avec 5 références jointes à chaque fois : Alchimiste, Archimage, Chapardeuse, Herbe, Minéral (déjà importées sur OpenArt). La formule Starter ne lance que 4 images à la fois : envoyer par vagues de 4.
+
+Choix de Vincent : **ni ruban, ni plaque de description, ni médaillon**. Le nom et l'effet seront posés en texte crème directement sur l'image ; pour ça, **les 40 % du bas de la carte sont une zone sombre et vide** (sol, ombre, brume), et le sujet tient dans les 60 % du haut.
+
+- Cadre : la même fine bordure de bois clair craquelé, coins arrondis. **Liseré intérieur selon la famille** : cramoisi pour les attaques, argent pour les défenses (consommables et permanentes), cuivre pour les utilitaires. C'est le seul indice du type, en plus du texte.
+- Touche vive : une par carte, différente d'une carte à l'autre.
+
+Prompt de base (en anglais, Nano Banana le suit mieux) :
+
+```
+The five attached images are finished cards from my board game series: use them as the style reference. Create a new card from the same series: a Spell card called "[NOM]". Same illustrator, same level of detail as the references: thick, slightly irregular navy-black brush-ink outlines, flat colour areas with at most one darker flat shadow, large simple angular shapes, rags and fabric cut in angular tatters, dark fairy-tale night mood, the moon visible somewhere.
+
+Frame: exactly the frame of the reference cards — a portrait card with clearly rounded corners, a thin border of pale cream cracked wood with a thick dark outline, and a thin inner pinstripe, here in [deep crimson red / pale silver / burnished copper]. Unlike the references, the card has no ribbon, no name banner, no description plaque and no medallion or badge: only the illustration inside the thin border. The bottom 40% of the card is a calm, dark, low-detail continuation of the scene ([SOL], deep navy night shadow), empty of objects, so that light cream text can later be printed directly on it. The focal subject sits in the upper 60% of the card.
+
+Scene: [SCÈNE]
+
+Palette: dark browns, blue-greys and navy like the references; the single vivid accent is [TOUCHE VIVE].
+No text, no letters, no numbers, no symbols, no watermark.
+```
+
+La phrase « Frame: exactly the frame… clearly rounded corners… » a été ajoutée après la première vague : sans elle, Gobelin et Allume-feu sont sortis avec des coins carrés et un autre cadre.
+
+| Fichier | Sort | Famille (liseré) | Scène | Touche vive |
+|---|---|---|---|---|
+| `souffle-glace` | Souffle glacé | Attaque (cramoisi) | un souffle de glace gèle le feu sous un chaudron | bleu glacier |
+| `surchauffe` | Surchauffe | Attaque | le chaudron déborde, une feuille et un cristal sont projetés en flammes | orange braise |
+| `invisibilite` | Invisibilité | Attaque | un voleur translucide tire une carte d'une sacoche dans une taverne | blanc spectral |
+| `gobelin` | Gobelin | Attaque | un gobelin s'enfuit sur les toits avec une bourse | or des pièces |
+| `allume-feu` | Allume-feu | Défense (argent) | une main approche une allumette du bois sous un chaudron, le givre des bûches fond | orange des flammes |
+| `parchemin` | Parchemin de protection | Défense | un parchemin dresse un bouclier devant une bourse, une griffe de gobelin rebondit | jaune pâle |
+| `detection` | Détection des invisibles | Défense | une lanterne à lentille révèle un voleur invisible dans son faisceau | jaune citron |
+| `corneille` | Corneille à 3 yeux | Défense permanente | une corneille garde un coffre et une bourse | rouge des 3 yeux |
+| `flamme-eternelle` | Flamme éternelle | Défense permanente | un brasero brûle sous la neige dans une chapelle en ruine | or blanc de la flamme |
+| `assistant-stagiaire` | Assistant stagiaire | Utilitaire (cuivre) | une apprentie porte une pile d'objets qui menace de tomber | orange de l'écharpe |
+| `troc` | Troc | Utilitaire | deux paires de mains échangent des cartes contre une fiole au comptoir | bleu canard |
+| `distraction` | Distraction | Utilitaire | un farceur claque des doigts, gerbe d'étincelles ; garde et corneille regardent ailleurs | magenta |
+| `fouille` | Fouille | Utilitaire | une main tire une carte intacte d'un tas de rebuts | turquoise |
+
+Reste à faire : poser le nom et l'effet (normal + pleine lune) en texte sur la zone sombre, par script comme les Commandes.
 
 ### Commande (en cours, 18/11)
 
@@ -310,5 +349,5 @@ Point laissé à Vincent : le sorcier des poisons (turban, serpent, poison) peut
 
 ## 6. Points ouverts
 - Teinte de cadre par type de carte (Sorts, Objets) et par rareté (Commandes).
-- Encart des Sorts en deux parties ou non.
+- Mise en forme du texte des Sorts (effet normal et effet de pleine lune) sur la zone sombre.
 - Report des nouveaux noms de rôles dans les règles, la liste des cartes et le simulateur.
