@@ -8,6 +8,19 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 - **Liste des cartes** (sheet Claude) : https://claude.ai/artifact/T2Dvnu9UvU8vsPRndrrssJ — onglets Ingrédients, Commandes (ancien set de 25, le moteur utilise 35 commandes « expo »), Sorts, Spécialités, Réglages & Lune.
 - **Simulateur en ligne** : https://claude.ai/artifact/Gm2gXMBAgyG4dRmr41ZbUb
 
+## Où on en est (19/11)
+
+À mettre à jour à chaque fusion sur `main` ou à chaque changement de chantier. En cas de doute, `git log` et `git worktree list` font foi.
+
+- **Équilibrage des rôles** : terminé pour les règles V2. Les 7 rôles sont fusionnés sur `main` et proches de la part équitable (tableau « Rôles » ci-dessous).
+- **Règles V2.1** (nouveau tableau des commandes, nouvelle Surchauffe) : en cours dans le worktree `regles-tableau`, pas encore committé. La remesure est faite. Points ouverts : le score moyen est trop haut (62/58 à 4/5 j, cible ~50) et le Nécromancien monte (31/25 % à 4/5 j).
+- **Application web** (`app/`, branche `app/web`) : le moteur V2.1, l'IA v2 et le client sur un seul écran sont sur `main`. Des modifications du moteur et du client ne sont pas committées dans le worktree `app-web`. Étape suivante : le serveur Cloudflare (Worker + Durable Object), puis le multijoueur.
+- **Direction artistique** (branche `da/cartes`) : règles de la série, prompts, cartes Rôle, avatars, Ingrédients, Objets, Commandes, dos des cartes, en cours sur le plateau. Fichiers dans `docs/da/`.
+- **À faire** :
+  - pousser `main` (27 commits d'avance sur `origin` au 19/11) ;
+  - mettre à jour les artefacts (simulateur, règles, liste des cartes) : le doc des règles V2 a encore les anciens rôles ;
+  - supprimer les worktrees des rôles déjà fusionnés.
+
 ## Fichiers
 
 - `engine.js` : moteur de simulation (module UMD `PotionSim`). `defaultConfig()`, `playGame(C, profils, seed, log)`, `summarize(parties, n)`.
