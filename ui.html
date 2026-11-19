@@ -111,7 +111,7 @@ details summary { cursor: pointer; font-weight: 700; }
 <body>
 <header class="top">
   <h1>Simulateur Potion</h1>
-  <p>Joue des centaines de parties avec les règles V1 et des joueurs automatiques réglables, de 2 à 5 joueurs. Système en prestige : les commandes rapportent du prestige, l'or sert à acheter. Chiffres de la feuille « Liste des cartes V1 » au 15 novembre 2026.</p>
+  <p>Joue des centaines de parties avec les règles actuelles et des joueurs automatiques réglables, de 2 à 5 joueurs. Les commandes rapportent du prestige, l'or sert à acheter. Rôles et réglages au 18 novembre 2026.</p>
 </header>
 <div class="wrap">
   <aside>
@@ -139,7 +139,7 @@ details summary { cursor: pointer; font-weight: 700; }
       <p class="note" style="margin:0 0 10px">À 2 joueurs, seuls J1 et J2 jouent ; à 3, J1 à J3, etc.</p>
       <div id="seats"></div>
             <p class="note">À chaque tour, un joueur compare ce que lui rapporterait une pioche et ce que lui rapporteraient ses meilleurs achats. Une pièce gardée a moins de valeur à mesure que la fin approche, et plus aucune au dernier tour.</p>
-      <p class="note">Réflexion : qualité des choix (à 0, le joueur choisit souvent au hasard). Agressivité : envie d'acheter et de lancer des attaques. Objectif : poids donné au bonus de fin de son rôle.</p>
+      <p class="note">Réflexion : qualité des choix (plus elle est basse, plus le joueur se trompe sur les choix serrés et fait d'oublis). Par défaut, tous les joueurs ont le même niveau (0,9) pour mesurer les rôles à armes égales. Agressivité : envie d'acheter et de lancer des attaques. Objectif : poids donné au bonus de fin de son rôle.</p>
     </section>
 
     <section class="card">
@@ -234,10 +234,13 @@ details summary { cursor: pointer; font-weight: 700; }
 (function () {
   const S = PotionSim;
   const PRESETS = {
-    'Équilibré': [0.7, 0.5, 0.5], 'Agressif': [0.7, 0.9, 0.3], 'Prudent': [0.8, 0.15, 0.6],
+    // mêmes profils que outils/profils.js : tous au même niveau (réflexion 0,9), seuls les styles diffèrent
+    'Équilibré': [0.9, 0.5, 0.5], 'Agressif': [0.9, 0.9, 0.3], 'Prudent': [0.9, 0.15, 0.6],
+    'Opportuniste': [0.9, 0.5, 0.3], 'Ambitieux': [0.9, 0.4, 0.9],
+    // niveaux différents (pour plus tard)
     'Débutant': [0.3, 0.5, 0.3], 'Stratège': [0.95, 0.4, 0.9], 'Personnalisé': null,
   };
-  const DEFAULT_SEATS = ['Équilibré', 'Agressif', 'Prudent', 'Débutant', 'Stratège'];
+  const DEFAULT_SEATS = ['Équilibré', 'Agressif', 'Prudent', 'Opportuniste', 'Ambitieux'];
   const seatsEl = document.getElementById('seats');
   const seatState = DEFAULT_SEATS.map(n => ({ preset: n, v: PRESETS[n].slice() }));
 
