@@ -3,3 +3,4 @@ node_modules/
 *.log
 outils/diagnostic/engine-instr*.js
 docs/da/commandes/rendu/
+docs/da/roles/rendu/
