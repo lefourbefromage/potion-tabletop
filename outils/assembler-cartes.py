@@ -10,6 +10,8 @@ Entrées, pour chaque série de SERIES :
   bandeau (générée sur OpenArt). Les cartes sans fond sont ignorées.
 - docs/da/pastilles/<pastille>.png (découpées par outils/pastilles.py).
 - docs/da/ruban/ruban.png et docs/da/polices/PirataOne-Regular.ttf (titres).
+- docs/da/<série>/textes.json (facultatif) : titre et texte de plaque ("effet") FR/EN ; le texte
+  est posé avec le moteur de outils/maquette-roles.py (serif 7 pt, icônes).
 
 Sorties : docs/da/<série>/rendu/ (ignoré par git) — <carte>-fr.png et <carte>-en.png, coins
 transparents (le fond blanc ou noir d'OpenArt est détouré), et apercu-fr.png / apercu-en.png.
@@ -17,7 +19,7 @@ transparents (le fond blanc ou noir d'OpenArt est détouré), et apercu-fr.png /
 Toutes les positions sont en fraction de la largeur de la carte : le placement est le même
 sur toutes les cartes quelle que soit la taille de l'image.
 """
-import math, sys
+import importlib.util, json, math, sys
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
@@ -198,15 +200,66 @@ def poser_plaque(carte, largeur, haut, bas):
     carte.alpha_composite(p, ((W - p.width) // 2, round(H * haut)))
 
 
-def carte(chemin, nom_pastille, titre, ruban, zone_plaque=None, centre_bande=None):
+# Texte des plaques : même moteur que les cartes Rôle (serif 7 pt, icônes, typographie).
+_spec = importlib.util.spec_from_file_location('maquette_roles', RACINE / 'outils' / 'maquette-roles.py')
+TEXTE = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(TEXTE)
+LARGEUR_MM = 63
+
+
+def zone_plaque_creme(carte, haut, bas):
+    """Intérieur crème de la plaque posée (sans son contour), mesuré sur la carte."""
+    W, H = carte.size
+    px = carte.load()
+    creme = TEXTE.creme
+    x = W // 2
+    ys = [y for y in range(round(H * haut), round(H * bas)) if creme(px[x, y])]
+    h0, h1 = min(ys), max(ys)
+    ym = (h0 + h1) // 2
+    g = x
+    while g > 0 and creme(px[g - 1, ym]):
+        g -= 1
+    d = x
+    while d < W - 1 and creme(px[d + 1, ym]):
+        d += 1
+    return g, h0, d, h1
+
+
+BORD_PLAQUE = 26      # px : contour haut + bas de la plaque, autour de l'intérieur crème
+MARGE_TEXTE = 0.8    # em : marge haute et basse entre le texte et le bord crème
+ECART_RUBAN = 0.055  # fraction de H : du centre du ruban au haut de la plaque (comme sur les Rôles)
+
+
+def plaque_ajustee(W, H, zone_plaque, textes):
+    """Plaque à la hauteur du texte, ancrée en bas : renvoie (largeur, haut, bas) et le centre du
+    ruban. textes = {langue: [paragraphes]} ; on prend la langue la plus longue, pour que FR et EN
+    aient la même mise en page."""
+    largeur, _, bas = zone_plaque
+    px_par_pt = W / LARGEUR_MM * 25.4 / 72
+    l_creme = W * largeur - 2 * BORD_PLAQUE
+    h_txt, em = max(TEXTE.hauteur_texte(t, l, l_creme, px_par_pt) for l, t in textes.items())
+    h_creme = (h_txt + 2 * MARGE_TEXTE * em) / 0.9   # composer() garde 5 % de marge en haut et en bas
+    haut = bas - (h_creme + BORD_PLAQUE) / H
+    return (largeur, haut, bas), haut - ECART_RUBAN
+
+
+def carte(chemin, nom_pastille, titre, ruban, zone_plaque=None, centre_bande=None, texte=None, langue='fr', textes=None):
     fond, t, rayons = detourer(Image.open(chemin))
     print(f'{chemin.stem} : contour {t} px, coins ' + ' '.join(f'{k} {round(r)}' for k, r in rayons.items()))
     W = fond.width
     m, ombre, d = round(MARGE * W), round(OMBRE * W), round(TAILLE * W)
     poser(fond, pastille(nom_pastille, d), m, m, ombre)
+    if zone_plaque and textes:
+        zone_plaque, centre_ruban = plaque_ajustee(W, fond.height, zone_plaque, textes)
+        ruban = (ruban[0], centre_ruban)
     if zone_plaque:
         poser_plaque(fond, *zone_plaque)
     ruban_titre(fond, titre, *ruban, centre_bande=centre_bande)
+    if zone_plaque and texte:
+        px_par_pt = W / LARGEUR_MM * 25.4 / 72
+        z = zone_plaque_creme(fond, zone_plaque[1], zone_plaque[2])
+        pt, deborde = TEXTE.composer(fond, z, texte, langue, 'A', px_par_pt)
+        print(f'   {langue} : {pt:.2f} pt' + (f' — DÉBORDE de {deborde:.0f} px' if deborde else ''))
     return fond
 
 
@@ -214,6 +267,8 @@ def serie(nom, cartes=None):
     fonds, rendu = DA / nom / 'fonds', DA / nom / 'rendu'
     rendu.mkdir(parents=True, exist_ok=True)
     faites = {l: [] for l in LANGUES}
+    f_textes = DA / nom / 'textes.json'
+    textes = json.loads(f_textes.read_text(encoding='utf-8')) if f_textes.exists() else {}
     for c_nom, (p_nom, titres) in SERIES[nom].items():
         if cartes and c_nom not in cartes:
             continue
@@ -221,7 +276,12 @@ def serie(nom, cartes=None):
             print(f'{c_nom} : pas de fond, ignorée')
             continue
         for langue in LANGUES:
-            c = carte(fonds / f'{c_nom}.png', p_nom, titres[langue], RUBANS[nom], PLAQUES.get(nom), CENTRE_RUBAN.get(c_nom))
+            tx = textes.get(c_nom, {}).get(langue, {})
+            def bloc(t):  # effet + effet de pleine lune facultatif
+                return {'pouvoir': t['effet'], 'lune': t.get('lune')} if t.get('effet') else None
+            effets = {l: bloc(textes[c_nom][l]) for l in LANGUES if bloc(textes.get(c_nom, {}).get(l, {}))}
+            c = carte(fonds / f'{c_nom}.png', p_nom, tx.get('titre', titres[langue]), RUBANS[nom], PLAQUES.get(nom),
+                      CENTRE_RUBAN.get(c_nom), bloc(tx), langue, effets or None)
             c.save(rendu / f'{c_nom}-{langue}.png')
             faites[langue].append(c)
     if cartes:

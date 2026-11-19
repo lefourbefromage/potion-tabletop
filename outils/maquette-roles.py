@@ -47,7 +47,7 @@ def police(nom, taille):
     if isinstance(nom, tuple):
         return ImageFont.truetype(str(FONTS / nom[0]), round(taille), index=nom[1])
     return ImageFont.truetype(str(FONTS / nom), round(taille))
-TEXTE, GRAS = 'constan.ttf', 'constanb.ttf'
+TEXTE, GRAS, ITALIQUE = 'constan.ttf', 'constanb.ttf', 'constani.ttf'
 TITRE = 'constanb.ttf'
 # variante -> (police, police grasse, interligne en em)
 PIRATA = DA / 'polices' / 'PirataOne-Regular.ttf'   # Google Fonts, une seule graisse : le gras est simulé par un contour
@@ -156,7 +156,8 @@ def icone(nom, arg, em):
 NBSP = '\u00a0'
 def preparer(s, langue):
     s = s.replace("'", '’')   # apostrophe typographique
-    s = re.sub(r'(?<![\w:{])(\d+) ', r'\1' + NBSP, s)   # « 1 ingrédient » ne se coupe pas après le chiffre
+    s = re.sub(r'(?<![\w:{])(\d+(?:e|er|re|nd|rd|st|th)?) ', r'\1' + NBSP, s)   # « 1 ingrédient », « 2e chaudron » ne se coupent pas
+    s = re.sub(r'(?<!\S)(Un|Une|Le|La|Les|A|An|The) ', r'\1' + NBSP, s)   # article de début de phrase collé au mot suivant
     s = re.sub(r' (\{[a-z]+(?::[^}]*)?\}[).,;:!?])', NBSP + r'\1', s)   # « (sauf {leg}). » reste groupé
     if langue == 'fr':
         s = re.sub(r' ([:;!?])', NBSP + r'\1', s)
@@ -242,6 +243,24 @@ class Mise:
 
 
 # ---------------------------------------------------------------- composition d'une plaque
+def hauteur_texte(t, langue, largeur, px_par_pt, variante='A'):
+    """Hauteur en px du bloc de texte à PT_MIN, sans aération (pour dimensionner une plaque)."""
+    em = PT_MIN * px_par_pt
+    M = Mise(em, VARIANTES[variante])
+    inter = em * VARIANTES[variante][2]
+    h = 0
+    sections = [t['pouvoir']] + ([t['lune']] if t.get('lune') else []) + ([[t['fin']]] if t.get('fin') else [])
+    for i, paras in enumerate(sections):
+        if i:
+            h += em * 0.95  # filet
+        for n, p in enumerate(paras):
+            if p.startswith('{ou:'):
+                h += em * 0.95
+                continue
+            h += len(M.couper(preparer(p, langue), largeur * 0.92)) * inter + (em * 0.22 if n else 0)
+    return h, em
+
+
 def composer(im, plaque, t, langue, variante, px_par_pt):
     """Pose pouvoir, filet (sceau de score au centre) et bonus de fin.
     Renvoie (taille en pt, débordement en px). Si ça ne tient pas à PT_MIN, dessine à PT_MIN."""
@@ -255,11 +274,19 @@ def composer(im, plaque, t, langue, variante, px_par_pt):
         inter = em * VARIANTES[variante][2]
         H_FILET, H_SEP = em * 0.95, em * 0.22
         blocs = []
-        for k, paras in (('pouvoir', t['pouvoir']), ('fin', [t['fin']])):
-            if k == 'fin':
-                blocs.append(('filet', None))
-            for n, p in enumerate(paras):
+        # pouvoir, puis (Objets) effet de pleine lune sous un filet à pleine lune, puis (Rôles) fin sous un filet à sceau
+        sections = [('pouvoir', t['pouvoir'])] + ([('lune', t['lune'])] if t.get('lune') else [])             + ([('fin', [t['fin']])] if t.get('fin') else [])
+        for k, paras in sections:
+            if k != 'pouvoir':
+                blocs.append(('filet', k))
+            n = 0
+            for p in paras:
+                if p.startswith('{ou:'):  # séparateur avec un mot au centre (« Ou »), entre deux options
+                    blocs.append(('filet', ('mot', p[4:-1])))
+                    n = 0
+                    continue
                 blocs.append(('para', (n, M.couper(preparer(p, langue), X1 - X0))))
+                n += 1
         haut = sum(H_FILET if ty == 'filet' else len(c[1]) * inter + (H_SEP if c[0] else 0) for ty, c in blocs)
         deborde = haut - (Y1 - Y0)
         if deborde <= 0 or pt - 0.25 < PT_MIN - 1e-9:
@@ -269,10 +296,11 @@ def composer(im, plaque, t, langue, variante, px_par_pt):
     # espace), le reste va en marge haute et basse, à parts égales.
     libre = max(0, (Y1 - Y0) - haut)
     n_sep = sum(1 for ty, c in blocs if ty == 'para' and c[0])
-    poids = 2 + 0.6 * n_sep            # 2 demi-espaces autour du filet, entre paragraphes un peu moins
+    n_filet = sum(1 for ty, c in blocs if ty == 'filet')
+    poids = 2 * n_filet + 0.6 * n_sep  # 2 demi-espaces autour du filet, entre paragraphes un peu moins
     par = min(libre * 0.8 / poids, em * 1.0) if poids else 0
     aere_filet, aere_sep = par, par * 0.6
-    haut += 2 * aere_filet + n_sep * aere_sep
+    haut += 2 * n_filet * aere_filet + n_sep * aere_sep
     d = ImageDraw.Draw(im)
     y = Y0 + (Y1 - Y0 - haut) / 2
     for ty, c in blocs:
@@ -282,11 +310,19 @@ def composer(im, plaque, t, langue, variante, px_par_pt):
             calque = Image.new('RGBA', im.size, (0, 0, 0, 0))
             dc = ImageDraw.Draw(calque)
             e = max(2, round(em / 16))
-            dc.line((X0 + em * 0.8, ym, cx - em * 0.75, ym), fill=ENCRE_DOUCE, width=e)
-            dc.line((cx + em * 0.75, ym, X1 - em * 0.8, ym), fill=ENCRE_DOUCE, width=e)
+            if isinstance(c, tuple):  # mot au centre
+                fm = police(ITALIQUE, em)
+                demi = fm.getlength(c[1]) / 2 + em * 0.5
+            else:
+                demi = em * 0.75
+            dc.line((X0 + em * 0.8, ym, cx - demi, ym), fill=ENCRE_DOUCE, width=e)
+            dc.line((cx + demi, ym, X1 - em * 0.8, ym), fill=ENCRE_DOUCE, width=e)
             im.alpha_composite(calque)
-            ic = sceau_score(round(em * 1.05))
-            im.alpha_composite(ic, (round(cx - ic.width / 2), round(ym - ic.height / 2)))
+            if isinstance(c, tuple):
+                ImageDraw.Draw(im).text((cx, ym), c[1], font=fm, fill=ENCRE, anchor='mm')
+            else:
+                ic = sceau_score(round(em * 1.05)) if c == 'fin' else lune(True, round(em * 1.05))
+                im.alpha_composite(ic, (round(cx - ic.width / 2), round(ym - ic.height / 2)))
             y += H_FILET + aere_filet
         else:
             n, lignes = c
