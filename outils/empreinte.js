@@ -1,7 +1,7 @@
 // Usage : node outils/empreinte.js [1|2]
 // Empreinte des résultats du moteur (config par défaut, seeds fixes), pour l'IA v1 et/ou v2.
 // Sert à vérifier qu'un changement « sans effet sur le jeu » (refactor, mise en forme) ne change rien.
-// Règles du 18/11 : v1 66cb78ab17fc959e23044fd2e3bb3e5aa5c0b8c0, v2 4e716c054c2ebbfdf607022b2b133c8f6c01af31.
+// Règles du 18/11 (Archimage sans points fixes) : v1 2368299e3fd89804afccedba2db29806ae11ade4, v2 7cda20e0580cd0d7b1f02024a7ad6fa89eeb56c0.
 const S = require('../engine.js');
 const crypto = require('crypto');
 const prof = (name, r, a, o) => ({ name, reflexion: r, agressivite: a, objectif: o });
