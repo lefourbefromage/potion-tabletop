@@ -1,4 +1,4 @@
-// Moteur de simulation — Potion, règles V1
+// Moteur de simulation — Potion
 (function (root) {
   const FAM = ['H', 'O', 'M', 'L'];
   const FAM_NAME = { H: 'Herbe', O: 'Occulte', M: 'Minéral', L: 'Légendaire' };
