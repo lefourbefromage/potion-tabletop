@@ -26,7 +26,7 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 - Ne pas committer `simulateur-potion.html` ; le build et la mise à jour des artefacts (simulateur en ligne, règles, liste des cartes) se font une fois les branches fusionnées sur `main`.
 - Les % de victoire dépendent de l'IA : après une amélioration de l'IA fusionnée sur `main`, remesurer les rôles avant de conclure.
 
-Le code, le doc des règles et les cartes utilisent les mêmes noms de rôles (20/11) : Ingénieuse (ex-Crafteur / Ingénieur), Glaneuse (ex-Aventurier), Chapardeuse (ex-Voleur), Radine (ex-Curieux / Radin / Collectionneur), Archimage, Alchimiste, Nécromancien. Les clés de config gardent leurs préfixes historiques (`craft…`, `adv…`, `thief…`, `coll…`/`chest…`). `test-role.js` accepte encore les anciens noms. L'appli (`app/`) n'est pas encore renommée.
+Le code, le doc des règles et les cartes utilisent les mêmes noms de rôles (20/11) : Ingénieuse (ex-Crafteur / Ingénieur), Glaneuse (ex-Aventurier), Chapardeuse (ex-Voleur), Radine (ex-Curieux / Radin / Collectionneur), Archimage, Alchimiste, Nécromancien. Les clés de config gardent leurs préfixes historiques (`craft…`, `adv…`, `thief…`, `coll…`/`chest…`). `test-role.js` accepte encore les anciens noms. L'appli (`app/`) utilise les mêmes noms et les mêmes règles des cartes depuis le 20/11 (`RULES_VERSION = 'V2.1-cartes'`, détails dans `app/README.md`).
 
 Textes des cartes : `docs/da/<série>/textes.json` (branche `da/cartes`). Ce sont eux qui portent les dernières décisions de Vincent ; le doc des règles et le moteur doivent les suivre.
 

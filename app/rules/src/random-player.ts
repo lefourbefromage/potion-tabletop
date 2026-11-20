@@ -33,8 +33,7 @@ function candidates(G: GameState, r: Rnd): Action[] {
   const pr = G.prompts[0];
   if (pr) {
     switch (pr.kind) {
-      case 'genie': return shuffled(r, [{ type: 'genie', choice: 'prestige' }, { type: 'genie', choice: 'dice' }]);
-      case 'genieChoose': return G.board.map((e, i) => (e.kind === 'cmd' ? { type: 'genieChoose', entry: i } as Action : null)).filter((x): x is Action => !!x);
+      case 'genie': return shuffled(r, [{ type: 'genie', choice: 'prestige' }, { type: 'genie', choice: 'wish' }]);
       case 'archimage': return [{ type: 'archimage', cast: true, ...castParams() }, { type: 'archimage', cast: false }];
       case 'ghoul': return [{ type: 'ghoul', keep: r() < 0.6 }];
       case 'larcin': return shuffled(r, [...G.merchant.map(c => ({ type: 'larcin', card: c.id } as Action)), { type: 'larcin' }]);
@@ -46,7 +45,13 @@ function candidates(G: GameState, r: Rnd): Action[] {
     }
   }
   const acts: Action[] = [];
-  if (p.roles.includes('aventurier') && p.hand.length && r() < 0.1) acts.push({ type: 'sell', card: pick(r, p.hand).id });
+  if (p.roles.includes('glaneuse') && p.hand.length && r() < 0.1) acts.push({ type: 'sell', card: pick(r, p.hand).id });
+  { const b = p.hand.find(c => c.t === 'bonus' && c.k === 'bourse'); if (b && r() < 0.3) acts.push({ type: 'openBourse', card: b.id }); }
+  if (p.roles.includes('radine') && !G.chestMoved && r() < 0.3) {
+    const items = p.hand.filter(c => c.t !== 'sort');
+    if (p.chest.length && r() < 0.5) acts.push({ type: 'chest', card: pick(r, p.chest).id, dir: 'take' });
+    else if (items.length) acts.push({ type: 'chest', card: pick(r, items).id, dir: 'store' });
+  }
   if (G.step === 'main') {
     if (shopsOpen(G) && r() < 0.4) acts.push({ type: 'market' });
     acts.push({ type: 'draw' });
@@ -80,7 +85,7 @@ function candidates(G: GameState, r: Rnd): Action[] {
   if (r() < 0.03) p.cauldrons.forEach((c, i) => { if (c.state !== 'empty') acts.push({ type: 'emptyCauldron', cauldron: i }); });
   const brewFirst = shuffled(r, acts.filter(a => a.type === 'brew'));
   const rest = shuffled(r, acts.filter(a => a.type !== 'brew'));
-  const end: Action = { type: 'endTurn', chest: p.roles.includes('radin') ? subset(r, p.hand.filter(c => c.t !== 'sort'), 3).map(c => c.id) : undefined };
+  const end: Action = { type: 'endTurn' };
   return [...brewFirst, ...(r() < 0.5 ? rest : []), end, ...rest];
 }
 

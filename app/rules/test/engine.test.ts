@@ -230,6 +230,84 @@ describe('règles', () => {
     expect(G.board.filter(e => e.kind === 'reserved')).toHaveLength(1);
   });
 
+  // ----- textes des cartes du 19/11 -----
+  it('Bourse : reste en main quand on la pioche, s\'ouvre quand on veut (4 Items)', () => {
+    let G = clearPrompts(start(2, 5));
+    const s = G.current;
+    G.items.push({ id: 'bo', t: 'bonus', k: 'bourse' });
+    G = clearPrompts(act(G, { type: 'draw' }));
+    expect(G.players[s].hand.some(c => c.id === 'bo')).toBe(true);
+    const n = G.players[s].hand.length;
+    G = act(G, { type: 'openBourse', card: 'bo' });
+    expect(G.players[s].hand.some(c => c.id === 'bo')).toBe(false);
+    expect(G.players[s].hand.length).toBe(n + 3);
+  });
+
+  it('Génie : le Vœu valide la première commande de la pioche', () => {
+    let G = clearPrompts(start(2, 6));
+    const s = G.current;
+    const top = G.cmdDeck[G.cmdDeck.length - 1];
+    G.prompts.unshift({ kind: 'genie', seat: s });
+    G = act(G, { type: 'genie', choice: 'wish' }, s);
+    expect(G.players[s].done.map(c => c.id)).toContain(top.id);
+    expect(G.cmdDeck.some(c => c.id === top.id)).toBe(false);
+  });
+
+  it('Souffle glacé : retarde d\'un seul tour, même à la pleine lune', () => {
+    let G = clearPrompts(start(3, 8));
+    const a = G.current, t = (a + 1) % 3;
+    G.phase = G.config.fullMoon;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    const { cmd } = firstCmd(G);
+    G.players[t].cauldrons[0] = { ...G.players[t].cauldrons[0], state: 'decoct', cmd, delay: 0 };
+    G.players[a].hand.push({ id: 'sg', t: 'sort', k: 'souffle' });
+    stripSorts(G, t, 'parefeu'); G.players[t].perms = [];
+    G = clearPrompts(act(G, { type: 'cast', card: 'sg', target: t, cauldron: 0 }));
+    expect(G.players[t].cauldrons[0].delay).toBe(1);
+  });
+
+  it('Chapardeuse : ses attaques sont arrêtées par les défenses permanentes', () => {
+    let G = clearPrompts(start(3, 9));
+    const a = G.current, t = (a + 1) % 3;
+    G.players[a].roles = ['chapardeuse'];
+    G = clearPrompts(act(G, { type: 'draw' }));
+    G.players[a].hand.push({ id: 'gob', t: 'sort', k: 'gobelin' });
+    stripSorts(G, a, 'distraction');
+    G.players[t].perms = [{ id: 'cor', t: 'sort', k: 'corneille' }];
+    const goldT = G.players[t].gold;
+    G = clearPrompts(act(G, { type: 'cast', card: 'gob', target: t }));
+    expect(G.players[t].gold).toBe(goldT);
+  });
+
+  it('Radine : 1 Item rangé ou repris par tour, +1 pièce par Item au coffre au début du tour', () => {
+    let G = clearPrompts(start(2, 10));
+    const s = G.current;
+    G.players[s].roles = ['radine'];
+    G = clearPrompts(act(G, { type: 'draw' }));
+    const items = G.players[s].hand.filter(c => c.t !== 'sort');
+    G = act(G, { type: 'chest', card: items[0].id, dir: 'store' });
+    expect(G.players[s].chest).toHaveLength(1);
+    expect(() => act(G, { type: 'chest', card: items[1].id, dir: 'store' })).toThrow(/déjà/);
+    const sort = G.players[s].hand.find(c => c.t === 'sort');
+    if (sort) { const H = structuredClone(G); H.chestMoved = false; expect(() => act(H, { type: 'chest', card: sort.id, dir: 'store' })).toThrow(/sorts/); }
+    let guard = 0;
+    while (G.current === s && guard++ < 5) {
+      G = act(G, { type: 'endTurn' });
+      if (G.prompts[0]?.kind === 'discard') G = act(G, { type: 'discard', cards: G.players[G.prompts[0].seat].hand.slice(0, G.prompts[0].n).map(c => c.id) });
+    }
+    // tour de l'adversaire, puis retour de la Radine : intérêts
+    G = clearPrompts(G); G = clearPrompts(act(G, { type: 'draw' }));
+    const gold = G.players[s].gold;
+    G = act(G, { type: 'endTurn' });
+    if (G.prompts[0]?.kind === 'discard') G = act(G, { type: 'discard', cards: G.players[G.prompts[0].seat].hand.slice(0, G.prompts[0].n).map(c => c.id) });
+    expect(G.current).toBe(s);
+    expect(G.players[s].gold).toBe(gold + 1);
+    expect(G.players[s].chest).toHaveLength(1);
+    G = clearPrompts(G);
+    G = act(G, { type: 'chest', card: G.players[s].chest[0].id, dir: 'take' });
+    expect(G.players[s].chest).toHaveLength(0);
+  });
+
   it('la vue d\'un joueur cache les mains, coffres et rôles des autres', () => {
     const r = xorshift(99);
     let G = createGame(names(4), 99);

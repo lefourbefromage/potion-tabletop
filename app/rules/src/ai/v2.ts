@@ -7,9 +7,11 @@
 //  - règles V2.1 : Surchauffe (commande en attente à reposer), tableau à places réservées, ordre libre (l'IA garde
 //    l'ordre du simulateur : sort, puis brassage, puis fin de tour) ;
 //  - pas de lapsus « oubli du pouvoir » (0,6 % des tours dans le simulateur).
+//  - cartes du 19/11 : comme le simulateur, la Bourse s'ouvre quand les 4 cartes tiennent dans la main (ou au dernier tour),
+//    la Radine reprend un Item du coffre s'il complète une commande, sinon range l'Item le moins utile ; Vœu contre la moyenne de la pioche.
 // Bizarreries reprises telles quelles du simulateur (à traiter dans le chantier IA, pas ici) :
 //  - les besoins d'une commande visée ne déduisent pas les cartes déjà en main (totalNeeds) ;
-//  - l'Aventurier valorise encore la variété des familles en main (reste de son ancien objectif).
+//  - la Glaneuse valorise encore la variété des familles en main (reste de son ancien objectif).
 import { DEF_FOR, FAMS, PERM_FOR } from '../data';
 import { cmdSize, cmdValue, hasRole, isFullMoon, isLastPhase, shopsOpen } from '../engine';
 import type { Action, AttackKind, Card, Command, Config, Fam, GameState, Need, Player, SortKind } from '../types';
@@ -27,7 +29,7 @@ const TU = { coinStep: 0.3, coinCap: 0.7, tgt: 1.3, junk: 0.7, thrAtk: 1, compl:
 const OFFENSIVE: SortKind[] = ['souffle', 'surchauffe', 'invisibilite', 'gobelin'];
 const DEFS: SortKind[] = ['parefeu', 'parchemin', 'detection', 'corneille', 'flamme'];
 const PERMS: SortKind[] = ['corneille', 'flamme'];
-const ADV_BONUS = 4; // ancien bonus de l'Aventurier, encore utilisé par l'évaluation du simulateur
+const ADV_BONUS = 4; // ancien bonus de la Glaneuse, encore utilisé par l'évaluation du simulateur
 
 type Rnd = () => number;
 export function xorshift(seed: number): Rnd { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -57,7 +59,7 @@ const sortsIn = (hand: Card[]) => hand.filter((c): c is Extract<Card, { t: 'sort
 
 function coinValue(x: X) {
   const v = Math.min(TU.coinCap, shopTurnsAfter(x) * TU.coinStep);
-  if (hasRole(x.p, 'radin') && x.G.phase >= x.C.fullMoon) return Math.max(v, 1 / x.C.roles.radinDiv);
+  if (hasRole(x.p, 'radine') && x.G.phase >= x.C.fullMoon) return Math.max(v, 1 / x.C.roles.radineDiv);
   return v;
 }
 
@@ -65,8 +67,8 @@ function coinValue(x: X) {
 function roleBonus(x: X, hand: Card[], gold: number) {
   const p = x.p; let b = 0;
   if (!p.roles.length) return 0;
-  if (hasRole(p, 'aventurier')) b += ADV_BONUS * new Set(hand.filter(c => c.t === 'ing').map(c => (c as { f: Fam }).f)).size;
-  if (hasRole(p, 'radin')) b += Math.floor(gold / x.C.roles.radinDiv);
+  if (hasRole(p, 'glaneuse')) b += ADV_BONUS * new Set(hand.filter(c => c.t === 'ing').map(c => (c as { f: Fam }).f)).size;
+  if (hasRole(p, 'radine')) b += Math.floor(gold / x.C.roles.radineDiv);
   if (hasRole(p, 'archimage')) b += x.C.roles.archimagePerSort * new Set(sortsIn(hand).map(c => c.k)).size;
   return b;
 }
@@ -88,7 +90,7 @@ function scoreCmd(x: X, cmd: Command, avail: Need) {
   miss -= occJoker(x, cmd.need, avail);
   if (miss > (turnsLeft(x) + 1) * 1.5 + 0.5) return -1;
   let s = cmdValue(x.C, cmd) / (1 + miss * 0.9);
-  if (hasRole(x.p, 'ingenieur')) s *= 1 + x.pr.objectif * (cmdSize(cmd) <= 3 ? 0.6 : -0.2);
+  if (hasRole(x.p, 'ingenieuse')) s *= 1 + x.pr.objectif * (cmdSize(cmd) <= 3 ? 0.6 : -0.2);
   if (hasRole(x.p, 'alchimiste')) s *= 1.05;
   return s;
 }
@@ -141,7 +143,7 @@ function cardUse(x: X, c: Card, nd: Need): number {
     let u = nd[c.f] > 0 ? 10 + C.value[c.f] : C.value[c.f] * 0.6;
     if (!(nd[c.f] > 0) && (c.f === 'L' || visibleCmds(G).some(({ cmd }) => cmd.need[c.f] > 0))) u += c.f === 'L' ? TU.keepL : 1;
     if (C.roles.necroJoker && c.f === 'O' && !(nd.O > 0) && (nd.H > 0 || nd.M > 0) && hasRole(p, 'necromancien')) u = Math.max(u, 8 + C.value.O);
-    if (hasRole(p, 'aventurier') && G.phase >= C.fullMoon) {
+    if (hasRole(p, 'glaneuse') && G.phase >= C.fullMoon) {
       const cnt = p.hand.filter(y => y.t === 'ing' && y.f === c.f).length;
       if (cnt <= 1) u += ADV_BONUS * (0.4 + x.pr.objectif);
     }
@@ -165,7 +167,7 @@ function avgCmd(x: X) { const c = visibleCmds(x.G); return c.length ? c.reduce((
 function genieOptions(x: X) {
   let cmd: Command | null = null, cmdV = 0;
   for (const { cmd: c } of visibleCmds(x.G)) {
-    const v = cmdValue(x.C, c) + (x.C.cmdGold + (c.need.L > 0 ? x.C.cmdGoldLeg : 0)) * coinValue(x) + (hasRole(x.p, 'ingenieur') ? 1 : 0);
+    const v = cmdValue(x.C, c) + (x.C.cmdGold + (c.need.L > 0 ? x.C.cmdGoldLeg : 0)) * coinValue(x) + (hasRole(x.p, 'ingenieuse') ? 1 : 0);
     if (v > cmdV) { cmdV = v; cmd = c; }
   }
   return { cmd, cmdV };
@@ -178,7 +180,7 @@ function bonusValue(x: X, k: string, nd: Need) {
   if (k === 'pierre') return miss ? 3 : 1.5;
   if (k === 'chaudron') return x.p.cauldrons.length < 2 && tl >= 2 ? avgCmd(x) * 0.25 * Math.min(1, tl / 3) : 0;
   if (k === 'ticket') return 1;
-  if (k === 'genie') return Math.max(x.C.geniePts, genieOptions(x).cmdV) * 0.9;
+  if (k === 'genie') return x.C.geniePts * 0.9; // Vœu : commande inconnue de la pioche
   return 0.5;
 }
 function drawItemValue(x: X, nd: Need, noBonus = false) {
@@ -190,15 +192,15 @@ function drawItemValue(x: X, nd: Need, noBonus = false) {
 }
 const estSorts = (q: Player) => q.hand.length * 0.3; // seule information publique : le nombre de cartes
 function suspicion(x: X, q: Player) {
-  if (x.G.phase < x.C.fullMoon) return { Curieux: 0 };
-  return { Curieux: Math.max(0, Math.min(1, (q.hand.length - 5) / 3)) };
+  if (x.G.phase < x.C.fullMoon) return { Radine: 0 };
+  return { Radine: Math.max(0, Math.min(1, (q.hand.length - 5) / 3)) };
 }
 function leaderScoreBase(x: X, q: Player) {
   let v = q.prestige + q.gold * 0.5;
   for (const c of q.cauldrons) if (c.cmd) v += cmdValue(x.C, c.cmd) * (c.state === 'decoct' ? 0.8 : 0.4 * c.slots.length / cmdSize(c.cmd));
   return v;
 }
-const leaderScore = (x: X, q: Player) => leaderScoreBase(x, q) + suspicion(x, q).Curieux * Math.min(x.C.roles.radinChest, q.hand.length) * 2.5 * x.pr.reflexion * 0.8;
+const leaderScore = (x: X, q: Player) => leaderScoreBase(x, q) + suspicion(x, q).Radine * Math.min(x.C.roles.radineChest, q.hand.length) * 2.5 * x.pr.reflexion * 0.8;
 function playedThisRound(G: GameState, seat: number) { const n = G.players.length; return (seat - G.first + n) % n < G.turnInRound; }
 function attacksTaken(x: X) { return x.G.events.some(e => e.type === 'attack' && (e.data as { target?: number })?.target === x.p.seat); }
 
@@ -218,7 +220,7 @@ function attackValue(x: X, q: Player, k: AttackKind) {
     v = g * Math.max(0.3, coinValue(x)) + g * 0.3;
   } else {
     if (q.hand.length < 1) return 0;
-    v = 2.5 * n + suspicion(x, q).Curieux * n * x.pr.reflexion;
+    v = 2.5 * n + suspicion(x, q).Radine * n * x.pr.reflexion;
   }
   const top = Math.max(1, ...others(x).map(o => leaderScore(x, o)));
   return v * (0.35 + 0.65 * Math.max(0, leaderScore(x, q)) / top);
@@ -226,7 +228,7 @@ function attackValue(x: X, q: Player, k: AttackKind) {
 function blockChance(x: X, q: Player, k: AttackKind) {
   const dis = x.p.hand.some(c => c.t === 'sort' && c.k === 'distraction');
   const perm = PERM_FOR[k];
-  if (perm && q.perms.some(c => c.k === perm) && !(x.C.roles.voleurIgnoresPerm && hasRole(x.p, 'voleur'))) return dis ? 0.15 : 1;
+  if (perm && q.perms.some(c => c.k === perm) && !(x.C.roles.chapardeuseIgnoresPerm && hasRole(x.p, 'chapardeuse'))) return dis ? 0.15 : 1;
   const tot = Object.values(x.C.sorts).reduce((s, v) => s + v[0], 0);
   const share = x.C.sorts[DEF_FOR[k]][0] / Math.max(1, tot) * 0.3;
   const pb = 1 - Math.pow(1 - share, q.hand.length);
@@ -265,7 +267,7 @@ function mainDecision(x: X): Action {
   for (const c of G.magician) cands.push({ cost: C.sorts[c.k][1], val: sortValue(x, c.k) });
   cands.map(o => ({ ...o, net: o.val - o.cost * v })).filter(o => o.net > 0).sort((a, b) => b.net - a.net)
     .forEach(o => { if (o.cost <= budget) { budget -= o.cost; gainBuy += o.net; } });
-  const nItems = C.draw + (hasRole(p, 'aventurier') ? C.roles.aventurierExtraDraw : 0);
+  const nItems = C.draw + (hasRole(p, 'glaneuse') ? C.roles.glaneuseExtraDraw : 0);
   const gainDraw = (nItems * drawItemValue(x, nd) + avgSortDraw(x)) * TU.drawMul;
   const market = shopTurnsAfter(x) === 0 ? gainBuy > gainDraw : pickSoft(x, [gainDraw, gainBuy]) === 1;
   return market ? { type: 'market' } : { type: 'draw' };
@@ -358,8 +360,8 @@ function spellDecision(x: X, free?: Extract<Card, { t: 'sort' }>): Action | null
 }
 function keepForMission(x: X, c: Card) {
   if (x.G.phase >= x.C.fullMoon) {
-    if (hasRole(x.p, 'radin')) return true;
-    if (hasRole(x.p, 'aventurier') && c.t === 'ing') return x.p.hand.filter(y => y.t === 'ing' && y.f === c.f).length === 1;
+    if (hasRole(x.p, 'radine')) return true;
+    if (hasRole(x.p, 'glaneuse') && c.t === 'ing') return x.p.hand.filter(y => y.t === 'ing' && y.f === c.f).length === 1;
   }
   if (hasRole(x.p, 'archimage') && c.t === 'sort') return true;
   return c.t === 'bonus' && c.k === 'pierre';
@@ -419,7 +421,7 @@ function brewDecision(x: X): Action | null {
       else if (miss === 1 && (hasPierre || hasRole(p, 'alchimiste')) && !G.transmuteUsed && missF !== 'L' && p.hand.some(c => c.t === 'ing' && h[c.f] > cmd.need[c.f])) mode = 'pierre';
       if (!mode) continue;
       let s = cmdValue(C, cmd);
-      if (hasRole(p, 'aventurier') && (cmd.rarity === 'Épique' || cmd.rarity === 'Légendaire')) s += C.roles.aventurierEpicLeg;
+      if (hasRole(p, 'glaneuse') && (cmd.rarity === 'Épique' || cmd.rarity === 'Légendaire')) s += C.roles.glaneuseEpicLeg;
       if (hasRole(p, 'alchimiste') && !p.done.some(c => c.rarity === cmd.rarity)) { const d = new Set(p.done.map(c => c.rarity)).size; s += C.roles.alchimisteDistinct + (d === 3 ? C.roles.alchimisteAll : 0); }
       if (hasRole(p, 'necromancien')) s += necroEnd(x, [...p.done, cmd]) - necroEnd(x, p.done);
       if (rb0 > 0) {
@@ -427,7 +429,7 @@ function brewDecision(x: X): Action | null {
         s -= (rb0 - roleBonus(x, left, p.gold)) * endWeight(x);
         if (s <= 0) continue;
       }
-      if (hasRole(p, 'ingenieur')) s += 3 * x.pr.objectif;
+      if (hasRole(p, 'ingenieuse')) s += 3 * x.pr.objectif;
       cands.push({ cmd, i, s, mode });
     }
     if (!cands.length) continue;
@@ -446,18 +448,26 @@ function brewDecision(x: X): Action | null {
   return null;
 }
 
-function endTurnDecision(x: X): Action {
-  const { C, p } = x;
-  if (!hasRole(p, 'radin')) return { type: 'endTurn' };
-  // le Radin range ses objets les plus chers (un de chaque sorte) dans son coffre
-  const key = (c: Card) => (c.t === 'ing' ? c.f : c.t === 'bonus' ? c.k : '');
-  const price = (c: Card) => (c.t === 'ing' ? C.price[c.f] : c.t === 'bonus' ? C.price[c.k] : 0);
-  const seen = new Set<string>(); const chest: string[] = [];
-  for (const c of p.hand.filter(y => y.t !== 'sort').sort((a, b) => price(b) - price(a))) {
-    if (seen.has(key(c))) continue; seen.add(key(c)); chest.push(c.id);
-    if (chest.length >= C.roles.radinChest) break;
+/** Actions à tout moment du tour (cartes du 19/11) : ouvrir une Bourse, reprendre un Item du coffre de la Radine. */
+function anytimeDecision(x: X): Action | null {
+  const { G, C, p } = x;
+  const bourse = p.hand.find(c => c.t === 'bonus' && c.k === 'bourse');
+  if (bourse && (p.hand.length + 3 <= C.handLimit || isLastPhase(G))) return { type: 'openBourse', card: bourse.id };
+  if (hasRole(p, 'radine') && !G.chestMoved && p.chest.length && p.cauldrons.some(c => c.state === 'empty')) {
+    const count = (extra: Card | null) => { const h: Need = { H: 0, O: 0, M: 0, L: 0 }; for (const c of p.hand) if (c.t === 'ing') h[c.f]++; if (extra && extra.t === 'ing') h[extra.f]++; return h; };
+    const ready = (h: Need) => visibleCmds(G).some(({ cmd }) => FAMS.every(f => cmd.need[f] <= h[f]));
+    if (!ready(count(null))) { const c = p.chest.find(y => y.t === 'ing' && ready(count(y))); if (c) return { type: 'chest', card: c.id, dir: 'take' }; }
   }
-  return { type: 'endTurn', chest };
+  return null;
+}
+
+function endTurnDecision(x: X): Action {
+  const { G, C, p } = x;
+  if (!hasRole(p, 'radine') || G.chestMoved || p.chest.length >= C.roles.radineChest) return { type: 'endTurn' };
+  // la Radine range l'Item le moins utile (jamais un sort) : +1 pièce par Item au coffre à chaque tour
+  const nd = totalNeeds(x);
+  const items = p.hand.filter(c => c.t !== 'sort').sort((a, b) => cardUse(x, a, nd) - cardUse(x, b, nd));
+  return items.length ? { type: 'chest', card: items[0].id, dir: 'store' } : { type: 'endTurn' };
 }
 
 function promptDecision(x: X): Action {
@@ -465,16 +475,12 @@ function promptDecision(x: X): Action {
   const pr = G.prompts[0];
   switch (pr.kind) {
     case 'genie': {
-      const cmds = visibleCmds(G);
-      if (!cmds.length) return { type: 'genie', choice: 'prestige' };
-      const ev = cmds.reduce((s, { cmd }) => s + cmdValue(C, cmd) + (C.cmdGold + (cmd.need.L > 0 ? C.cmdGoldLeg : 0)) * coinValue(x) + (hasRole(p, 'ingenieur') ? 1 : 0), 0) / cmds.length;
+      // Vœu : 1re commande de la pioche (inconnue) contre Fortune ; la pioche est jugée sur sa valeur moyenne
+      const deck = G.cmdDeck;
+      if (!deck.length) return { type: 'genie', choice: 'prestige' };
+      const ev = deck.reduce((s, cmd) => s + cmdValue(C, cmd) + (C.cmdGold + (cmd.need.L > 0 ? C.cmdGoldLeg : 0)) * coinValue(x) + (hasRole(p, 'ingenieuse') ? 1 : 0), 0) / deck.length;
       const gamble = ev * (0.5 + x.pr.agressivite) * (1 + (1 - x.pr.reflexion) * (x.r() - 0.5)) > C.geniePts;
-      return { type: 'genie', choice: gamble ? 'dice' : 'prestige' };
-    }
-    case 'genieChoose': {
-      const o = genieOptions(x);
-      const i = G.board.findIndex(e => e.kind === 'cmd' && e.cmd === o.cmd);
-      return { type: 'genieChoose', entry: i >= 0 ? i : G.board.findIndex(e => e.kind === 'cmd') };
+      return { type: 'genie', choice: gamble ? 'wish' : 'prestige' };
     }
     case 'archimage': return spellDecision(x, pr.card) ?? { type: 'archimage', cast: false };
     case 'ghoul': {
@@ -533,7 +539,7 @@ export function createAiV2(profile: AiProfile, seed: number) {
       if (G.step === 'main') return mainDecision(x);
       if (G.step === 'market') return buyDecision(x);
       if (!mem.spellDone && !G.spellUsed) { mem.spellDone = true; const a = spellDecision(x); if (a) return a; }
-      return brewDecision(x) ?? endTurnDecision(x);
+      return anytimeDecision(x) ?? brewDecision(x) ?? endTurnDecision(x);
     },
     /** à appeler si une action proposée a été refusée par le moteur : l'IA ne la repropose pas ce tour-ci */
     rejected(a: Action) {

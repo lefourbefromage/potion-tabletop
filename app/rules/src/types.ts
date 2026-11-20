@@ -9,7 +9,7 @@ export type SortKind =
   | 'corneille' | 'flamme'
   | 'stagiaire' | 'troc' | 'distraction' | 'fouille';
 export type AttackKind = 'souffle' | 'surchauffe' | 'invisibilite' | 'gobelin';
-export type RoleId = 'ingenieur' | 'aventurier' | 'voleur' | 'radin' | 'archimage' | 'alchimiste' | 'necromancien';
+export type RoleId = 'ingenieuse' | 'glaneuse' | 'chapardeuse' | 'radine' | 'archimage' | 'alchimiste' | 'necromancien';
 
 export type IngCard = { id: string; t: 'ing'; f: Fam; ghost?: boolean };
 export type BonusCard = { id: string; t: 'bonus'; k: BonusKind };
@@ -68,7 +68,6 @@ export type AttackCtx = {
 
 export type Prompt =
   | { kind: 'genie'; seat: number }
-  | { kind: 'genieChoose'; seat: number }
   | { kind: 'archimage'; seat: number; card: SortCard }
   | { kind: 'ghoul'; seat: number; card: Card }
   | { kind: 'larcin'; seat: number }
@@ -109,6 +108,8 @@ export type GameState = {
   step: Step;
   spellUsed: boolean;
   transmuteUsed: boolean;
+  /** Radine : a déjà rangé ou repris un Item de son coffre ce tour-ci */
+  chestMoved: boolean;
   alchiReuseLeft: number;
   prompts: Prompt[];
   items: Card[];
@@ -152,13 +153,14 @@ export type Config = {
   /** nombre de rôles par joueur selon le nombre de joueurs (index = nombre de joueurs) */
   rolesPerPlayer: number[];
   roles: {
-    ingenieurDiv: number;
-    aventurierExtraDraw: number;
-    aventurierEpicLeg: number;
-    voleurIgnoresPerm: boolean;
-    radinChest: number;
-    radinIncome: number;
-    radinDiv: number;
+    ingenieuseDiv: number;
+    glaneuseExtraDraw: number;
+    glaneuseEpicLeg: number;
+    chapardeuseIgnoresPerm: boolean;
+    radineChest: number;
+    /** Intérêts : pièces par Item au coffre, au début de son tour */
+    radineIncome: number;
+    radineDiv: number;
     archimageFixed: number;
     archimagePerSort: number;
     alchimisteDistinct: number;
@@ -201,10 +203,14 @@ export type Action =
     }
   | { type: 'emptyCauldron'; cauldron: number }
   | { type: 'sell'; card: string }
-  | { type: 'endTurn'; chest?: string[] }
+  /** Bourse de composants gardée en main : l'ouvrir (pendant son tour, à tout moment) */
+  | { type: 'openBourse'; card: string }
+  /** Radine : ranger 1 Item de la main dans le coffre, ou en reprendre 1 (1 fois par tour) */
+  | { type: 'chest'; card: string; dir: 'store' | 'take' }
+  | { type: 'endTurn' }
   // réponses aux invites
-  | { type: 'genie'; choice: 'prestige' | 'dice' }
-  | { type: 'genieChoose'; entry: number }
+  /** Fortune (prestige) ou Vœu (1re commande de la pioche des commandes, validée gratuitement) */
+  | { type: 'genie'; choice: 'prestige' | 'wish' }
   | { type: 'archimage'; cast: boolean } & CastParams
   | { type: 'ghoul'; keep: boolean }
   | { type: 'larcin'; card?: string }

@@ -21,7 +21,6 @@ function rand(G: GameState): number {
   return s / 4294967296;
 }
 const randInt = (G: GameState, n: number) => Math.floor(rand(G) * n);
-const d6 = (G: GameState) => 1 + randInt(G, 6);
 function shuffle<T>(G: GameState, a: T[]): T[] {
   for (let i = a.length - 1; i > 0; i--) { const j = randInt(G, i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
@@ -72,16 +71,6 @@ function takeFromHand(p: Player, id: string): Card {
 
 /** Obtenir une carte (pioche, achat, larcin, goule, Fouille, Troc…) : applique les effets immédiats des bonus. */
 function gainCard(G: GameState, p: Player, c: Card) {
-  if (c.t === 'bonus' && c.k === 'bourse') {
-    toDiscard(G, c);
-    ev(G, `${p.name} ouvre une Bourse de composants : 4 cartes Items.`, 'bourse');
-    for (let i = 0; i < 4; i++) {
-      const x = drawItem(G); if (!x) break;
-      if (x.t === 'bonus' && x.k === 'bourse') { toDiscard(G, x); continue; }
-      gainCard(G, p, x);
-    }
-    return;
-  }
   if (c.t === 'bonus' && c.k === 'chaudron' && p.cauldrons.length < 2) {
     G.removed.cards.push(c); p.cauldrons.push(newCauldron());
     ev(G, `${p.name} gagne un 2e chaudron.`, 'chaudron');
@@ -94,6 +83,34 @@ function gainCard(G: GameState, p: Player, c: Card) {
     return;
   }
   p.hand.push(c);
+}
+
+/** Bourse de composants (cartes du 19/11) : gardée en main, ouverte quand on veut pendant son tour. Défaussée, elle fait piocher 4 cartes Items. */
+function openBourse(G: GameState, p: Player, id: string) {
+  const c = p.hand.find(x => x.id === id) ?? fail('Cette carte n\'est pas dans votre main.');
+  if (!(c.t === 'bonus' && c.k === 'bourse')) fail('Ce n\'est pas une Bourse de composants.');
+  takeFromHand(p, id); toDiscard(G, c);
+  ev(G, `${p.name} ouvre une Bourse de composants : 4 cartes Items.`, 'bourse', 'all', p.seat);
+  for (let i = 0; i < 4; i++) { const x = drawItem(G); if (!x) break; gainCard(G, p, x); }
+}
+
+/** Radine (cartes du 19/11) : pendant son tour, range 1 Item de sa main dans le coffre OU en reprend 1, une fois par tour. */
+function chestMove(G: GameState, p: Player, id: string, dir: 'store' | 'take') {
+  if (!hasRole(p, 'radine')) fail('Seule la Radine a un coffre.');
+  if (G.chestMoved) fail('Vous avez déjà rangé ou repris un Item ce tour-ci.');
+  if (dir === 'store') {
+    if (p.chest.length >= G.config.roles.radineChest) fail(`Le coffre contient au plus ${G.config.roles.radineChest} Items.`);
+    const c = p.hand.find(x => x.id === id) ?? fail('Cette carte n\'est pas dans votre main.');
+    if (c.t === 'sort') fail('Le coffre ne contient que des Items (pas de sorts).');
+    p.chest.push(takeFromHand(p, id));
+    ev(G, `${p.name} range un Item dans son coffre.`, 'radine');
+  } else {
+    const i = p.chest.findIndex(x => x.id === id);
+    if (i < 0) fail('Cette carte n\'est pas dans votre coffre.');
+    p.hand.push(p.chest.splice(i, 1)[0]);
+    ev(G, `${p.name} reprend un Item de son coffre.`, 'radine');
+  }
+  G.chestMoved = true;
 }
 
 // ---------- tableau des commandes ----------
@@ -120,7 +137,7 @@ function validate(G: GameState, p: Player, cau: Cauldron | null, cmd: Command, h
   if (ri >= 0) G.board[ri] = { kind: 'free' };
   const real = cau.slots.filter(s => !s.ghost);
   resetCauldron(cau);
-  if (hasRole(p, 'ingenieur')) {
+  if (hasRole(p, 'ingenieuse')) {
     const cands = real.filter(s => s.f !== 'L');
     for (const s of real) if (!cands.includes(s)) toDiscard(G, s);
     if (cands.length && new Set(cands.map(s => s.f)).size > 1) { G.prompts.unshift({ kind: 'keep', seat: p.seat, cards: cands }); return; }
@@ -141,7 +158,7 @@ function onPosed(G: GameState, p: Player, cau: Cauldron, eau: boolean) {
       if (real.length) { const s = real[randInt(G, real.length)]; cau.slots.splice(cau.slots.indexOf(s), 1); p.hand.push(s); ev(G, `Pleine lune : ${p.name} reprend un ingrédient (${FAM_NAME[s.f]}).`, 'eau'); }
     }
     cau.emptiedThisTurn = true;
-    validate(G, p, cau, cmd, 'Eau de pleine lune');
+    validate(G, p, cau, cmd, 'Eau de lune');
     return;
   }
   cau.state = 'decoct'; cau.delay = 0;
@@ -153,7 +170,7 @@ export function createGame(players: PlayerSetup[], seed: number, config: Config 
   const C = config;
   const G: GameState = {
     rulesVersion: RULES_VERSION, config: C, seed, rng: (seed >>> 0) || 1, phase: 1, first: 0, turnInRound: 0, current: 0,
-    turnNo: 0, step: 'main', spellUsed: false, transmuteUsed: false, alchiReuseLeft: 0, prompts: [],
+    turnNo: 0, step: 'main', spellUsed: false, transmuteUsed: false, chestMoved: false, alchiReuseLeft: 0, prompts: [],
     items: [], sorts: [], discard: [], cmdDeck: [], board: [], merchant: [], magician: [],
     removed: { cards: [], commands: [] }, players: [], events: [], result: null, idSeq: 0,
   };
@@ -197,14 +214,15 @@ function beginTurn(G: GameState) {
   const p = G.players[G.current];
   const R = G.config.roles;
   G.turnNo++;
-  G.step = 'main'; G.spellUsed = false; G.transmuteUsed = false;
+  G.step = 'main'; G.spellUsed = false; G.transmuteUsed = false; G.chestMoved = false;
   G.alchiReuseLeft = hasRole(p, 'alchimiste') ? 1 : 0;
   for (const c of p.cauldrons) { c.usedThisTurn = false; c.emptiedThisTurn = false; c.pendingFresh = false; }
   ev(G, `Tour de ${p.name}.`, 'turn', 'all', p.seat);
   if (p.chest.length) {
-    p.hand.push(...p.chest); p.chest = [];
-    p.gold += R.radinIncome;
-    ev(G, `${p.name} rouvre son coffre : +${R.radinIncome} pièces.`, 'radin');
+    // Intérêts : +1 pièce par Item au coffre (le coffre reste devant elle)
+    const inc = R.radineIncome * p.chest.length;
+    p.gold += inc;
+    ev(G, `Intérêts du coffre de ${p.name} : +${inc} pièce(s).`, 'radine');
   }
   // 1. validation des potions qui ont décocté
   for (const cau of p.cauldrons) {
@@ -227,18 +245,10 @@ function beginTurn(G: GameState) {
       ev(G, `La goule de ${p.name} ramène une carte.`, 'ghoul');
     }
   }
-  if (hasRole(p, 'voleur') && shopsOpen(G) && G.merchant.some(c => !(c.t === 'ing' && c.f === 'L'))) G.prompts.push({ kind: 'larcin', seat: p.seat });
+  if (hasRole(p, 'chapardeuse') && shopsOpen(G) && G.merchant.some(c => !(c.t === 'ing' && c.f === 'L'))) G.prompts.push({ kind: 'larcin', seat: p.seat });
 }
 
-function endTurn(G: GameState, p: Player, chest?: string[]) {
-  if (chest && chest.length) {
-    if (!hasRole(p, 'radin')) fail('Seul le Radin a un coffre.');
-    if (chest.length > G.config.roles.radinChest) fail(`Le coffre contient au plus ${G.config.roles.radinChest} objets.`);
-    if (new Set(chest).size !== chest.length) fail('Carte en double.');
-    const cards = chest.map(id => { const c = p.hand.find(x => x.id === id) ?? fail('Cette carte n\'est pas dans votre main.'); if (c.t === 'sort') fail('Le coffre ne contient que des objets (cartes Items).'); return c; });
-    for (const c of cards) p.chest.push(takeFromHand(p, c.id));
-    ev(G, `${p.name} range ${cards.length} objet(s) dans son coffre.`, 'radin');
-  }
+function endTurn(G: GameState, p: Player) {
   const excess = p.hand.length - G.config.handLimit;
   if (excess > 0) { G.prompts.unshift({ kind: 'discard', seat: p.seat, n: excess }); return; }
   finishTurn(G);
@@ -291,9 +301,9 @@ function dealRoles(G: GameState) {
 export function roleBonus(C: Config, p: Player): number {
   const R = C.roles;
   let b = 0;
-  if (hasRole(p, 'ingenieur')) b += Math.floor(p.done.length / R.ingenieurDiv);
-  if (hasRole(p, 'aventurier')) b += R.aventurierEpicLeg * p.done.filter(c => c.rarity === 'Épique' || c.rarity === 'Légendaire').length;
-  if (hasRole(p, 'radin')) b += Math.floor(p.gold / R.radinDiv);
+  if (hasRole(p, 'ingenieuse')) b += Math.floor(p.done.length / R.ingenieuseDiv);
+  if (hasRole(p, 'glaneuse')) b += R.glaneuseEpicLeg * p.done.filter(c => c.rarity === 'Épique' || c.rarity === 'Légendaire').length;
+  if (hasRole(p, 'radine')) b += Math.floor(p.gold / R.radineDiv);
   if (hasRole(p, 'archimage')) b += R.archimageFixed + R.archimagePerSort * new Set(p.hand.filter(c => c.t === 'sort').map(c => (c as SortCard).k)).size;
   if (hasRole(p, 'alchimiste')) { const d = new Set(p.done.map(c => c.rarity)).size; b += d * R.alchimisteDistinct + (d >= 4 ? R.alchimisteAll : 0); }
   if (hasRole(p, 'necromancien') && p.done.reduce((s, c) => s + c.need.O, 0) >= R.necroOccThr) b += R.necroOccPts;
@@ -393,7 +403,7 @@ function castSpell(G: GameState, p: Player, card: SortCard, params: CastParams, 
 function startAttack(G: GameState, ctx: AttackCtx) {
   const att = G.players[ctx.attacker], tgt = G.players[ctx.target];
   const perm = PERM_FOR[ctx.k];
-  if (perm && tgt.perms.some(c => c.k === perm) && !(G.config.roles.voleurIgnoresPerm && hasRole(att, 'voleur'))) {
+  if (perm && tgt.perms.some(c => c.k === perm) && !(G.config.roles.chapardeuseIgnoresPerm && hasRole(att, 'chapardeuse'))) {
     ctx.perm = true;
     ev(G, `${tgt.name} est protégé par ${SORT_NAME[perm]}.`, 'blocked');
     askCounter(G, ctx);
@@ -425,8 +435,8 @@ function applyEffect(G: GameState, att: Player, tgt: Player, k: AttackKind, pl: 
   if (k === 'souffle') {
     const cau = pickCau();
     if (!cau) { ev(G, `Le Souffle glacé ne trouve aucune potion chez ${tgt.name}.`, 'effect'); return; }
-    cau.delay += x;
-    ev(G, `La décoction de ${tgt.name} est retardée de ${x} tour(s).`, 'effect');
+    cau.delay += 1; // cartes du 19/11 : plus d'effet de pleine lune
+    ev(G, `La décoction de ${tgt.name} est retardée d'un tour.`, 'effect');
   } else if (k === 'surchauffe') {
     const cau = pickCau();
     if (!cau) { ev(G, `La Surchauffe ne trouve aucune potion chez ${tgt.name}.`, 'effect'); return; }
@@ -476,7 +486,7 @@ function brew(G: GameState, p: Player, a: Extract<Action, { type: 'brew' }>) {
     asFam[a.transmute.card] = a.transmute.to;
   }
   if (a.pierrePL && !(isFullMoon(G) && p.hand.some(c => c.t === 'bonus' && c.k === 'pierre'))) fail('La Pierre ne remplace un ingrédient qu\'à la pleine lune.');
-  if (a.eau && !p.hand.some(c => c.t === 'bonus' && c.k === 'eau')) fail('Vous n\'avez pas d\'Eau de pleine lune.');
+  if (a.eau && !p.hand.some(c => c.t === 'bonus' && c.k === 'eau')) fail('Vous n\'avez pas d\'Eau de lune.');
   // correspondance avec la recette
   const ghost = a.pierrePL ? 1 : 0;
   const size = cmdSize(cmd);
@@ -526,7 +536,7 @@ function emptyCauldron(G: GameState, p: Player, idx: number) {
 
 // ---------- action principale ----------
 function drawAction(G: GameState, p: Player) {
-  const n = G.config.draw + (hasRole(p, 'aventurier') ? G.config.roles.aventurierExtraDraw : 0);
+  const n = G.config.draw + (hasRole(p, 'glaneuse') ? G.config.roles.glaneuseExtraDraw : 0);
   for (let i = 0; i < n; i++) { const c = drawItem(G); if (c) gainCard(G, p, c); }
   const s = drawSort(G); if (s) p.hand.push(s);
   ev(G, `${p.name} pioche ${n} Items et 1 sort.`, 'draw', 'all', p.seat);
@@ -576,8 +586,10 @@ function act(G: GameState, seat: number, a: Action) {
     return;
   }
   if (seat !== G.current) fail(`C'est au tour de ${nm(G, G.current)}.`);
+  if (a.type === 'openBourse') return openBourse(G, p, a.card);
+  if (a.type === 'chest') return chestMove(G, p, a.card, a.dir);
   if (a.type === 'sell') {
-    if (!hasRole(p, 'aventurier')) fail('Seul l\'Aventurier peut revendre.');
+    if (!hasRole(p, 'glaneuse')) fail('Seule la Glaneuse peut revendre.');
     const c = takeFromHand(p, a.card);
     p.gold += G.config.sellPrice; toDiscard(G, c);
     ev(G, `${p.name} revend ${cardName(c)} (+${G.config.sellPrice} or).`, 'sell', 'all', p.seat);
@@ -601,7 +613,7 @@ function act(G: GameState, seat: number, a: Action) {
       }
       if (a.type === 'brew') return brew(G, p, a);
       if (a.type === 'emptyCauldron') return emptyCauldron(G, p, a.cauldron);
-      if (a.type === 'endTurn') return endTurn(G, p, a.chest);
+      if (a.type === 'endTurn') return endTurn(G, p);
       return fail('Action impossible maintenant.');
   }
 }
@@ -610,24 +622,12 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
   switch (pr.kind) {
     case 'genie': {
       const x = a as Extract<Action, { type: 'genie' }>;
-      if (x.choice === 'prestige') { p.prestige += G.config.geniePts; ev(G, `${p.name} frotte la lampe : +${G.config.geniePts} prestige.`, 'genie'); return; }
-      if (!G.board.some(e => e.kind === 'cmd')) fail('Aucune commande au tableau : prenez les points.');
-      for (let t = 0; t < 50; t++) {
-        const d = d6(G);
-        if (d === 6) { ev(G, `${p.name} lance le dé : 6, commande au choix !`, 'genie'); G.prompts.unshift({ kind: 'genieChoose', seat: p.seat }); return; }
-        const e = G.board[d - 1];
-        if (e && e.kind === 'cmd') { ev(G, `${p.name} lance le dé : ${d}.`, 'genie'); G.board[d - 1] = { kind: 'free' }; validate(G, p, null, e.cmd, 'Génie en bouteille'); return; }
-        ev(G, `${p.name} lance le dé : ${d}, pas de commande à cette place, on relance.`, 'genie');
-      }
-      G.prompts.unshift({ kind: 'genieChoose', seat: p.seat });
-      return;
-    }
-    case 'genieChoose': {
-      const x = a as Extract<Action, { type: 'genieChoose' }>;
-      const e = G.board[x.entry];
-      if (!e || e.kind !== 'cmd') { G.prompts.unshift(pr); fail('Choisissez une commande du tableau.'); }
-      G.board[x.entry] = { kind: 'free' };
-      validate(G, p, null, (e as { cmd: Command }).cmd, 'Génie en bouteille');
+      if (x.choice === 'prestige') { p.prestige += G.config.geniePts; ev(G, `${p.name} frotte la lampe (Fortune) : +${G.config.geniePts} prestige.`, 'genie'); return; }
+      // Vœu (cartes du 19/11) : la 1re commande de la pioche des commandes est validée gratuitement
+      if (!G.cmdDeck.length) { G.prompts.unshift(pr); fail('La pioche des commandes est vide : prenez les points.'); }
+      const cmd = G.cmdDeck.pop()!;
+      ev(G, `${p.name} fait un vœu : la première commande de la pioche lui revient.`, 'genie');
+      validate(G, p, null, cmd, 'Génie en bouteille (Vœu)');
       return;
     }
     case 'archimage': {
@@ -699,7 +699,7 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
       const x = a as Extract<Action, { type: 'discard' }>;
       if (x.cards.length !== pr.n || new Set(x.cards).size !== x.cards.length) { G.prompts.unshift(pr); fail(`Défaussez exactement ${pr.n} carte(s).`); }
       for (const id of x.cards) toDiscard(G, takeFromHand(p, id));
-      if (hasRole(p, 'aventurier')) { p.gold += pr.n * G.config.sellPrice; ev(G, `${p.name} revend ses ${pr.n} carte(s) en trop (+${pr.n * G.config.sellPrice} or).`, 'discard'); }
+      if (hasRole(p, 'glaneuse')) { p.gold += pr.n * G.config.sellPrice; ev(G, `${p.name} revend ses ${pr.n} carte(s) en trop (+${pr.n * G.config.sellPrice} or).`, 'discard'); }
       else ev(G, `${p.name} défausse ${pr.n} carte(s) (limite de main).`, 'discard');
       finishTurn(G);
       return;

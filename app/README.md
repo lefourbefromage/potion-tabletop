@@ -30,18 +30,26 @@ Base : règles V2 telles que les code `engine.js` au 18/11 (rôles du tableau de
 2. **Tableau des commandes** : une commande prise laisse sa place **réservée**. En fin de tour de table, la commande visible la plus à droite (la plus ancienne) sort. Les places libérées par des validations sont remplies, et les places réservées restent. Le tableau n'est plus complété au moment où une commande est prise.
 3. **Ordre du tour** : la validation et les pouvoirs de début de tour se font automatiquement, puis vient l'action principale (piocher ou marché). Ensuite, sort, brassage, Vider son chaudron et fin de tour se font **dans l'ordre qu'on veut**.
 4. **Cible des attaques** : avec 2 chaudrons, l'attaquant choisit le chaudron visé par Souffle glacé et Surchauffe.
-5. **Voleur** : ses attaques passent toujours outre les défenses permanentes, comme dans le simulateur.
+5. ~~Chapardeuse (ex-Voleur) : ses attaques passent outre les défenses permanentes~~ : retiré le 20/11 (absent de la carte).
+
+Textes des cartes du 19/11 (codés le 20/11, `RULES_VERSION = 'V2.1-cartes'`) :
+
+6. **Noms des rôles** : ceux des cartes, dans le code comme à l'écran (`ingenieuse`, `glaneuse`, `chapardeuse`, `radine`).
+7. **Bourse de composants** : gardée en main (compte dans les 7 cartes) ; action `openBourse`, à tout moment pendant son tour. Une Bourse piochée par une Bourse reste en main.
+8. **Génie en bouteille** : Fortune (8 prestige) ou Vœu (`choice: 'wish'`) : la 1re commande de la pioche des commandes est validée gratuitement. Plus de dé ni d'invite `genieChoose`.
+9. **Souffle glacé** : retarde d'un tour, sans effet de pleine lune.
+10. **Radine** : le coffre (3 Items au plus, pas de sorts) reste devant elle. Action `chest` (`store` ou `take`), 1 fois par tour, à tout moment pendant son tour. Intérêts au début de son tour : +1 pièce par Item au coffre. `endTurn` ne prend plus de coffre.
 
 Choix d'interprétation (à valider) :
 
 - Validation avant les pouvoirs de début de tour (ordre du doc V2 ; le simulateur fait l'inverse).
 - Larcin, goule, sort gratuit de l'Archimage : proposés au début du tour, à accepter ou refuser tout de suite.
-- Toute carte obtenue (pioche, achat, larcin, goule, Fouille, Troc, Stagiaire) déclenche son effet immédiat : la Bourse fait piocher 4 cartes, le Chaudron devient un 2e chaudron, le Génie se joue tout de suite.
-- Génie au dé : si la place tirée n'a pas de commande visible, on relance.
+- Toute carte obtenue (pioche, achat, larcin, goule, Fouille, Troc, Stagiaire) déclenche son effet immédiat : le Chaudron devient un 2e chaudron, le Génie se joue tout de suite. La Bourse, elle, reste en main.
+- Vœu avec la pioche des commandes vide : refusé, il faut prendre la Fortune.
 - Vider une potion en décoction : la commande retourne sous la pile (V2). Renoncer à une commande en attente : elle retourne à sa place.
 - Un chaudron vidé dans le tour (Vider, Eau de lune, nouvelle lune) ne resert pas avant le tour suivant, sauf pour l'Alchimiste (1 fois).
 - Défense en réaction : on ne demande à la cible que si elle a la bonne défense. En ligne, le serveur ajoutera une fenêtre factice pour ne rien trahir.
-- Radin : il choisit les objets de son coffre en finissant son tour. Le coffre revient en main au début de son tour suivant (+2 pièces).
+- Bourse et coffre « à tout moment » : seulement pendant son propre tour (pas en réaction au tour d'un autre).
 
 Le simulateur (`engine.js`) n'a pas encore les points 1 à 3 : à reporter avant de remesurer les rôles en V2.1.
 

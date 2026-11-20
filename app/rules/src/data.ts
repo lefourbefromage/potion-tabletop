@@ -1,13 +1,13 @@
 // Données de jeu — règles V2.1 (V2 du 18/11 telle que codée dans engine.js + changements validés par Vincent).
 import type { AttackKind, Config, Fam, Rarity, RoleId, SortKind, BonusKind } from './types';
 
-export const RULES_VERSION = 'V2.1';
+export const RULES_VERSION = 'V2.1-cartes'; // V2.1 + textes des cartes du 19/11 (Bourse, Génie, Souffle, Chapardeuse, Radine)
 
 export const FAMS: Fam[] = ['H', 'O', 'M', 'L'];
 export const FAM_NAME: Record<Fam, string> = { H: 'Herbe', O: 'Occulte', M: 'Minéral', L: 'Légendaire' };
 
 export const BONUS_NAME: Record<BonusKind, string> = {
-  ticket: 'Ticket promo', chaudron: 'Chaudron', eau: 'Eau de pleine lune',
+  ticket: 'Ticket promo', chaudron: 'Chaudron', eau: 'Eau de lune',
   pierre: 'Pierre philosophale', bourse: 'Bourse de composants', genie: 'Génie en bouteille',
 };
 
@@ -19,10 +19,10 @@ export const SORT_NAME: Record<SortKind, string> = {
 };
 
 export const ROLE_NAME: Record<RoleId, string> = {
-  ingenieur: 'Ingénieur', aventurier: 'Aventurier', voleur: 'Voleur', radin: 'Radin',
+  ingenieuse: 'Ingénieuse', glaneuse: 'Glaneuse', chapardeuse: 'Chapardeuse', radine: 'Radine',
   archimage: 'Archimage', alchimiste: 'Alchimiste', necromancien: 'Nécromancien',
 };
-export const ROLES: RoleId[] = ['ingenieur', 'aventurier', 'voleur', 'radin', 'archimage', 'alchimiste', 'necromancien'];
+export const ROLES: RoleId[] = ['ingenieuse', 'glaneuse', 'chapardeuse', 'radine', 'archimage', 'alchimiste', 'necromancien'];
 
 export const PHASE_NAME = [
   '', 'Premier croissant', 'Premier quartier', 'Gibbeuse croissante', 'Pleine lune',
@@ -66,10 +66,10 @@ export function defaultConfig(): Config {
     cmdGold: 2, cmdGoldLeg: 2, geniePts: 8,
     rolesPerPlayer: [0, 0, 2, 2, 1, 1],
     roles: {
-      ingenieurDiv: 2,
-      aventurierExtraDraw: 1, aventurierEpicLeg: 1,
-      voleurIgnoresPerm: true,
-      radinChest: 3, radinIncome: 2, radinDiv: 2,
+      ingenieuseDiv: 2,
+      glaneuseExtraDraw: 1, glaneuseEpicLeg: 1,
+      chapardeuseIgnoresPerm: false,
+      radineChest: 3, radineIncome: 1, radineDiv: 2,
       archimageFixed: 0, archimagePerSort: 2,
       alchimisteDistinct: 1, alchimisteAll: 2,
       necroGhoul: 1, necroJoker: 1, necroOccThr: 6, necroOccPts: 6,

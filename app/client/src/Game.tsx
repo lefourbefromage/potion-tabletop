@@ -84,13 +84,33 @@ export function GameScreen(props: Props) {
               ))}
               {!me.hand?.length && <span className="muted">Main vide</span>}
             </div>
-            {me.chest && me.chest.length > 0 && <p className="muted">Coffre : {me.chest.map(cardLabel).join(', ')}</p>}
+            {me.chest && me.chest.length > 0 && (
+              <p className="muted">Coffre ({me.chest.length}/{G.config.roles.radineChest}, +{G.config.roles.radineIncome} pièce par Item à chaque tour) :{' '}
+                {me.chest.map(c => (
+                  <button key={c.id} className={cardClass(c)} disabled={!myTurn || !!myPrompt || V.chestMoved} title="Reprendre en main (compte comme le mouvement du tour)"
+                    onClick={() => act({ type: 'chest', card: c.id, dir: 'take' })}>{cardLabel(c)}</button>
+                ))}
+              </p>
+            )}
             <p className="muted">{me.handCount} carte(s) en main (limite {G.config.handLimit}). Cliquez sur les cartes pour les sélectionner.</p>
+            {myTurn && !myPrompt && V.step !== 'over' && (
+              <div className="actions">
+                {me.hand?.filter(c => c.t === 'bonus' && c.k === 'bourse').map(c => (
+                  <button key={c.id} onClick={() => act({ type: 'openBourse', card: c.id })}>Ouvrir la Bourse (4 Items)</button>
+                ))}
+                {me.roles?.includes('radine') && (
+                  <button disabled={V.chestMoved || sel.length !== 1 || (me.chest?.length ?? 0) >= G.config.roles.radineChest}
+                    onClick={() => act({ type: 'chest', card: sel[0], dir: 'store' })}>
+                    Ranger la carte sélectionnée dans le coffre{V.chestMoved ? ' (déjà fait ce tour)' : ''}
+                  </button>
+                )}
+              </div>
+            )}
 
             {myPrompt && <PromptPanel V={V} G={G} prompt={myPrompt} sel={sel} act={act} />}
             {myTurn && V.step === 'main' && (
               <div className="actions">
-                <button className="primary" onClick={() => act({ type: 'draw' })}>Piocher ({G.config.draw + (me.roles?.includes('aventurier') ? 1 : 0)} Items + 1 sort)</button>
+                <button className="primary" onClick={() => act({ type: 'draw' })}>Piocher ({G.config.draw + (me.roles?.includes('glaneuse') ? 1 : 0)} Items + 1 sort)</button>
                 <button disabled={!shopsOpen(G)} onClick={() => act({ type: 'market' })}>Aller au marché</button>
               </div>
             )}
@@ -98,7 +118,7 @@ export function GameScreen(props: Props) {
               <div className="actions"><span>Achetez dans le marché ci-dessus.</span><button className="primary" onClick={() => act({ type: 'endMarket' })}>Terminer les achats</button></div>
             )}
             {myTurn && V.step === 'free' && <FreeStep V={V} G={G} sel={sel} act={act} />}
-            {myTurn && me.roles?.includes('aventurier') && V.step !== 'over' && (
+            {myTurn && me.roles?.includes('glaneuse') && V.step !== 'over' && (
               <div className="actions"><button disabled={sel.length !== 1} onClick={() => act({ type: 'sell', card: sel[0] })}>Revendre la carte sélectionnée (+1 or)</button></div>
             )}
           </section>
@@ -263,9 +283,6 @@ function FreeStep({ V, G, sel, act }: { V: GameView; G: GameState; sel: string[]
   const cauState = me.cauldrons[cau]?.state;
   const selIngs = hand.filter(c => sel.includes(c.id) && c.t === 'ing');
 
-  const [chestOn, setChestOn] = useState(false);
-  const radin = !!me.roles?.includes('radin');
-
   return (
     <div className="free">
       <div className="actions">
@@ -293,7 +310,7 @@ function FreeStep({ V, G, sel, act }: { V: GameView; G: GameState; sel: string[]
           </>
         )}
         {hasPierre && isFullMoon(G) && <label><input type="checkbox" checked={pierrePL} onChange={e => setPierrePL(e.target.checked)} /> Pierre : 1 ingrédient en moins</label>}
-        {hand.some(c => c.t === 'bonus' && c.k === 'eau') && <label><input type="checkbox" checked={eau} onChange={e => setEau(e.target.checked)} /> Eau de pleine lune</label>}
+        {hand.some(c => c.t === 'bonus' && c.k === 'eau') && <label><input type="checkbox" checked={eau} onChange={e => setEau(e.target.checked)} /> Eau de lune</label>}
         <button className="primary" onClick={() => act({
           type: 'brew', cauldron: cau, entry: cauState === 'pending' ? undefined : entry, cards: selIngs.map(c => c.id),
           transmute: trCard ? { card: trCard, to: trTo } : undefined, pierrePL: pierrePL || undefined, eau: eau || undefined,
@@ -314,8 +331,7 @@ function FreeStep({ V, G, sel, act }: { V: GameView; G: GameState; sel: string[]
         {me.cauldrons.map((c, i) => c.state !== 'empty' && (
           <button key={i} onClick={() => confirm('Vider ce chaudron ? Les ingrédients partent à la défausse.') && act({ type: 'emptyCauldron', cauldron: i })}>Vider le chaudron {i + 1}</button>
         ))}
-        {radin && <label><input type="checkbox" checked={chestOn} onChange={e => setChestOn(e.target.checked)} /> ranger les objets sélectionnés dans le coffre (max {G.config.roles.radinChest})</label>}
-        <button className="primary" onClick={() => act({ type: 'endTurn', chest: radin && chestOn ? sel : undefined })}>Finir le tour</button>
+        <button className="primary" onClick={() => act({ type: 'endTurn' })}>Finir le tour</button>
       </div>
     </div>
   );
@@ -330,14 +346,8 @@ function PromptPanel({ V, G, prompt, sel, act }: { V: GameView; G: GameState; pr
     case 'genie':
       return (
         <div className="prompt"><b>Génie en bouteille !</b>
-          <button onClick={() => act({ type: 'genie', choice: 'prestige' })}>Prendre {G.config.geniePts} prestige</button>
-          <button onClick={() => act({ type: 'genie', choice: 'dice' })}>Lancer le dé (commande du tableau)</button>
-        </div>
-      );
-    case 'genieChoose':
-      return (
-        <div className="prompt"><b>6 ! Choisissez une commande :</b>
-          {V.board.map((e, i) => e.kind === 'cmd' && <button key={i} onClick={() => act({ type: 'genieChoose', entry: i })}><CmdCard C={V.config} cmd={e.cmd} /></button>)}
+          <button onClick={() => act({ type: 'genie', choice: 'prestige' })}>Fortune : {G.config.geniePts} prestige</button>
+          <button onClick={() => act({ type: 'genie', choice: 'wish' })}>Vœu : valider la 1re commande de la pioche</button>
         </div>
       );
     case 'archimage':
@@ -364,7 +374,7 @@ function PromptPanel({ V, G, prompt, sel, act }: { V: GameView; G: GameState; pr
       );
     case 'keep':
       return (
-        <div className="prompt"><b>Ingénieur : gardez un ingrédient de la potion</b>
+        <div className="prompt"><b>Ingénieuse : gardez un ingrédient de la potion</b>
           {prompt.cards.map(c => <button key={c.id} onClick={() => act({ type: 'keep', card: c.id })}>{cardLabel(c)}</button>)}
         </div>
       );
@@ -398,7 +408,7 @@ function PromptPanel({ V, G, prompt, sel, act }: { V: GameView; G: GameState; pr
     }
     case 'discard':
       return (
-        <div className="prompt"><b>Limite de main : sélectionnez {prompt.n} carte(s) à défausser</b>{me.roles?.includes('aventurier') ? ' (revendues 1 or chacune)' : ''}
+        <div className="prompt"><b>Limite de main : sélectionnez {prompt.n} carte(s) à défausser</b>{me.roles?.includes('glaneuse') ? ' (revendues 1 or chacune)' : ''}
           <button disabled={sel.length !== prompt.n} onClick={() => act({ type: 'discard', cards: sel })}>Défausser ({sel.length}/{prompt.n})</button>
         </div>
       );
