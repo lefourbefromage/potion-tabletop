@@ -39,7 +39,7 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 - **Application web** (`app/`) : moteur V2.2, IA v2, plateau design, accueil, statistiques. Étape suivante : le serveur Cloudflare (Worker + Durable Object), puis le multijoueur.
 - **Direction artistique** (nouvelle branche `da/<sujet>` pour la suite) : règles de la série, prompts, cartes Rôle, avatars, Ingrédients, Objets, Commandes, dos des cartes, en cours sur le plateau. Fichiers dans `docs/da/`.
 - **À faire** :
-  - cartes encore incomplètes : prix d'achat absent des Ingrédients, Objets et Sorts ; noms des 35 Commandes provisoires (« Commande N », à changer dans regles.md) et fond provisoire ;
+  - cartes encore incomplètes : noms des 35 Commandes provisoires (« Commande N », à changer dans regles.md) et fond provisoire (prix d'achat des Ingrédients, Objets et Sorts : fait le 20/11, pièces dans `docs/da/pieces/`, branche `claude/da-prix-cartes-2e284b`) ;
   - équilibrer le Voleur (pas de bonus de fin), l'Alchimiste (IA de la Bourse) et la Radine avec les règles du 20/11.
 
 ## Fichiers
