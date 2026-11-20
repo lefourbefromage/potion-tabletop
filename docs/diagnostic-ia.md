@@ -1,5 +1,7 @@
 # Diagnostic de l'IA du simulateur — mis à jour le 17/11 (après correction)
 
+> **Historique.** L'ancien simulateur (`engine.js`), son IA v1 et les outils cités ici ont été supprimés le 20/11 (ils restent dans l'historique git). L'IA v2 décrite ici vit maintenant dans `app/rules/src/ai/v2.ts` ; les mesures se font avec `node outils/roles.js`.
+
 L'IA corrigée (« v2 ») est désormais celle par défaut : `C.aiVersion = 2`. L'ancienne reste disponible avec `C.aiVersion = 1`, ou pour un seul joueur avec `pr.ai = 1` dans son profil. Avec `aiVersion = 1`, l'empreinte reste `9a6644b25c41536b99a9b9ed6536227c78282c8c`, identique à avant la correction.
 
 ## Outils

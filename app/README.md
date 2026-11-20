@@ -14,7 +14,7 @@ npm run dev       # client sur http://localhost:5199
 ## Structure
 
 - `rules/` — moteur pur, sans dépendance. `createGame(joueurs, graine)`, `applyAction(état, place, action)` (renvoie un nouvel état ou lève une `RuleError` en français), `viewFor(état, place)` (ce qu'un joueur a le droit de voir), `replay(journal)`, `randomStep` (joueur aléatoire pour les tests).
-- `rules/src/ai/` — bots. `createBot('random' | 'v2', graine, profil)`. L'IA v2 est le portage de l'IA du simulateur (mêmes évaluations, mêmes 5 styles que `outils/profils.js`) ; ses écarts sont listés en tête de `ai/v2.ts`.
+- `rules/src/ai/` — bots. `createBot('random' | 'v2', graine, profil)`. L'IA v2 est le portage de l'IA de l'ancien simulateur `engine.js`, supprimé le 20/11 (mêmes évaluations, mêmes 5 styles) ; ses écarts sont listés en tête de `ai/v2.ts`.
 - `client/` — React + Vite. « Voir en tant que » pour changer de joueur, chaque place jouée par un humain, l'IA aléatoire ou l'IA v2 (au choix du style), vitesse des IA, « Annuler », export et import du journal.
 - Prochain passage : `server/` (Cloudflare Worker + une Durable Object par partie), qui appellera le même moteur et n'enverra à chaque joueur que `viewFor`.
 
@@ -30,7 +30,7 @@ Options du moteur qui gardent d'anciennes variantes (pour les mesures) : `reserv
 
 Choix d'interprétation (à valider) :
 
-- Validation avant les pouvoirs de début de tour (ordre du doc V2 ; le simulateur fait l'inverse).
+- Validation avant les pouvoirs de début de tour (ordre du doc V2 ; l'ancien simulateur faisait l'inverse, sans effet mesurable sur les % de victoire).
 - Larcin, goule, sort gratuit de l'Archimage : proposés au début du tour, à accepter ou refuser tout de suite.
 - Toute carte obtenue (pioche, achat, larcin, goule, Fouille, Troc, Stagiaire) déclenche son effet immédiat : le Chaudron devient un 2e chaudron, le Génie se joue tout de suite. La Bourse, elle, reste en main.
 - Vœu avec la pioche des commandes vide : refusé, il faut prendre la Fortune.

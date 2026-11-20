@@ -1,11 +1,11 @@
 // Règles de Potion : une seule source, regles/regles.md.
 //
 //   node outils/regles.js              → régénère regles/donnees.json depuis les tableaux « donnees » de regles.md
-//   node outils/regles.js --verifier   → vérifie que tout concorde (donnees.json à jour, cartes, simulateur, appli) ; code 1 si écart
+//   node outils/regles.js --verifier   → vérifie que tout concorde (donnees.json à jour, cartes, appli) ; code 1 si écart
 //   node outils/regles.js --hook       → appelé par Claude Code après une modification (voir .claude/settings.json)
 //
-// Les chiffres du jeu vivent dans regles.md (tableaux précédés de <!-- donnees: nom -->). Le simulateur (engine.js)
-// et l'appli (app/rules) lisent regles/donnees.json, généré ici : personne ne recopie les chiffres à la main.
+// Les chiffres du jeu vivent dans regles.md (tableaux précédés de <!-- donnees: nom -->). Le moteur du jeu
+// (app/rules, qui sert aussi aux simulations) lit regles/donnees.json, généré ici : personne ne recopie les chiffres à la main.
 // Les textes des cartes (regles/cartes.json) sont comparés à regles.md : mêmes noms, mêmes chiffres.
 // Le sens du texte libre, lui, est comparé par Claude (skill .claude/skills/verif-cartes).
 'use strict';
@@ -209,34 +209,7 @@ function verifier({ quiet } = {}) {
     if (!a(texteCarte(c, 'en'))) A(`Réglage « ${r['Réglage']} » = ${n}, absent de la carte ${c.fr.titre} (EN)`);
   }
 
-  // 4. le simulateur lit bien les chiffres (pas de copie restée dans engine.js)
-  try {
-    delete require.cache[require.resolve('../engine.js')];
-    const S = require('../engine.js');
-    const C = S.defaultConfig();
-    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-    const sortsSim = Object.fromEntries(Object.entries(C.sorts).map(([k, x]) => [k === 'chevalier' ? 'corneille' : k, x]));
-    const deckSim = Object.fromEntries([...FAM, ...BONUS].map(k => [k, C.deck[k]]));
-    const priceSim = Object.fromEntries([...FAM, ...BONUS].map(k => [k, C.price[k]]));
-    const pairs = [['phases', C.phases], ['fullMoon', C.fullMoon], ['startGold', C.startGold], ['startItems', C.startHand],
-      ['startSorts', C.startSorts], ['handLimit', C.handLimit], ['draw', C.draw], ['boardSize', C.boardSize], ['merchantItems', C.merchantItems],
-      ['magicSorts', C.magicSorts], ['sellPrice', C.sellPrice], ['cmdGold', C.cmdGoldFixed], ['cmdGoldLeg', C.cmdGoldLeg], ['geniePts', C.geniePts]];
-    for (const [k, x] of pairs) if (D[k] !== x) A(`engine.js : ${k} = ${x}, regles.md dit ${D[k]}`);
-    if (!eq(deckSim, D.deck)) A('engine.js : composition de la pioche Items différente de regles.md');
-    if (!eq(priceSim, D.price)) A('engine.js : prix différents de regles.md');
-    if (!eq(C.value, D.value)) A('engine.js : valeurs des ingrédients différentes de regles.md');
-    if (!eq(C.sizeBonus, D.sizeBonus)) A('engine.js : bonus de taille différent de regles.md');
-    if (!eq(sortsSim, D.sorts)) A('engine.js : sorts (exemplaires, prix) différents de regles.md');
-    const cmdSim = S.COMMANDES_EXPO.map(c => [c[0], c[1], c[2], c[3], c[4]]);
-    if (!eq(cmdSim, D.commandes.map(c => [c.rarete, c.recette.H, c.recette.O, c.recette.M, c.recette.L]))) A('engine.js : commandes différentes de regles.md');
-    const R = D.roles;
-    const rolesSim = [['ingenieuseDiv', C.craftDiv], ['glaneuseExtraDraw', C.advExtraDraw], ['glaneuseEpicLeg', C.advEL], ['radineChest', C.collChest], ['radineIncome', C.chestIncome],
-      ['radineDiv', C.radinDiv], ['archimagePerSort', C.archiPerSort], ['alchimisteDistinct', C.alchiDistinct], ['alchimisteAll', C.alchiAll],
-      ['necroGhoul', C.ghoulN], ['necroJoker', C.necroJoker], ['necroOccThr', C.necroOccThr], ['necroOccPts', C.necroOccFixed]];
-    for (const [k, x] of rolesSim) if (R[k] !== x) A(`engine.js : rôle ${k} = ${x}, regles.md dit ${R[k]}`);
-  } catch (e) { A('engine.js : impossible de lire la config (' + e.message + ')'); }
-
-  // 5. l'appli lit les fichiers de regles/ (pas de copie)
+  // 4. l'appli lit les fichiers de regles/ (pas de copie)
   const dataTs = lire(path.join(RACINE, 'app/rules/src/data.ts'));
   if (!/regles\/donnees\.json/.test(dataTs)) A('app/rules/src/data.ts ne lit pas regles/donnees.json');
   const textsTs = lire(path.join(RACINE, 'app/client/src/plateau/texts.ts'));
@@ -244,7 +217,7 @@ function verifier({ quiet } = {}) {
 
   if (!quiet) {
     if (alertes.length) { console.log(`Règles : ${alertes.length} écart(s)`); for (const a of alertes) console.log(' - ' + a); }
-    else console.log(`Règles ${D.version} du ${D.date} : tout concorde (regles.md, donnees.json, cartes.json, engine.js, appli).`);
+    else console.log(`Règles ${D.version} du ${D.date} : tout concorde (regles.md, donnees.json, cartes.json, appli).`);
   }
   return alertes;
 }
@@ -273,7 +246,7 @@ function hook() {
   }
   if (rel !== 'regles/regles.md' && rel !== 'regles/cartes.json') {
     // modification d'un moteur ou d'un texte de règles hors de regles/ : rappel
-    if (/^(engine\.js|app\/rules\/src\/|CLAUDE\.md|app\/README\.md)/.test(rel))
+    if (/^(app\/rules\/src\/|CLAUDE\.md|app\/README\.md)/.test(rel))
       sortie({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: `Rappel : toute règle se décide dans regles/regles.md (la référence). Si ${rel} change une règle, mettre regles.md à jour en premier.` } });
     process.exit(0);
   }

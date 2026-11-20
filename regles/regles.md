@@ -2,7 +2,7 @@
 
 <!-- version: V2.2 | 2026-11-20 -->
 
-**Ce fichier est la seule référence des règles.** Toute décision de règle s'écrit ici d'abord. Le simulateur et l'appli lisent leurs chiffres dans les tableaux marqués `donnees` (via `regles/donnees.json`, généré par `node outils/regles.js`). Les textes des cartes (`regles/cartes.json`) et le doc en ligne doivent suivre ce fichier ; `node outils/regles.js --verifier` signale les écarts.
+**Ce fichier est la seule référence des règles.** Toute décision de règle s'écrit ici d'abord. Le moteur du jeu (l'appli, qui sert aussi aux simulations) lit ses chiffres dans les tableaux marqués `donnees` (via `regles/donnees.json`, généré par `node outils/regles.js`). Les textes des cartes (`regles/cartes.json`) et le doc en ligne doivent suivre ce fichier ; `node outils/regles.js --verifier` signale les écarts.
 
 ## But du jeu
 
@@ -219,7 +219,7 @@ Les noms sont provisoires. Le prestige se calcule (valeurs des ingrédients + bo
 
 ## Réglages chiffrés
 
-Les autres chiffres des règles, sous la forme que lisent le simulateur et l'appli. La colonne « Carte » relie un réglage à une carte : le chiffre doit apparaître dans la règle de cette carte (ci-dessus) et sur la carte elle-même, sinon la vérification le signale.
+Les autres chiffres des règles, sous la forme que lit le moteur du jeu. La colonne « Carte » relie un réglage à une carte : le chiffre doit apparaître dans la règle de cette carte (ci-dessus) et sur la carte elle-même, sinon la vérification le signale.
 
 <!-- donnees: reglages -->
 | Réglage | Valeur | Clé | Carte |

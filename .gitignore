@@ -1,7 +1,5 @@
-simulateur-potion.html
 node_modules/
 *.log
-outils/diagnostic/engine-instr*.js
 app/client/dist/
 docs/da/commandes/rendu/
 docs/da/ingredients/rendu/

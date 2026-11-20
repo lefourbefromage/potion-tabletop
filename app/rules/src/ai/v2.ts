@@ -1,4 +1,4 @@
-// IA v2 du simulateur (engine.js, C.aiVersion = 2) portée sur le moteur de règles jouable.
+// IA v2 de l'ancien simulateur (engine.js, supprimé le 20/11) portée sur le moteur de règles, seul moteur du jeu.
 // Mêmes évaluations (en points de prestige attendus), même choix pondéré (softmax), mêmes lapsus « combo non vu ».
 // Différences inévitables, liées au nouveau moteur :
 //  - l'IA décide coup par coup (une action à la fois) ; une petite mémoire par tour garde ses décisions (sort, marché) ;
@@ -19,7 +19,7 @@ import type { Action, AttackKind, Card, Command, Config, Fam, GameState, Need, P
 export type AiProfile = { name: string; reflexion: number; agressivite: number; objectif: number };
 const NIVEAU = 0.9;
 const prof = (name: string, r: number, a: number, o: number): AiProfile => ({ name, reflexion: r, agressivite: a, objectif: o });
-/** Mêmes profils que outils/profils.js (même niveau, seuls les styles diffèrent). */
+/** Profils de test (même niveau, seuls les styles diffèrent), utilisés aussi par outils/roles.js. */
 export const AI_PROFILES: AiProfile[] = [
   prof('Équilibré', NIVEAU, 0.5, 0.5), prof('Agressif', NIVEAU, 0.9, 0.3), prof('Prudent', NIVEAU, 0.15, 0.6),
   prof('Opportuniste', NIVEAU, 0.5, 0.3), prof('Ambitieux', NIVEAU, 0.4, 0.9),

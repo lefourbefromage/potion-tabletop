@@ -82,7 +82,7 @@ export function Accueil({ onStart, onImport, onStats, error }: Props) {
                 </li>
               ))}
             </ul>
-            <p className="acc-note">IA aléatoire : joue n'importe quel coup autorisé. IA v2 : l'IA du simulateur ; le style change son goût pour les attaques et pour son bonus de rôle.</p>
+            <p className="acc-note">IA aléatoire : joue n'importe quel coup autorisé. IA v2 : l'IA des simulations ; le style change son goût pour les attaques et pour son bonus de rôle.</p>
           </fieldset>
 
           <div className="acc-reglages">

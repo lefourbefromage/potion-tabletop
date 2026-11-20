@@ -4,7 +4,7 @@
     python outils/impression.py en       # version anglaise
 
 Chaque carte est copiée autant de fois qu'elle apparaît dans le jeu : les quantités des
-Items et des Sorts sont lues dans defaultConfig() de engine.js, les Commandes et les Rôles
+Items et des Sorts sont lues dans regles/donnees.json (généré depuis regles.md), les Commandes et les Rôles
 sont en un exemplaire. Un sous-dossier par dos de carte :
 
     impression/<langue>/items/       Ingrédients et Objets (même dos)
@@ -32,7 +32,7 @@ ITEMS = {
 }
 SORTS = {
     'souffle': 'souffle-glace', 'surchauffe': 'surchauffe', 'invisibilite': 'invisibilite', 'gobelin': 'gobelin',
-    'parefeu': 'allume-feu', 'parchemin': 'parchemin', 'detection': 'detection', 'chevalier': 'corneille',
+    'parefeu': 'allume-feu', 'parchemin': 'parchemin', 'detection': 'detection', 'corneille': 'corneille',
     'flamme': 'flamme-eternelle', 'stagiaire': 'assistant-stagiaire', 'troc': 'troc', 'distraction': 'distraction',
     'fouille': 'fouille',
 }
@@ -40,8 +40,8 @@ DOS = {'items': DA / 'dos' / 'items.webp', 'roles': DA / 'dos' / 'roles.png'}
 
 
 def config():
-    js = "const C=require('./engine.js').defaultConfig();console.log(JSON.stringify({deck:C.deck,sorts:C.sorts}))"
-    return json.loads(subprocess.run(['node', '-e', js], cwd=RACINE, capture_output=True, text=True, check=True).stdout)
+    subprocess.run(['node', 'outils/regles.js'], cwd=RACINE, check=True, capture_output=True)  # donnees.json à jour
+    return json.loads((RACINE / 'regles' / 'donnees.json').read_text(encoding='utf-8'))
 
 
 def fichier(base, langue):
