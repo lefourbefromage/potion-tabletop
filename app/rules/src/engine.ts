@@ -57,10 +57,16 @@ function drawItem(G: GameState): Card | null {
   }
   return G.items.pop() ?? null;
 }
-const drawSort = (G: GameState): SortCard | null => G.sorts.pop() ?? null;
-/** Tout sort qui quitte le jeu repart sous la pile des sorts ; un ingrédient fantôme (Pierre) disparaît. */
+function drawSort(G: GameState): SortCard | null {
+  if (!G.sorts.length && G.sortDiscard.length) {
+    G.sorts = shuffle(G, G.sortDiscard.splice(0));
+    ev(G, 'La pile des sorts est vide : la défausse des sorts est mélangée pour la refaire.', 'reshuffle');
+  }
+  return G.sorts.pop() ?? null;
+}
+/** Les sorts vont dans leur propre défausse, le reste dans la défausse des Items ; un ingrédient fantôme (Pierre) disparaît. */
 function toDiscard(G: GameState, c: Card) {
-  if (c.t === 'sort') G.sorts.unshift(c);
+  if (c.t === 'sort') G.sortDiscard.push(c);
   else if (c.t === 'ing' && c.ghost) return;
   else G.discard.push(c);
 }
@@ -101,6 +107,10 @@ function fillBoard(G: GameState) {
   G.board = G.board.filter(e => e.kind !== 'free');
   while (G.board.length < G.config.boardSize && G.cmdDeck.length) G.board.unshift({ kind: 'cmd', cmd: G.cmdDeck.pop()! });
 }
+/** Une place du tableau se libère : elle reçoit tout de suite une nouvelle commande (V2.2), sinon elle attend la fin du tour de table. */
+function freePlace(G: GameState, i: number) {
+  G.board[i] = G.config.refillPlaces && G.cmdDeck.length ? { kind: 'cmd', cmd: G.cmdDeck.pop()! } : { kind: 'free' };
+}
 function reservedIndex(G: GameState, cmdId: string) { return G.board.findIndex(e => e.kind === 'reserved' && e.cmdId === cmdId); }
 /** La commande d'une potion en attente revient à sa place sur le tableau. */
 function returnToBoard(G: GameState, cmd: Command) {
@@ -117,7 +127,7 @@ function validate(G: GameState, p: Player, cau: Cauldron | null, cmd: Command, h
   ev(G, `${p.name} valide une commande ${cmd.rarity} : +${v} prestige, +${gold} pièces${how ? ` (${how})` : ''}.`, 'validate', 'all', p.seat, { cmd: cmd.id });
   if (!cau) return;
   const ri = reservedIndex(G, cmd.id);
-  if (ri >= 0) G.board[ri] = { kind: 'free' };
+  if (ri >= 0) freePlace(G, ri);
   const real = cau.slots.filter(s => !s.ghost);
   resetCauldron(cau);
   if (hasRole(p, 'ingenieur')) {
@@ -154,7 +164,7 @@ export function createGame(players: PlayerSetup[], seed: number, config: Config 
   const G: GameState = {
     rulesVersion: RULES_VERSION, config: C, seed, rng: (seed >>> 0) || 1, phase: 1, first: 0, turnInRound: 0, current: 0,
     turnNo: 0, step: 'main', spellUsed: false, transmuteUsed: false, alchiReuseLeft: 0, prompts: [],
-    items: [], sorts: [], discard: [], cmdDeck: [], board: [], merchant: [], magician: [],
+    items: [], sorts: [], discard: [], sortDiscard: [], cmdDeck: [], board: [], merchant: [], magician: [],
     removed: { cards: [], commands: [] }, players: [], events: [], result: null, idSeq: 0,
   };
   let n = 0;
@@ -190,6 +200,13 @@ function refreshMarket(G: GameState) {
   G.merchant = []; G.magician = [];
   for (let i = 0; i < G.config.merchantItems; i++) { const c = drawItem(G); if (c) G.merchant.push(c); }
   for (let i = 0; i < G.config.magicSorts; i++) { const c = drawSort(G); if (c) G.magician.push(c); }
+}
+
+/** Après le tour de chaque joueur, les étals sont complétés (6 objets chez le commerçant, 3 sorts chez le magicien). */
+function topUpMarket(G: GameState) {
+  if (!shopsOpen(G)) return;
+  while (G.merchant.length < G.config.merchantItems) { const c = drawItem(G); if (!c) break; G.merchant.push(c); }
+  while (G.magician.length < G.config.magicSorts) { const c = drawSort(G); if (!c) break; G.magician.push(c); }
 }
 
 // ---------- déroulement du tour ----------
@@ -255,6 +272,7 @@ function finishTurn(G: GameState) {
   }
   G.turnInRound++;
   if (G.turnInRound >= G.players.length) { endRound(G); return; }
+  topUpMarket(G);
   G.current = (G.current + 1) % G.players.length;
   beginTurn(G);
 }
@@ -516,7 +534,7 @@ function emptyCauldron(G: GameState, p: Player, idx: number) {
   if (cau.state === 'pending') { returnToBoard(G, cmd); ev(G, `${p.name} renonce à sa commande en attente : elle retourne au tableau.`, 'empty'); }
   else {
     const ri = reservedIndex(G, cmd.id);
-    if (ri >= 0) G.board[ri] = { kind: 'free' };
+    if (ri >= 0) freePlace(G, ri);
     G.cmdDeck.unshift(cmd);
     ev(G, `${p.name} vide son chaudron : la commande retourne sous la pile.`, 'empty');
   }
@@ -616,7 +634,7 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
         const d = d6(G);
         if (d === 6) { ev(G, `${p.name} lance le dé : 6, commande au choix !`, 'genie'); G.prompts.unshift({ kind: 'genieChoose', seat: p.seat }); return; }
         const e = G.board[d - 1];
-        if (e && e.kind === 'cmd') { ev(G, `${p.name} lance le dé : ${d}.`, 'genie'); G.board[d - 1] = { kind: 'free' }; validate(G, p, null, e.cmd, 'Génie en bouteille'); return; }
+        if (e && e.kind === 'cmd') { ev(G, `${p.name} lance le dé : ${d}.`, 'genie'); freePlace(G, d - 1); validate(G, p, null, e.cmd, 'Génie en bouteille'); return; }
         ev(G, `${p.name} lance le dé : ${d}, pas de commande à cette place, on relance.`, 'genie');
       }
       G.prompts.unshift({ kind: 'genieChoose', seat: p.seat });
@@ -626,7 +644,7 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
       const x = a as Extract<Action, { type: 'genieChoose' }>;
       const e = G.board[x.entry];
       if (!e || e.kind !== 'cmd') { G.prompts.unshift(pr); fail('Choisissez une commande du tableau.'); }
-      G.board[x.entry] = { kind: 'free' };
+      freePlace(G, x.entry);
       validate(G, p, null, (e as { cmd: Command }).cmd, 'Génie en bouteille');
       return;
     }

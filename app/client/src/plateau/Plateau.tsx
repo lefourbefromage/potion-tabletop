@@ -1,0 +1,675 @@
+// Plateau de jeu, d'après la maquette Claude Design « Potion — application en ligne » (planche « Plateau · mon tour »).
+// Scène fixe de 1440 × 900 mise à l'échelle de la fenêtre. Le moteur ne change pas : tout passe par viewFor / Action.
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  ATTACKS, DEF_FOR, FAMS, PHASE_NAME, ROLE_NAME, SORT_NAME, cardPrice, isFullMoon, shopsOpen, viewFor,
+  type Action, type AttackKind, type Card, type Command, type Fam, type GameState, type GameView, type SortCard, type SortKind,
+} from '@potion/rules';
+import { SeatSelect, type SeatKind } from '../seats';
+import { Carte, type CardFace, type CardState } from './Carte';
+import { Icon } from './Icon';
+import { Dialogs } from './Dialogs';
+import { SEAT_COLOR, SORT_TEXT, avatarSrc } from './texts';
+import './plateau.css';
+
+export type PlateauProps = {
+  G: GameState;
+  viewer: number;
+  seats: SeatKind[];
+  follow: boolean;
+  error: string | null;
+  speed: number;
+  onSpeed: (ms: number) => void;
+  onViewer: (s: number) => void;
+  onFollow: (b: boolean) => void;
+  onAction: (a: Action) => void;
+  onActions: (as: Action[]) => void;
+  onRandom: () => void;
+  onUndo: () => void;
+  onExport: () => void;
+  onQuit: () => void;
+  onSeat: (seat: number, kind: SeatKind) => void;
+  onTextView: () => void;
+};
+
+const W = 1440, H = 900;
+const NEED_CAULDRON: SortKind[] = ['souffle', 'surchauffe'];
+const isAttack = (k: SortKind): k is AttackKind => (ATTACKS as SortKind[]).includes(k);
+
+function useStageScale() {
+  const calc = () => Math.min(window.innerWidth / W, window.innerHeight / H);
+  const [s, setS] = useState(calc);
+  useEffect(() => {
+    const f = () => setS(calc());
+    window.addEventListener('resize', f);
+    return () => window.removeEventListener('resize', f);
+  }, []);
+  return s;
+}
+
+function readPref(key: string) { try { return localStorage.getItem(key) === '1'; } catch { return false; } }
+function writePref(key: string, on: boolean) { try { localStorage.setItem(key, on ? '1' : '0'); } catch { /* stockage indisponible */ } }
+
+/** Places des adversaires, dans le sens horaire à partir de ma gauche. */
+type Slot = 'L' | 'TL' | 'TR' | 'R';
+const SLOTS: Record<number, Slot[]> = { 1: ['TL'], 2: ['TL', 'TR'], 3: ['L', 'TL', 'TR'], 4: ['L', 'TL', 'TR', 'R'] };
+const SLOT_POS: Record<Slot, { x: number; y: number; side: boolean }> = {
+  TL: { x: 24, y: 58, side: false },
+  TR: { x: 925, y: 58, side: false },
+  L: { x: 14, y: 236, side: true },
+  R: { x: 1206, y: 236, side: true },
+};
+/** Tableau des commandes : 3 cartes en haut, 2 en bas ; la dernière (à droite) sort à la fin du tour de table. */
+const CMD_POS: [number, number, number][] = [[566, 232, -3], [690, 222, 2], [812, 236, 3], [604, 380, -2], [752, 384, 2]];
+
+/** Même calcul que le moteur (brew) : la sélection remplit-elle la recette, avec `ghost` ingrédient(s) remplacé(s) par la Pierre ? */
+function fits(cmd: Command, fams: Fam[], ghost: number, joker: number) {
+  const size = FAMS.reduce((s, f) => s + cmd.need[f], 0);
+  if (fams.length !== size - ghost) return false;
+  const cnt = { H: 0, O: 0, M: 0, L: 0 } as Record<Fam, number>;
+  for (const f of fams) cnt[f]++;
+  const def = { H: 0, O: 0, M: 0, L: 0 } as Record<Fam, number>;
+  for (const f of FAMS) def[f] = Math.max(0, cmd.need[f] - cnt[f]);
+  let j = Math.min(joker, Math.max(0, cnt.O - cmd.need.O));
+  for (const f of ['H', 'M'] as Fam[]) while (j > 0 && def[f] > 0) { def[f]--; j--; }
+  return FAMS.reduce((s, f) => s + def[f], 0) === ghost;
+}
+
+type BrewOpts = { transmute?: { card: string; to: Fam }; pierrePL?: boolean };
+/**
+ * Cherche comment poser la sélection sur cette commande : d'abord telle quelle, puis avec une transmutation,
+ * puis avec la Pierre de pleine lune. Les choix faits à la main dans la barre de brassage sont respectés.
+ */
+function solveBrew(cmd: Command, ings: { id: string; f: Fam }[], o: {
+  forced?: { card: string; to: Fam }; canTransmute: boolean; pierreOk: boolean; pierreForced: boolean; joker: number;
+}): BrewOpts | null {
+  const ghosts = o.pierreForced ? [1] : o.pierreOk ? [0, 1] : [0];
+  for (const g of ghosts) {
+    const pl = g ? { pierrePL: true } : {};
+    const base = ings.map(c => (o.forced && c.id === o.forced.card ? o.forced.to : c.f));
+    if (fits(cmd, base, g, o.joker)) return { ...pl, transmute: o.forced };
+    if (o.forced || !o.canTransmute) continue;
+    for (let i = 0; i < ings.length; i++) {
+      for (const to of ['H', 'O', 'M'] as Fam[]) {
+        if (to === ings[i].f) continue;
+        if (fits(cmd, base.map((f, k) => (k === i ? to : f)), g, o.joker)) return { ...pl, transmute: { card: ings[i].id, to } };
+      }
+    }
+  }
+  return null;
+}
+
+export function Plateau(props: PlateauProps) {
+  const { G } = props;
+  const viewer = props.viewer < G.players.length ? props.viewer : 0;
+  const V = useMemo(() => viewFor(G, viewer), [G, viewer]);
+  const C = V.config;
+  const me = V.players[viewer];
+  const hand = me.hand ?? [];
+  const scale = useStageScale();
+
+  // ---- état local de l'interface ----
+  const [sel, setSel] = useState<string[]>([]);
+  const [basket, setBasket] = useState<{ id: string; ticket: boolean }[]>([]);
+  const [take, setTake] = useState('');
+  const [pick, setPick] = useState<string[]>([]);
+  const [trCard, setTrCard] = useState('');
+  const [trTo, setTrTo] = useState<Fam>('H');
+  const [eau, setEau] = useState(false);
+  const [pierrePL, setPierrePL] = useState(false);
+  const [cauPick, setCauPick] = useState<number | null>(null);
+  const [journal, setJournal] = useState(() => readPref('potion.journal'));
+  const [settings, setSettings] = useState(false);
+  const [showChest, setShowChest] = useState(false);
+  const [seenRoles, setSeenRoles] = useState<string[]>([]);
+
+  const resetUi = () => { setSel([]); setBasket([]); setTake(''); setPick([]); setTrCard(''); setEau(false); setPierrePL(false); setCauPick(null); };
+  useEffect(resetUi, [viewer, G.events.length]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { resetUi(); setSettings(false); setShowChest(false); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const toggle = (id: string) => setSel(s => (s.includes(id) ? s.filter(x => x !== id) : discardPrompt && s.length >= discardPrompt.n ? s : [...s, id]));
+
+  // ---- qui joue, qu'est-ce qui est possible ----
+  const act = props.onAction;
+  const prompt = V.prompts[0];
+  const myPrompt = prompt && prompt.seat === viewer && !('hidden' in prompt) ? prompt : null;
+  const myTurn = !V.prompts.length && V.current === viewer && V.step !== 'over';
+  const free = myTurn && V.step === 'free';
+  const market = myTurn && V.step === 'market';
+  const over = V.step === 'over';
+
+  const selCards = sel.map(id => hand.find(c => c.id === id)).filter((c): c is Card => !!c);
+  // sort à lancer : le premier sort sélectionné (les autres cartes servent de paiement pour le Troc)
+  const castCard = free && !V.spellUsed ? (selCards.find(c => c.t === 'sort') as SortCard | undefined) : undefined;
+  const archiCard = myPrompt?.kind === 'archimage' ? myPrompt.card : undefined;
+  const spell = archiCard ?? castCard;
+  const give = sel.filter(id => id !== castCard?.id);
+  const selIngs = selCards.filter((c): c is Extract<Card, { t: 'ing' }> => c.t === 'ing');
+  const brewing = free && !castCard && selIngs.length > 0;
+  const attackMode = !!spell && isAttack(spell.k);
+  const needCau = !!spell && NEED_CAULDRON.includes(spell.k);
+  const fouilleMax = isFullMoon(G) ? 2 : 1;
+
+  const castWith = (params: { target?: number; cauldron?: number; take?: string; give?: string[]; pick?: string[] }) => {
+    if (archiCard) act({ type: 'archimage', cast: true, ...params });
+    else if (castCard) act({ type: 'cast', card: castCard.id, ...params });
+  };
+  const spellParams = () => ({
+    take: spell?.k === 'troc' ? take : undefined,
+    give: spell?.k === 'troc' ? give : undefined,
+    pick: spell?.k === 'fouille' ? pick : undefined,
+  });
+
+  // chaudrons où poser une potion
+  const usable = me.cauldrons.map((c, i) => (c.state === 'empty' && !c.usedThisTurn && (!c.emptiedThisTurn || V.alchiReuseLeft > 0) ? i : -1)).filter(i => i >= 0);
+  const brewCau = cauPick != null && usable.includes(cauPick) ? cauPick : usable[0] ?? me.cauldrons.findIndex(c => c.state === 'empty');
+  const hasPierre = hand.some(c => c.t === 'bonus' && c.k === 'pierre');
+  const canTransmute = (hasPierre || !!me.roles?.includes('alchimiste')) && !V.transmuteUsed;
+  // à la nouvelle lune, toute potion est déjà validée tout de suite : l'Eau n'apporte rien
+  const hasEau = hand.some(c => c.t === 'bonus' && c.k === 'eau') && shopsOpen(G);
+  const forcedTr = trCard && selIngs.some(c => c.id === trCard) ? { card: trCard, to: trTo } : undefined;
+  const joker = me.roles?.includes('necromancien') ? C.roles.necroJoker : 0;
+  const solve = (cmd: Command) => solveBrew(cmd, selIngs, {
+    forced: forcedTr, canTransmute, pierreOk: hasPierre && isFullMoon(G), pierreForced: pierrePL, joker,
+  });
+  const brew = (cauldron: number, entry?: number, cmd?: Command) => {
+    // si la recette n'est complète qu'avec une transmutation ou la Pierre, on les ajoute nous-mêmes
+    const o = cmd ? solve(cmd) : null;
+    act({
+      type: 'brew', cauldron, entry, cards: selIngs.map(c => c.id),
+      transmute: o ? o.transmute : forcedTr,
+      pierrePL: (o ? o.pierrePL : pierrePL) || undefined, eau: eau || undefined,
+    });
+  };
+
+  const tickets = hand.filter(c => c.t === 'bonus' && c.k === 'ticket').length;
+  const hasTicket = tickets > basket.filter(b => b.ticket).length;
+  const basketCost = basket.reduce((s, b) => {
+    const c = [...V.merchant, ...V.magician].find(x => x.id === b.id);
+    return s + (c && !b.ticket ? cardPrice(C, c) : 0);
+  }, 0);
+  const toggleBasket = (id: string) => setBasket(b => (b.some(x => x.id === id) ? b.filter(x => x.id !== id) : [...b, { id, ticket: false }]));
+
+  const radin = !!me.roles?.includes('radin');
+  const aventurier = !!me.roles?.includes('aventurier');
+  const discardPrompt = myPrompt?.kind === 'discard' ? myPrompt : null;
+  const reactDef = myPrompt?.kind === 'react' ? DEF_FOR[myPrompt.attack.k] : null;
+
+  // ---- textes de la barre du haut et de l'invite ----
+  const lastEv = V.events.filter(e => e.vis === 'all' || e.seat != null).slice(-1)[0];
+  const attacked = myPrompt?.kind === 'react';
+  const turnLabel = over ? 'Partie terminée'
+    : attacked ? 'Vous êtes visé !'
+    : prompt && prompt.seat !== viewer ? `${V.players[prompt.seat].name} réfléchit…`
+    : V.current === viewer ? 'À vous de jouer' : `Tour de ${V.players[V.current].name}`;
+
+  let hint: { text: string; col: string } | null = null;
+  if (myPrompt?.kind === 'larcin') hint = { text: 'Larcin : cliquez sur un objet de la boutique (pas de Légendaire)', col: '#E0483A' };
+  else if (myPrompt?.kind === 'genieChoose') hint = { text: '6 ! Cliquez sur la commande du tableau à valider', col: '#C9A15A' };
+  else if (discardPrompt) hint = null;
+  else if (spell && attackMode) hint = { text: `${SORT_NAME[spell.k]} : cliquez sur ${needCau ? 'un chaudron en décoction' : 'un adversaire'} · Échap pour annuler`, col: '#E0483A' };
+  else if (spell?.k === 'troc') hint = { text: 'Troc : cliquez sur un objet de la boutique ; les autres cartes sélectionnées servent de paiement', col: '#C9A15A' };
+  else if (spell?.k === 'fouille') hint = { text: 'Fouille : choisissez dans la défausse', col: '#C9A15A' };
+  else if (free && V.spellUsed && selCards.some(c => c.t === 'sort') && !selIngs.length) hint = { text: 'Vous avez déjà lancé votre sort ce tour-ci', col: '#E0483A' };
+  else if (brewing) hint = { text: me.cauldrons.some(c => c.state === 'pending') ? 'Cliquez sur votre chaudron en attente pour le compléter' : 'Cliquez sur la commande à brasser (elle brille si la recette est complète)', col: '#2E86A6' };
+  else if (market) hint = { text: 'Cliquez sur les cartes des étals pour remplir le panier', col: '#C9A15A' };
+  else if (myTurn && V.step === 'main') hint = { text: 'Piochez ou allez au marché', col: '#C9A15A' };
+  else if (free) hint = { text: 'Sélectionnez des ingrédients pour brasser, ou un sort à lancer', col: '#C9A15A' };
+
+  // ---- adversaires ----
+  const others = V.players.map((_, i) => (viewer + 1 + i) % V.players.length).slice(0, V.players.length - 1);
+  const slots = SLOTS[others.length] ?? [];
+
+  const seatPortrait = (seat: number) => {
+    const p = V.players[seat];
+    const targetable = attackMode && !needCau;
+    return (
+      <Portrait
+        key={'p' + seat} seat={seat} name={p.name} gold={p.gold} pots={p.done.length} prestige={p.prestige}
+        active={!over && (V.current === seat || prompt?.seat === seat)} ai={props.seats[seat] !== 'human'}
+        perms={p.perms.map(s => SORT_NAME[s.k])} roles={p.roles?.map(r => ROLE_NAME[r])}
+        target={targetable} onClick={targetable ? () => castWith({ target: seat }) : undefined}
+      />
+    );
+  };
+
+  const oppCauldrons = (seat: number) => V.players[seat].cauldrons.map((c, i) => {
+    if (c.state === 'empty') return V.players[seat].cauldrons.length > 1 ? <div key={i} className="chaudron-vide petit" title="Chaudron libre"><Icon k="cauldron" size={22} color="rgba(241,232,212,.6)" /></div> : null;
+    const tgt = needCau && c.state === 'decoct';
+    return (
+      <div key={i} className={'opp-chaudron' + (tgt ? ' cible' : '')} onClick={tgt ? () => castWith({ target: seat, cauldron: i }) : undefined}>
+        {c.cmd && <Carte face={{ t: 'cmd', cmd: c.cmd }} w={60} />}
+        {c.state === 'decoct' && !c.delay && <img className="feu" src="/img/flamme.webp" alt="" />}
+        <StatePill c={c} />
+      </div>
+    );
+  });
+
+  const backs = (n: number) => (
+    <div className="dos-main" aria-label={`${n} cartes en main`} title={`${n} cartes en main`} style={{ paddingLeft: 52 - Math.min(26, 130 / Math.max(n, 1)) }}>
+      {Array.from({ length: n }, (_, i) => <img key={i} src="/img/cartes/dos.webp" alt="" style={{ marginLeft: -(52 - Math.min(26, 130 / Math.max(n, 1))), transform: `rotate(${(i - (n - 1) / 2) * 3}deg)` }} />)}
+      <span className="dos-n">{n}</span>
+    </div>
+  );
+
+  // ---- ma main ----
+  const nCau = me.cauldrons.length;
+  // la main va des compteurs (or, potions) jusqu'à la carte de rôle
+  const CARD_W = 120;
+  const handLeft = 226 + nCau * 136 + 72;
+  const handRight = 1032;
+  const fanCards = discardPrompt ? hand.filter(c => !sel.includes(c.id)) : hand;
+  const n = fanCards.length;
+  const step = n > 1 ? Math.min(74, (handRight - handLeft - CARD_W) / (n - 1)) : 0;
+  const fanW = CARD_W + step * Math.max(0, n - 1);
+  const fanX = handLeft + (handRight - handLeft - fanW) / 2;
+
+  const handState = (c: Card): CardState => {
+    if (discardPrompt) return sel.includes(c.id) ? 'x' : '';
+    if (reactDef && c.t === 'sort' && c.k === reactDef) return 'glow';
+    if (myPrompt?.kind === 'counter' && c.t === 'sort' && c.k === 'distraction') return 'glow';
+    if (sel.includes(c.id)) return 'sel';
+    // sort du tour déjà lancé : les autres sorts sont grisés (l'Aventurier peut encore les revendre)
+    if (free && V.spellUsed && c.t === 'sort') return 'dim';
+    return '';
+  };
+  const handClickable = free || !!discardPrompt || (myTurn && aventurier) || archiCard?.k === 'troc';
+
+
+  // rôle révélé à la pleine lune (une fois par joueur vu)
+  const roleKey = `${viewer}:${me.roles?.join('+')}`;
+  const revealRole = !!me.roles?.length && !over && !seenRoles.includes(roleKey) && V.phase >= C.fullMoon && !market;
+  // la révélation passe avant la défausse de fin de tour
+  const discardBar = discardPrompt && !revealRole;
+  const backdrop = (market || !!discardBar) && !revealRole;
+
+  return (
+    <div className="scene">
+      <div className="scene-cadre" style={{ width: W * scale, height: H * scale }}>
+        <div className="planches" style={{ transform: `scale(${scale})` }}>
+
+          {/* ===== Barre du haut ===== */}
+          <header className="barre">
+            <div className="lunes" role="img" aria-label={`Phase de la lune : ${PHASE_NAME[V.phase]}`}>
+              {PHASE_NAME.slice(1).map((name, i) => (
+                <span key={i} title={name} className={'lune' + (i + 1 === V.phase ? ' cur' : '') + (i + 1 < V.phase ? ' passee' : '')}>
+                  <img src={`/img/lune/${i + 1}.webp`} alt="" />
+                </span>
+              ))}
+            </div>
+            <span className="phase">{PHASE_NAME[V.phase]}{isFullMoon(G) ? ' · sorts renforcés' : ''}{!shopsOpen(G) ? ' · marché fermé' : ''}</span>
+            <span className="dernier">{lastEv && <><b style={{ color: lastEv.seat != null ? SEAT_COLOR[lastEv.seat % SEAT_COLOR.length] : '#E3C27E' }}>[{lastEv.phase}]</b> {lastEv.text}</>}</span>
+            <span className={'tour' + (V.current === viewer && !over ? '' : ' autre')}>{turnLabel}</span>
+            <div className="barre-btns">
+              <button type="button" className="icone-btn" onClick={props.onUndo} title="Annuler (revient à la dernière action d'un humain)" aria-label="Annuler"><Icon k="undo" color="#E3C27E" /></button>
+              <button type="button" className={'icone-btn' + (journal ? ' on' : '')} onClick={() => { setJournal(!journal); writePref('potion.journal', !journal); }} title="Journal" aria-label="Journal des actions"><Icon k="log" color="#E3C27E" /></button>
+              <button type="button" className={'icone-btn' + (settings ? ' on' : '')} onClick={() => setSettings(!settings)} title="Réglages de la partie" aria-label="Réglages"><Icon k="gear" color="#E3C27E" /></button>
+            </div>
+          </header>
+
+          {/* ===== Adversaires ===== */}
+          {others.map((seat, i) => {
+            const slot = slots[i];
+            const pos = SLOT_POS[slot];
+            const p = V.players[seat];
+            return (
+              <div key={seat} className={'adversaire ' + (pos.side ? 'cote' : 'haut')} style={{ left: pos.x, top: pos.y }}>
+                {seatPortrait(seat)}
+                <div className="adv-zone">
+                  {backs(p.handCount)}
+                  {p.chestCount > 0 && <span className="coffre-n" title={`Coffre : ${p.chestCount} objet(s)`}><Icon k="chest" size={14} color="#1B2233" sw={2.2} />{p.chestCount}</span>}
+                  <div className="adv-chaudrons">{oppCauldrons(seat)}</div>
+                </div>
+              </div>
+            );
+          })}
+
+          {/* ===== Titre et tableau des commandes ===== */}
+          <h2 className="titre-commandes">Commandes</h2>
+          {V.board.map((e, i) => {
+            const [x, y, rot] = CMD_POS[i] ?? [566 + i * 60, 520, 0];
+            const last = i === V.board.length - 1;
+            let body: ReactNode;
+            if (e.kind === 'cmd') {
+              const glow = (brewing && !!solve(e.cmd)) || myPrompt?.kind === 'genieChoose';
+              const click = myPrompt?.kind === 'genieChoose' ? () => act({ type: 'genieChoose', entry: i })
+                : brewing && brewCau >= 0 ? () => brew(brewCau, i, e.cmd) : undefined;
+              body = <Carte face={{ t: 'cmd', cmd: e.cmd }} w={108} state={glow ? 'glow' : brewing ? 'dim' : ''} onClick={click} className="zoom" />;
+            } else if (e.kind === 'reserved') {
+              const cmd = V.players[e.seat].cauldrons.find(c => c.cmd?.id === e.cmdId)?.cmd;
+              body = (
+                <div className="place-reservee">
+                  {cmd ? <Carte face={{ t: 'cmd', cmd }} w={108} state="dim" /> : <div className="place-vide" />}
+                  <span className="pastille-place haut" style={{ background: SEAT_COLOR[e.seat % SEAT_COLOR.length] }}>Chez {V.players[e.seat].name}</span>
+                </div>
+              );
+            } else {
+              body = <div className="place-vide"><span>Validée</span></div>;
+            }
+            return (
+              <div key={i} className="commande" style={{ left: x, top: y, transform: `rotate(${rot}deg)`, zIndex: 5 + i }}>
+                {body}
+                {last && e.kind === 'cmd' && <span className="pastille-place sort">Sort à la fin du tour</span>}
+              </div>
+            );
+          })}
+
+          {/* ===== Boutique (commerçant) ===== */}
+          <section className={'etal boutique' + (market || myPrompt?.kind === 'larcin' || spell?.k === 'troc' ? ' actif' : '')} aria-label="Boutique">
+            <h2>Boutique</h2>
+            {!shopsOpen(G) ? <p className="ferme">Fermée à la nouvelle lune</p> : (
+              <div className="etal-grille">
+                {V.merchant.map(c => {
+                  const price = cardPrice(C, c);
+                  const inBasket = basket.some(b => b.id === c.id);
+                  let state: CardState = '';
+                  let click: (() => void) | undefined;
+                  if (market) { const tooMuch = !inBasket && basketCost + price > me.gold; state = inBasket ? 'sel' : tooMuch ? 'dim' : ''; click = tooMuch ? undefined : () => toggleBasket(c.id); }
+                  else if (myPrompt?.kind === 'larcin') { const ok = !(c.t === 'ing' && c.f === 'L'); state = ok ? 'target' : 'dim'; click = ok ? () => act({ type: 'larcin', card: c.id }) : undefined; }
+                  else if (spell?.k === 'troc') { state = take === c.id ? 'sel' : 'target'; click = () => setTake(c.id); }
+                  return <Carte key={c.id} face={c} w={80} price={price} state={state} onClick={click} className="zoom" />;
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* ===== Magicien ===== */}
+          <section className={'etal magicien' + (market ? ' actif' : '')} aria-label="Magicien">
+            <h2>Magicien</h2>
+            {!shopsOpen(G) ? <p className="ferme">Fermé à la nouvelle lune</p> : (
+              <div className="etal-colonne">
+                {V.magician.map((c, i) => {
+                  const price = cardPrice(C, c);
+                  const b = basket.find(x => x.id === c.id);
+                  const tooMuch = !b && basketCost + price > me.gold && !hasTicket;
+                  const state: CardState = market ? (b ? 'sel' : tooMuch ? 'dim' : '') : '';
+                  return (
+                    <div key={c.id} className="etal-penche" style={{ transform: `rotate(${[-3, 2, -2][i % 3]}deg)` }}>
+                      <Carte face={c} w={80} price={price} state={state} onClick={market && !tooMuch ? () => toggleBasket(c.id) : undefined} className="zoom" />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* ===== Deux défausses face cachée : Items (ingrédients et objets) et sorts.
+                La défausse des Items ne s'ouvre qu'au lanceur d'une Fouille. ===== */}
+          <div className={'pile' + (spell?.k === 'fouille' ? ' actif' : '')} style={{ left: 566 }}>
+            <span className="pile-titre">Ingrédients</span>
+            <div className="pile-zone">
+              {V.discard.length ? <img src="/img/cartes/dos.webp" alt="Défausse des ingrédients et objets, face cachée" className="pile-dos" /> : <span className="pile-vide">vide</span>}
+            </div>
+          </div>
+          <div className="pile" style={{ left: 726 }}>
+            <span className="pile-titre">Sorts</span>
+            <div className="pile-zone">
+              {V.sortDiscard.length ? <img src="/img/cartes/dos.webp" alt="Défausse des sorts, face cachée" className="pile-dos" /> : <span className="pile-vide">vide</span>}
+            </div>
+          </div>
+
+          {/* ===== Mes chaudrons ===== */}
+          {me.cauldrons.map((c, i) => {
+            const canEmpty = free && c.state !== 'empty';
+            const completes = brewing && c.state === 'pending';
+            const pickable = brewing && usable.length > 1 && usable.includes(i);
+            return (
+              <div key={i} className={'mon-chaudron' + (completes || (pickable && brewCau === i) ? ' cible-bleue' : '')} style={{ left: 226 + i * 136 }}
+                onClick={completes ? () => brew(i) : pickable ? () => setCauPick(i) : undefined}
+                title={pickable ? 'Choisir ce chaudron pour la potion' : undefined}>
+                {c.cmd ? <Carte face={{ t: 'cmd', cmd: c.cmd }} w={118} state={attacked && myPrompt.attack.cauldron === i ? 'target' : ''} />
+                  : <div className="chaudron-vide"><Icon k="cauldron" size={40} color="rgba(241,232,212,.55)" /><span>Chaudron {nCau > 1 ? i + 1 : ''} libre</span></div>}
+                {c.state === 'decoct' && !c.delay && <img className="feu grand" src="/img/flamme.webp" alt="" />}
+                {c.state !== 'empty' && <StatePill c={c} />}
+                {c.slots.length > 0 && (
+                  <div className="ingr-poses" title="Ingrédients posés (face cachée pour les autres)">
+                    {c.slots.map(s => <span key={s.id} className={"ingr-dot ingr-" + (s.t === "ing" ? s.f : "x")} />)}
+                  </div>
+                )}
+                {canEmpty && (
+                  <div className="vider">
+                    <button type="button" className="btn rouge" onClick={e => { e.stopPropagation(); if (confirm('Vider ce chaudron ? Les ingrédients partent à la défausse.')) act({ type: 'emptyCauldron', cauldron: i }); }}>Vider le chaudron</button>
+                    <span>Les ingrédients vont à la défausse.</span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          <div className="mes-compteurs" style={{ left: 226 + nCau * 136 - 4 }}>
+            <span className="piece" title="Or"><img src="/img/piece.webp" alt="" /><b>{me.gold}</b></span>
+            <span className="fiole" title="Potions validées"><img src="/img/potion.webp" alt="" /><b>{me.done.length}</b></span>
+            <span className="prestige" title="Prestige">{me.prestige} pts</span>
+            {me.perms.map(s => <span key={s.id} className="perm" title={`${SORT_NAME[s.k]} : ${SORT_TEXT[s.k][0]}`}><Icon k="dp" size={15} color="#4B5BB8" sw={2.2} /></span>)}
+          </div>
+
+          {backdrop && <div className="voile" aria-hidden="true" />}
+
+          {/* ===== Invite ===== */}
+          {(props.error || hint) && !revealRole && (
+            <div className="invite">
+              {props.error ? <span className="erreur">{props.error}</span> : hint && <span style={{ borderColor: hint.col }}>{hint.text}</span>}
+            </div>
+          )}
+
+          {/* ===== Ma main ===== */}
+          <div className={'main' + (backdrop ? ' dessus' : '') + (myPrompt?.kind === 'react' || myPrompt?.kind === 'counter' ? ' au-dessus' : '')} aria-label="Ma main">
+            {fanCards.map((c, i) => {
+              const d = i - (n - 1) / 2;
+              const st = handState(c);
+              let lift = d * d * (n > 8 ? 1.2 : 2);
+              if (st === 'sel' || st === 'x') lift -= 36;
+              if (st === 'glow') lift -= 30;
+              return (
+                <div key={c.id} className="main-carte"
+                  style={{ left: fanX + i * step, zIndex: st && st !== 'dim' ? 20 + i : i, ['--tf' as string]: `rotate(${d * (n > 8 ? 2 : 3)}deg) translateY(${lift}px)` }}>
+                  <Carte face={c} w={CARD_W} state={st} onClick={handClickable && (st !== 'dim' || aventurier) ? () => toggle(c.id) : undefined} />
+                </div>
+              );
+            })}
+            {!n && <span className="main-vide" style={{ left: handLeft, width: handRight - handLeft }}>Main vide</span>}
+          </div>
+
+          {/* ===== Mon rôle ===== */}
+          <div className="mon-role">
+            {me.roles?.length
+              ? me.roles.map((r, i) => <Carte key={r} face={{ t: 'role', role: r }} w={me.roles!.length > 1 ? 96 : 112} className="zoom-haut" style={{ position: 'absolute', left: i * 26, top: i * 10 }} />)
+              : <Carte face={{ t: 'roleBack' }} w={112} title="Rôle secret tiré à la pleine lune" />}
+            {radin && (
+              <button type="button" className="coffre-btn" onClick={() => setShowChest(!showChest)} title="Coffre du Radin">
+                <Icon k="chest" size={16} color="#1B2233" sw={2.2} />{me.chestCount}/{C.roles.radinChest}
+              </button>
+            )}
+          </div>
+
+          {/* ===== Boutons d'action ===== */}
+          <div className={'actions-btns' + (backdrop ? ' dessus' : '')}>
+            {myPrompt?.kind === 'larcin' && !revealRole && <button type="button" className="bouton" onClick={() => act({ type: 'larcin' })}>Ne rien prendre</button>}
+            {myTurn && V.step === 'main' && <>
+              <button type="button" className="bouton" onClick={() => act({ type: 'draw' })}>Piocher <small>{C.draw + (aventurier ? C.roles.aventurierExtraDraw : 0)} Items + 1 sort</small></button>
+              <button type="button" className="bouton" disabled={!shopsOpen(G)} onClick={() => act({ type: 'market' })}>Aller au marché</button>
+            </>}
+            {market && (basket.length
+              ? <button type="button" className="bouton" disabled={basketCost > me.gold} onClick={() => props.onActions([...basket.map(b => ({ type: 'buy', card: b.id, ticket: b.ticket || undefined }) as Action), { type: 'endMarket' }])}>Acheter · {basketCost}</button>
+              : <button type="button" className="bouton" onClick={() => act({ type: 'endMarket' })}>Terminer les achats</button>)}
+            {free && radin && selCards.length > 0 && selCards.every(c => c.t !== 'sort') && <button type="button" className="bouton" onClick={() => act({ type: 'endTurn', chest: sel })}>Ranger au coffre <small>et finir le tour</small></button>}
+            {myTurn && aventurier && selCards.length === 1 && <button type="button" className="bouton" onClick={() => act({ type: 'sell', card: sel[0] })}>Revendre <small>+{C.sellPrice} or</small></button>}
+            {!myTurn && !over && <>
+              <button type="button" className="bouton" disabled>Piocher</button>
+              <button type="button" className="bouton" disabled>Aller au marché</button>
+            </>}
+            <button type="button" className="bouton" disabled={!free} onClick={() => act({ type: 'endTurn' })}>Terminer mon tour</button>
+          </div>
+
+          {/* ===== Barres contextuelles : brassage, sort ===== */}
+          {brewing && (canTransmute || hasEau || (hasPierre && isFullMoon(G)) || usable.length > 1) && (
+            <div className="barre-ctx">
+              <b>Brassage</b>
+              {usable.length > 1 && <span>chaudron {brewCau + 1} <small>(cliquez sur un chaudron pour changer)</small></span>}
+              {canTransmute && (
+                <span className="groupe">
+                  <select value={trCard} onChange={e => setTrCard(e.target.value)}>
+                    <option value="">sans transmutation</option>
+                    {selIngs.map(c => <option key={c.id} value={c.id}>transmuter : {c.f === 'H' ? 'Herbe' : c.f === 'O' ? 'Occulte' : c.f === 'M' ? 'Minéral' : 'Légendaire'}</option>)}
+                  </select>
+                  {trCard && (['H', 'O', 'M'] as Fam[]).map(f => <button key={f} type="button" className={'fam-btn' + (trTo === f ? ' on' : '')} onClick={() => setTrTo(f)}><Icon k={f} size={16} /></button>)}
+                </span>
+              )}
+              {hasEau && <label><input type="checkbox" checked={eau} onChange={e => setEau(e.target.checked)} /> Eau de pleine lune</label>}
+              {hasPierre && isFullMoon(G) && <label><input type="checkbox" checked={pierrePL} onChange={e => setPierrePL(e.target.checked)} /> Pierre : 1 ingrédient en moins</label>}
+            </div>
+          )}
+          {spell && !attackMode && !archiCard && spell.k !== 'fouille' && (
+            <div className="barre-ctx">
+              <b>{SORT_NAME[spell.k]}</b>
+              {spell.k === 'troc' && <span>{take ? 'objet choisi' : 'choisissez un objet'} · paiement : {give.length} carte(s)</span>}
+              <button type="button" className="btn rouge" onClick={() => castWith(spellParams())}>Lancer</button>
+              <button type="button" className="btn" onClick={resetUi}>Annuler</button>
+            </div>
+          )}
+
+          {/* ===== Fenêtres ===== */}
+          <Dialogs
+            V={V} G={G} viewer={viewer} prompt={myPrompt} sel={sel} act={act} castWith={castWith} spellParams={spellParams}
+            take={take} setTake={setTake} pick={pick} setPick={setPick}
+            basket={basket} setBasket={setBasket} basketCost={basketCost} hasTicket={hasTicket} market={market}
+            revealRole={revealRole} onRoleSeen={() => setSeenRoles(s => [...s, roleKey])}
+            onExport={props.onExport} onQuit={props.onQuit}
+          />
+
+          {spell?.k === 'fouille' && !revealRole && (
+            <div className="popover defausse-vue" role="dialog" aria-label="Fouille" onClick={e => e.stopPropagation()}>
+              <div className="popover-tete">
+                <b>{archiCard ? 'Sort gratuit de l\'Archimage · ' : ''}Fouille : prenez {fouilleMax === 1 ? '1 carte' : '1 ou 2 cartes'} de la défausse</b>
+                <span className="ligne-btns">
+                  <button type="button" className="btn rouge" disabled={!pick.length} onClick={() => castWith(spellParams())}>
+                    Prendre {pick.length ? `(${pick.length})` : ''}
+                  </button>
+                  {archiCard
+                    ? <button type="button" className="btn" onClick={() => act({ type: 'archimage', cast: false })}>Laisser passer</button>
+                    : <button type="button" className="btn" onClick={resetUi}>Annuler</button>}
+                </span>
+              </div>
+              <div className="cartes-liste">
+                {V.discard.map(c => (
+                  <Carte key={c.id} face={c} w={70} state={pick.includes(c.id) ? 'sel' : ''}
+                    onClick={() => setPick(p => (p.includes(c.id) ? p.filter(x => x !== c.id)
+                      : fouilleMax === 1 ? [c.id] : p.length >= fouilleMax ? [...p.slice(1), c.id] : [...p, c.id]))} />
+                ))}
+                {!V.discard.length && <span>La défausse est vide : rien à prendre.</span>}
+              </div>
+            </div>
+          )}
+          {showChest && me.chest && (
+            <div className="popover coffre-vue">
+              <div className="popover-tete"><b>Coffre du Radin</b><button type="button" className="btn" onClick={() => setShowChest(false)}>Fermer</button></div>
+              <div className="cartes-liste">
+                {me.chest.map(c => <Carte key={c.id} face={c} w={70} />)}
+                {!me.chest.length && <span>Coffre vide. Sélectionnez des cartes puis « Ranger au coffre ».</span>}
+              </div>
+            </div>
+          )}
+
+          {discardBar && (
+            <div className="defausse-choix" role="group" aria-label="Cartes choisies pour la défausse (cliquez pour les remettre en main)">
+              {selCards.map((c, i) => {
+                const w = 140, gap = 14, k = selCards.length;
+                const left = (W - (k * w + (k - 1) * gap)) / 2 + i * (w + gap);
+                return (
+                  <div key={c.id} className="defausse-carte" style={{ left }}>
+                    <Carte face={c} w={w} state="x" onClick={() => toggle(c.id)} title="Remettre en main" />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {discardBar && (
+            <div className="barre-defausse">
+              <span className="compte">{me.handCount}<small>/{C.handLimit}</small></span>
+              <div><b>Trop de cartes en main</b><span>Cliquez sur {discardPrompt.n} carte{discardPrompt.n > 1 ? 's' : ''} à défausser{aventurier ? ' (revendues 1 or chacune)' : ''}.</span></div>
+              <button type="button" className="btn rouge" disabled={sel.length !== discardPrompt.n} onClick={() => act({ type: 'discard', cards: sel })}>Défausser {sel.length}/{discardPrompt.n}</button>
+            </div>
+          )}
+
+          {settings && (
+            <div className="popover reglages">
+              <div className="popover-tete"><b>Réglages de la partie</b><button type="button" className="btn" onClick={() => setSettings(false)}>Fermer</button></div>
+              <label>Voir en tant que{' '}
+                <select value={viewer} onChange={e => props.onViewer(+e.target.value)}>
+                  {V.players.map(p => <option key={p.seat} value={p.seat}>{p.name}{props.seats[p.seat] !== 'human' ? ' (IA)' : ''}</option>)}
+                </select>
+              </label>
+              <label><input type="checkbox" checked={props.follow} onChange={e => props.onFollow(e.target.checked)} /> suivre le joueur actif</label>
+              <label>Vitesse des IA{' '}
+                <select value={props.speed} onChange={e => props.onSpeed(+e.target.value)}>
+                  <option value={1200}>lente</option><option value={300}>normale</option><option value={30}>rapide</option>
+                </select>
+              </label>
+              <div className="sieges">
+                {V.players.map(p => <label key={p.seat}><span>{p.name}</span><SeatSelect value={props.seats[p.seat]} onChange={k => props.onSeat(p.seat, k)} /></label>)}
+              </div>
+              <div className="ligne-btns">
+                <button type="button" className="btn" onClick={props.onRandom} title="Joue une action au hasard pour le joueur qui doit agir">Coup au hasard</button>
+                <button type="button" className="btn" onClick={props.onUndo}>Annuler</button>
+                <button type="button" className="btn" onClick={props.onExport}>Exporter le journal</button>
+              </div>
+              <div className="ligne-btns">
+                <button type="button" className="btn" onClick={props.onTextView}>Vue texte</button>
+                <button type="button" className="btn rouge" onClick={props.onQuit}>Quitter la partie</button>
+              </div>
+            </div>
+          )}
+
+          {journal && <Journal V={V} onClose={() => { setJournal(false); writePref('potion.journal', false); }} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Portrait(p: {
+  seat: number; name: string; gold: number; pots: number; prestige: number; active: boolean; ai: boolean;
+  perms: string[]; roles?: string[]; target: boolean; onClick?: () => void;
+}) {
+  return (
+    <div className={'portrait' + (p.target ? ' cible' : '')} onClick={p.onClick} title={`${p.name} · ${p.prestige} prestige${p.ai ? ' · IA' : ''}`}>
+      <div className={'portrait-rond' + (p.active ? ' actif' : '')}><img src={avatarSrc(p.seat)} alt="" /></div>
+      <div className="plaque">{p.name}</div>
+      <span className="fiole" title="Potions validées"><img src="/img/potion.webp" alt="" /><b>{p.pots}</b></span>
+      <span className="piece" title="Or"><img src="/img/piece.webp" alt="" /><b>{p.gold}</b></span>
+      <span className="prestige-adv">{p.prestige} pts</span>
+      {p.active && <span className="joue">Joue…</span>}
+      {p.ai && <span className="ia" title="Joué par une IA"><Icon k="robot" size={13} color="#1B2233" sw={2.2} /></span>}
+      {p.perms.length > 0 && <span className="perm adv" title={p.perms.join(', ')}><Icon k="dp" size={15} color="#4B5BB8" sw={2.2} />{p.perms.length > 1 ? p.perms.length : ''}</span>}
+      {p.roles && p.roles.length > 0 && <span className="roles-reveles">{p.roles.join(' + ')}</span>}
+    </div>
+  );
+}
+
+function StatePill({ c }: { c: GameView['players'][number]['cauldrons'][number] }) {
+  if (c.state === 'pending') return <span className="etat" style={{ background: '#F0927E' }} title="Commande en attente après une Surchauffe : chaudron vide, ingrédients revenus en main"><Icon k="flame" size={12} color="#1B2233" sw={2.4} />En attente</span>;
+  if (c.delay) return <span className="etat" style={{ background: '#9ED6EA' }}><Icon k="snow" size={12} color="#1B2233" sw={2.4} />Retardée {c.delay}</span>;
+  return <span className="etat" style={{ background: '#F0B35A' }}><Icon k="flame" size={12} color="#1B2233" sw={2.4} />En décoction</span>;
+}
+
+function Journal({ V, onClose }: { V: GameView; onClose: () => void }) {
+  return (
+    <aside className="journal-tiroir">
+      <div className="popover-tete"><b>Journal</b><button type="button" className="btn clair" onClick={onClose}>Fermer</button></div>
+      <div className="journal-liste">
+        {V.events.slice().reverse().slice(0, 300).map((e, i) => (
+          <div key={i} className={'ev ev-' + e.type + (e.vis !== 'all' ? ' prive' : '')}>
+            <span className="ev-phase">[{e.phase}]</span>{' '}
+            {e.seat != null && <i className="ev-pastille" style={{ background: SEAT_COLOR[e.seat % SEAT_COLOR.length] }} />}
+            {e.text}
+          </div>
+        ))}
+      </div>
+    </aside>
+  );
+}
+
+export type CastParamsFn = (params: { target?: number; cauldron?: number; take?: string; give?: string[]; pick?: string[] }) => void;
+export type { CardFace };

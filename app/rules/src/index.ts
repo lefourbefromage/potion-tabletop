@@ -5,3 +5,4 @@ export * from './view';
 export * from './random-player';
 export * from './ai/v2';
 export * from './ai/bots';
+export * from './stats';

@@ -1,7 +1,7 @@
 // Données de jeu — règles V2.1 (V2 du 18/11 telle que codée dans engine.js + changements validés par Vincent).
 import type { AttackKind, Config, Fam, Rarity, RoleId, SortKind, BonusKind } from './types';
 
-export const RULES_VERSION = 'V2.1';
+export const RULES_VERSION = 'V2.2';
 
 export const FAMS: Fam[] = ['H', 'O', 'M', 'L'];
 export const FAM_NAME: Record<Fam, string> = { H: 'Herbe', O: 'Occulte', M: 'Minéral', L: 'Légendaire' };
@@ -63,6 +63,7 @@ export function defaultConfig(): Config {
       stagiaire: [3, 2], troc: [2, 1], distraction: [2, 3], fouille: [2, 1],
     },
     reservePlaces: true,
+    refillPlaces: true,
     cmdGold: 2, cmdGoldLeg: 2, geniePts: 8,
     rolesPerPlayer: [0, 0, 2, 2, 1, 1],
     roles: {

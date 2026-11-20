@@ -12,7 +12,7 @@ function checkConservation(G: GameState) {
   const C = defaultConfig();
   const ids: string[] = [];
   const add = (cs: { id: string; ghost?: boolean }[]) => cs.forEach(c => { if (!c.ghost) ids.push(c.id); });
-  add(G.items); add(G.sorts); add(G.discard); add(G.merchant); add(G.magician); add(G.removed.cards);
+  add(G.items); add(G.sorts); add(G.discard); add(G.sortDiscard); add(G.merchant); add(G.magician); add(G.removed.cards);
   for (const p of G.players) { add(p.hand); add(p.chest); add(p.perms); p.cauldrons.forEach(c => add(c.slots)); expect(p.gold).toBeGreaterThanOrEqual(0); }
   for (const pr of G.prompts) {
     if (pr.kind === 'archimage' || pr.kind === 'ghoul') add([pr.card]);
@@ -118,6 +118,43 @@ describe('règles', () => {
     expect(() => act(G, { type: 'cast', card: 'x2', target: t })).toThrow(/déjà joué/);
   });
 
+  it('marché (V2.2) : après le tour d\'un joueur, la boutique et le magicien sont complétés', () => {
+    let G = clearPrompts(start());
+    const a = G.current;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    // on vide une partie des étals comme si le joueur avait tout acheté
+    G.discard.push(...G.merchant.splice(0, 4));
+    G.sortDiscard.push(...G.magician.splice(0, 2));
+    const keep = [...G.merchant, ...G.magician].map(c => c.id);
+    G = clearPrompts(act(G, { type: 'endTurn' }));
+    expect(G.current).not.toBe(a);
+    expect(G.merchant.length).toBe(G.config.merchantItems);
+    expect(G.magician.length).toBe(G.config.magicSorts);
+    // les cartes restées sur les étals ne bougent pas
+    const now = [...G.merchant, ...G.magician].map(c => c.id);
+    for (const id of keep) expect(now).toContain(id);
+  });
+
+  it('défausse des sorts (V2.2) : un sort joué y va, elle refait la pile des sorts quand celle-ci est vide', () => {
+    let G = clearPrompts(start());
+    const a = G.current, t = (a + 1) % 3;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    G.players[a].hand.push({ id: 'x1', t: 'sort', k: 'gobelin' });
+    stripSorts(G, t, 'parchemin');
+    G = clearPrompts(act(G, { type: 'cast', card: 'x1', target: t }));
+    expect(G.sortDiscard.map(c => c.id)).toContain('x1');
+    expect(G.sorts.some(c => c.id === 'x1')).toBe(false);
+    expect(viewFor(G, t).sortDiscard.map(c => c.id)).toContain('x1');
+    // pile des sorts vide : la pioche suivante remélange la défausse des sorts
+    G.sortDiscard.push(...G.sorts.splice(0));
+    const nSorts = G.sortDiscard.length;
+    G = clearPrompts(act(G, { type: 'endTurn' }));
+    G = act(G, { type: 'draw' });
+    expect(G.sortDiscard.length).toBe(0);
+    expect(G.sorts.length).toBe(nSorts - 1);
+    expect(G.events.some(e => e.type === 'reshuffle' && /sorts/.test(e.text))).toBe(true);
+  });
+
   it('Gobelin + Parchemin : la cible réagit et l\'attaque est annulée', () => {
     let G = clearPrompts(start());
     const a = G.current, t = (a + 1) % 3;
@@ -201,7 +238,9 @@ describe('règles', () => {
     const before = G.players[seat].prestige;
     G = clearPrompts(act(G, { type: 'brew', cauldron: 0, entry: ei, cards: cards.map(c => c.id) }));
     expect(G.players[seat].prestige).toBeGreaterThan(before);
-    expect(G.board[ei].kind).toBe('free');
+    // V2.2 : la place validée reçoit tout de suite une nouvelle commande
+    expect(G.board[ei].kind).toBe('cmd');
+    expect((G.board[ei] as { cmd: Command }).cmd.id).not.toBe(cmd.id);
     // le chaudron vidé dans le tour ne resert pas
     const next = firstCmd(G);
     const more = cardsFor(next.cmd, 'm');
@@ -241,5 +280,19 @@ describe('règles', () => {
     expect(v.players[0].roles).not.toBeNull();
     expect(v.seed).toBeNull();
     expect(JSON.stringify(v)).not.toContain('"rng"');
+  });
+
+  it('la vue ne trahit pas un rôle secret par les invites ni par le réemploi de l\'Alchimiste', () => {
+    const G = structuredClone(start(3, 7));
+    const cur = G.current, other = (cur + 1) % 3;
+    G.alchiReuseLeft = 1; // tour d'un Alchimiste
+    G.prompts = [{ kind: 'archimage', seat: cur, card: { id: 'sx', t: 'sort', k: 'troc' } }];
+    const theirs = viewFor(G, other);
+    expect(theirs.alchiReuseLeft).toBe(0);
+    expect(theirs.prompts[0]).toEqual({ kind: 'hidden', seat: cur, hidden: true });
+    expect(JSON.stringify(theirs.prompts)).not.toContain('archimage');
+    const mine = viewFor(G, cur);
+    expect(mine.alchiReuseLeft).toBe(1);
+    expect(mine.prompts[0].kind).toBe('archimage');
   });
 });

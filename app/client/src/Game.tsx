@@ -72,7 +72,7 @@ export function GameScreen(props: Props) {
       <div className="columns">
         <div className="col-main">
           <Board V={V} />
-          <Market V={V} myTurn={myTurn} gold={me.gold} hasTicket={!!me.hand?.some(c => c.t === 'bonus' && c.k === 'ticket')} act={act} />
+          {shopsOpen(G) && <Market V={V} myTurn={myTurn} gold={me.gold} hasTicket={!!me.hand?.some(c => c.t === 'bonus' && c.k === 'ticket')} act={act} />}
 
           <section className="panel me">
             <h2>{me.name} — {me.gold} or · {me.prestige} prestige{me.roles?.length ? ` · ${me.roles.map(r => ROLE_NAME[r]).join(' + ')}` : ''}</h2>
@@ -167,7 +167,7 @@ function Market({ V, myTurn, gold, hasTicket, act }: { V: GameView; myTurn: bool
   const buying = myTurn && V.step === 'market';
   return (
     <section className="panel">
-      <h2>Marché {V.phase === V.config.phases && <span className="warn">fermé (nouvelle lune)</span>}</h2>
+      <h2>Marché</h2>
       <div className="market">
         <div>
           <h3>Commerçant</h3>

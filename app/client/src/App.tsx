@@ -3,8 +3,11 @@ import {
   AI_PROFILES, RULES_VERSION, RuleError, activeSeat, applyAction, createBot, createGame, defaultConfig, randomStep, replay,
   type Action, type Bot, type GameLog, type GameState,
 } from '@potion/rules';
+import { Accueil } from './Accueil';
 import { GameScreen } from './Game';
-import { SeatSelect, type SeatKind } from './seats';
+import { Plateau } from './plateau/Plateau';
+import { StatsPage } from './Stats';
+import { type SeatKind } from './seats';
 
 type Session = { G: GameState; log: GameLog; seats: SeatKind[] };
 
@@ -16,6 +19,11 @@ export function App() {
   const [viewer, setViewer] = useState(0);
   const [follow, setFollow] = useState(true);
   const [speed, setSpeed] = useState(300);
+  const [page, setPage] = useState<'play' | 'stats'>('play');
+  // plateau dessiné (maquette Claude Design) ou ancienne vue texte, gardée pour déboguer les règles
+  const [textView, setTextView] = useState(false);
+  // suite d'un panier interrompue par une invite (le Génie acheté pose une question) : rejouée après la réponse
+  const [queue, setQueue] = useState<{ seat: number; actions: Action[] } | null>(null);
 
   const botRng = useMemo(() => xorshift(Date.now()), []);
   // une instance de bot par place, recréée si on change le type de joueur
@@ -35,6 +43,8 @@ export function App() {
     const G = createGame(players, seed, config);
     bots.current.clear();
     setSession({ G, log: { rulesVersion: RULES_VERSION, config, seed, players, actions: [] }, seats });
+    setViewer(Math.max(0, seats.indexOf('human')));
+    setQueue(null);
     setError(null);
   }
 
@@ -50,6 +60,32 @@ export function App() {
     }
   }
 
+  /** Plusieurs actions d'affilée (panier du marché) : on s'arrête à la première refusée. */
+  function dispatchMany(seat: number, actions: Action[]) {
+    if (!session) return;
+    let s = session;
+    for (let i = 0; i < actions.length; i++) {
+      const action = actions[i];
+      try {
+        const G = applyAction(s.G, seat, action);
+        s = { ...s, G, log: { ...s.log, actions: [...s.log.actions, { seat, action, at: Date.now() }], result: G.result } };
+        if (G.prompts.length && i < actions.length - 1) {
+          setSession(s);
+          setQueue({ seat, actions: actions.slice(i + 1) });
+          setError(null);
+          return;
+        }
+      } catch (e) {
+        if (!(e instanceof RuleError)) throw e;
+        setSession(s);
+        setError(e.message);
+        return;
+      }
+    }
+    setSession(s);
+    setError(null);
+  }
+
   function undo() {
     if (!session || !session.log.actions.length) return;
     // revient à la dernière action d'un joueur humain
@@ -57,6 +93,7 @@ export function App() {
     do actions.pop(); while (actions.length && session.seats[actions[actions.length - 1].seat] !== 'human');
     const log = { ...session.log, actions };
     setSession({ ...session, G: replay(log), log });
+    setQueue(null);
     setError(null);
   }
 
@@ -74,6 +111,8 @@ export function App() {
       const log = JSON.parse(txt) as GameLog;
       bots.current.clear();
       setSession({ G: replay(log), log, seats: log.players.map(() => 'human') });
+      setViewer(0);
+      setQueue(null);
       setError(null);
     }).catch(e => setError(`Journal illisible : ${e.message}`));
   }
@@ -83,6 +122,14 @@ export function App() {
   useEffect(() => {
     if (session && follow && session.seats[active] === 'human') setViewer(active);
   }, [session, follow, active]);
+
+  // reprise du panier une fois l'invite réglée (si c'est toujours au même joueur d'acheter)
+  useEffect(() => {
+    if (!session || !queue || session.G.prompts.length) return;
+    const q = queue;
+    setQueue(null);
+    if (activeSeat(session.G) === q.seat && session.G.step === 'market') dispatchMany(q.seat, q.actions);
+  }, [session, queue]);
 
   // les IA jouent toutes seules
   useEffect(() => {
@@ -94,54 +141,35 @@ export function App() {
     return () => clearTimeout(t);
   }, [session, active, speed]);
 
-  if (!session) return <Setup onStart={start} onImport={importLog} error={error} />;
+  if (page === 'stats') return <StatsPage onBack={() => setPage('play')} />;
+  if (!session) return <Accueil onStart={start} onImport={importLog} onStats={() => setPage('stats')} error={error} />;
 
-  return (
-    <GameScreen
-      G={session.G}
-      viewer={viewer}
-      seats={session.seats}
-      follow={follow}
-      error={error}
-      speed={speed}
-      onSpeed={setSpeed}
-      onViewer={setViewer}
-      onFollow={setFollow}
-      onAction={a => dispatch(viewer, a)}
-      onRandom={() => { const s = randomStep(session.G, botRng); dispatch(s.seat, s.action); }}
-      onUndo={undo}
-      onExport={exportLog}
-      onQuit={() => { if (confirm('Quitter la partie ?')) setSession(null); }}
-      onSeat={(seat, kind) => setSession({ ...session, seats: session.seats.map((k, i) => (i === seat ? kind : k)) })}
-    />
-  );
-}
+  const common = {
+    G: session.G,
+    viewer,
+    seats: session.seats,
+    follow,
+    error,
+    speed,
+    onSpeed: setSpeed,
+    onViewer: setViewer,
+    onFollow: setFollow,
+    onAction: (a: Action) => dispatch(viewer, a),
+    onRandom: () => { const s = randomStep(session.G, botRng); dispatch(s.seat, s.action); },
+    onUndo: undo,
+    onExport: exportLog,
+    // partie terminée : retour direct à l'accueil ; en cours : on demande confirmation
+    onQuit: () => { if (session.G.step === 'over' || confirm('Quitter la partie ?')) { setSession(null); setTextView(false); } },
+    onSeat: (seat: number, kind: SeatKind) => setSession({ ...session, seats: session.seats.map((k, i) => (i === seat ? kind : k)) }),
+  };
 
-function Setup({ onStart, onImport, error }: { onStart: (n: string[], seed: number, seats: SeatKind[]) => void; onImport: (f: File) => void; error: string | null }) {
-  const [n, setN] = useState(3);
-  const [names, setNames] = useState(['Vincent', 'Lisa', 'Joueur 3', 'Joueur 4', 'Joueur 5']);
-  const [seats, setSeats] = useState<SeatKind[]>(['human', 'v2:0', 'v2:1', 'v2:2', 'v2:4']);
-  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
-  return (
-    <div className="setup">
-      <h1>Potion — prototype des règles ({RULES_VERSION})</h1>
-      <p className="muted">Partie locale sur un seul écran, sans design. Le client utilise le même moteur que le futur serveur.</p>
-      <label>Nombre de joueurs{' '}
-        <select value={n} onChange={e => setN(+e.target.value)}>{[2, 3, 4, 5].map(k => <option key={k}>{k}</option>)}</select>
-      </label>
-      {Array.from({ length: n }, (_, i) => (
-        <div key={i} className="row">
-          <input value={names[i]} onChange={e => setNames(names.map((x, j) => (j === i ? e.target.value : x)))} />
-          <SeatSelect value={seats[i]} onChange={k => setSeats(seats.map((x, j) => (j === i ? k : x)))} />
-        </div>
-      ))}
-      <p className="muted small">IA aléatoire : joue n'importe quel coup autorisé. IA v2 : l'IA du simulateur ; le style change son goût pour les attaques et pour son bonus de rôle.</p>
-      <label>Graine <input type="number" value={seed} onChange={e => setSeed(+e.target.value)} /></label>
-      <div className="row">
-        <button className="primary" onClick={() => onStart(names.slice(0, n), seed, seats.slice(0, n))}>Commencer</button>
-        <label className="file">Rejouer un journal… <input type="file" accept=".json" onChange={e => e.target.files?.[0] && onImport(e.target.files[0])} /></label>
-      </div>
-      {error && <p className="error">{error}</p>}
-    </div>
-  );
+  if (textView) {
+    return (
+      <>
+        <button className="back-to-board" onClick={() => setTextView(false)}>Revenir au plateau</button>
+        <GameScreen {...common} />
+      </>
+    );
+  }
+  return <Plateau {...common} onActions={as => dispatchMany(viewer, as)} onTextView={() => setTextView(true)} />;
 }

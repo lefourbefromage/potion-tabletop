@@ -1,0 +1,89 @@
+/* Accueil / création de partie — palette et typo de la maquette (Officine lunaire). */
+.accueil {
+  min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column;
+  background: url(/img/planches.webp) 0 0 / 627px 627px repeat, #2A3446;
+  color: #F1E8D4; font-family: Alegreya, serif;
+}
+.accueil button, .accueil input, .accueil select { margin: 0; font-family: Alegreya, serif; }
+.accueil input:focus-visible, .accueil select:focus-visible, .accueil button:focus-visible { outline: 3px solid #E3C27E; outline-offset: 2px; }
+
+.acc-barre { display: flex; align-items: center; gap: 16px; padding: 14px 32px; background: #0E1626; border-bottom: 2px solid #05080F; }
+.acc-logo { font-family: 'Pirata One', serif; font-size: 30px; color: #E3C27E; }
+.acc-barre nav { margin-left: auto; display: flex; gap: 10px; }
+.acc-lien {
+  height: 44px; padding: 0 14px; box-sizing: border-box; border-radius: 8px; border: 1px solid #2E3A52; background: transparent;
+  display: flex; align-items: center; gap: 8px; color: #F1E8D4; font-weight: 700; font-size: 16px; cursor: pointer; position: relative;
+}
+.acc-lien:hover { border-color: #E3C27E; }
+.acc-lien input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+.acc-main {
+  flex: 1; width: 100%; max-width: 1260px; margin: 0 auto; padding: 32px 32px 40px; box-sizing: border-box;
+  display: flex; flex-wrap: wrap; gap: 56px; align-items: center;
+}
+.acc-titre { flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 22px; }
+.acc-lunes { display: flex; gap: 8px; align-items: center; }
+.acc-lunes img { width: 30px; height: 30px; object-fit: contain; }
+.acc-lunes img.pleine { width: 46px; height: 46px; }
+.acc-titre h1 { margin: 0; font-family: 'Pirata One', serif; font-weight: 400; font-size: 150px; line-height: 0.85; color: #F1E8D4; text-shadow: 0 6px 0 #0E1626; }
+.acc-titre p { margin: 0; max-width: 520px; font-size: 22px; line-height: 1.45; color: #E4DCC8; }
+.acc-cartes { display: flex; padding: 26px 0 0 10px; }
+.acc-cartes > * { flex: none; }
+.acc-cartes img { width: 150px; height: 210px; object-fit: cover; border-radius: 10px; box-shadow: 0 8px 0 rgba(0,0,0,.35); }
+.acc-cartes img:nth-child(1) { transform: rotate(-9deg); margin-right: -36px; }
+.acc-cartes img:nth-child(2) { transform: translateY(-18px); margin-right: -36px; position: relative; z-index: 2; }
+.acc-cartes > :nth-child(3) { transform: rotate(9deg); }
+
+.acc-parchemin {
+  flex: 1 1 460px; min-width: 0; max-width: 540px; background: #F1E8D4; color: #2E241B; border: 3px solid #1B2233; border-radius: 14px;
+  padding: 22px 28px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 0 rgba(0,0,0,.35);
+}
+.acc-parchemin h2 { margin: 0; font-family: 'Pirata One', serif; font-weight: 400; font-size: 38px; line-height: 1; }
+.acc-sous { margin: 4px 0 0; font-size: 16px; color: #5E5040; }
+.acc-parchemin fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.acc-parchemin legend { font-size: 16px; font-weight: 700; padding: 0; margin-bottom: 8px; }
+
+.acc-nombre [role=radiogroup] { display: flex; gap: 8px; }
+.acc-nombre label {
+  flex: 1; height: 46px; border-radius: 8px; border: 2px solid #1B2233; display: flex; align-items: center; justify-content: center;
+  font-family: 'Pirata One', serif; font-size: 26px; cursor: pointer; position: relative;
+}
+.acc-nombre label.on { border: 3px solid #C2412F; background: #F6DCD4; }
+.acc-nombre label:focus-within { outline: 3px solid #E3C27E; outline-offset: 2px; }
+.acc-nombre input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+
+.acc-joueurs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.acc-joueurs li { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 10px; border-radius: 10px; background: #FBF6EA; border: 2px solid #1B2233; }
+.acc-avatar { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; border: 3px solid; box-shadow: 0 0 0 2px #1B2233; flex: none; }
+.acc-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.acc-joueurs li > input {
+  flex: 1; min-width: 0; height: 40px; border-radius: 8px; border: 2px solid transparent; background: transparent;
+  color: #2E241B; padding: 0 8px; font-size: 19px; font-weight: 700;
+}
+.acc-joueurs li > input:hover, .acc-joueurs li > input:focus { border-color: #B8A888; background: #FFFDF6; }
+.acc-ia { display: flex; align-items: center; gap: 6px; flex: none; }
+.acc-ia select {
+  height: 40px; max-width: 220px; border-radius: 8px; border: 2px solid #1B2233; background: #F1E8D4; color: #2E241B;
+  padding: 0 8px; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.acc-note { margin: 8px 0 0; font-size: 14px; line-height: 1.35; color: #5E5040; }
+
+.acc-reglages { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+.acc-version { flex: 1 1 220px; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border-radius: 8px; background: #E8DCC2; font-size: 14px; color: #5E5040; }
+.acc-version b { font-family: 'Pirata One', serif; font-weight: 400; font-size: 24px; color: #8A5A10; }
+.acc-graine { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+.acc-graine input { width: 120px; height: 44px; box-sizing: border-box; border-radius: 8px; border: 2px solid #1B2233; background: #FBF6EA; color: #2E241B; padding: 0 10px; font-size: 16px; }
+.acc-graine button { width: 44px; height: 44px; border-radius: 8px; border: 2px solid #1B2233; background: #F1E8D4; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+
+.acc-erreur { margin: 0; padding: 10px 14px; border-radius: 8px; background: #F6DCD4; border: 2px solid #C2412F; color: #7A2016; font-weight: 700; }
+
+.acc-commencer {
+  height: 72px; border: 0; padding: 0 0 4px; cursor: pointer;
+  background: url(/img/bouton.webp) center / 100% 100% no-repeat;
+  font-family: 'Pirata One', serif !important; font-size: 30px; color: #2E241B;
+}
+.acc-commencer:hover { filter: brightness(1.06); }
+.acc-commencer:disabled { filter: grayscale(.8) opacity(.6); cursor: not-allowed; }
+
+.acc-pied { padding: 14px 32px; display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; color: #C9C3B2; background: #0E1626; border-top: 2px solid #05080F; }
+.acc-pied .droite { margin-left: auto; }
