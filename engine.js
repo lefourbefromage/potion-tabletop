@@ -702,7 +702,7 @@
           if (v > d) { tgt.gold -= g2; p.gold += g2; G.stats.thiefGold = (G.stats.thiefGold || 0) + g2; L(`  ${name(p)} (Chapardeuse) détrousse ${name(tgt)} : ${g2} pièces.`); }
         }
       }
-      if (hasRole(p, 'Chapardeuse') && C.thiefDice && C.thiefDiceFree && !C.thiefMarket) {
+      if (hasRole(p, 'Chapardeuse') && C.thiefDice && C.thiefDiceFree && !C.thiefMarket && !C.thiefLarcin) { // ancien duel aux dés : pas avec le Larcin (corrigé le 20/11, il restait actif)
         const tgt = P.filter(q => q !== p && q.gold > 0).sort((a, b) => b.gold - a.gold)[0];
         if (tgt) { G.stats.thiefTries = (G.stats.thiefTries || 0) + 1; const v = 1 + Math.floor(R() * 6), d = 1 + Math.floor(R() * 6); let got = 0;
           if (v === 6) got = Math.min(tgt.gold, C.thiefSix || 2); else if (d <= v) got = Math.min(tgt.gold, C.thiefWin || 1);
@@ -751,9 +751,7 @@
       if (G.phase >= C.fullMoon && p.hand.filter(c => c.t === 'sort').length < _hs) p.casts = (p.casts || 0) + 1;
       { const nc = Math.max(0, _cnt0 - p.hand.filter(c => c.t === 'sort').length); G.stats.cast = (G.stats.cast || 0) + nc; if (hasRole(p, 'Archimage')) p.prestige = (p.prestige || 0) + nc * (C.archiCastBonus || 0); }
       // Bourse gardée en main (bourseKeep) : ouverte quand les 4 cartes tiennent dans la main, ou au dernier tour
-      if (C.bourseKeep) for (let b = p.hand.find(c => c.t === 'bonus' && c.k === 'bourse'); b && (p.hand.length + 3 <= C.handLimit || lastPhase()); b = p.hand.find(c => c.t === 'bonus' && c.k === 'bourse')) {
-        p.hand.splice(p.hand.indexOf(b), 1); openBourse(p, b);
-      }
+      openBourses(p);
       // Radine (coffre 'move1') : reprend 1 Item du coffre s'il complète une commande ce tour-ci (c'est alors son mouvement du tour)
       if (hasRole(p, 'Radine') && C.collChest && C.chestMode === 'move1' && p.chest && p.chest.length && !p._chestMoved && p.caul.some(c => c.state === 'fill' && !c.cmd)) {
         const ready = (h) => G.board.some(cmd => FAM.every(f => need(cmd)[f] <= h[f]));
@@ -765,6 +763,7 @@
       }
       // 4. brassage
       brew(p);
+      openBourses(p, true); // la Bourse s'ouvre à tout moment : aussi après le brassage, quand la main s'est vidée (comme l'IA de l'appli)
       // 5. limite de main
       if (hasRole(p, 'Radine') && C.collChest && C.chestMode === 'move1') {
         // range 1 Item (le moins utile, pas le Génie) si elle n'a pas déjà repris un Item ce tour-ci
@@ -802,6 +801,14 @@
       if (c.t === 'bonus' && c.k === 'chaudron' && p.caul.length < 2) { p.caul.push(newCaul()); return; }
       p.hand.push(c);
       if (c.k === 'genie' && C.genieNow) useGenie(p, true);
+    }
+    // Bourse gardée en main (bourseKeep) : ouverte quand les 4 cartes tiennent dans la main, ou au dernier tour.
+    // after : appel après le brassage (C.bourseAfterBrew, true par défaut ; false = ancien comportement, avant le brassage seulement)
+    function openBourses(p, after) {
+      if (!C.bourseKeep || (after && C.bourseAfterBrew === false)) return;
+      for (let b = p.hand.find(c => c.t === 'bonus' && c.k === 'bourse'); b && (p.hand.length + 3 <= C.handLimit || lastPhase()); b = p.hand.find(c => c.t === 'bonus' && c.k === 'bourse')) {
+        p.hand.splice(p.hand.indexOf(b), 1); openBourse(p, b);
+      }
     }
     function openBourse(p, c) {
       toDiscard(p, c); G.stats.bourses = (G.stats.bourses || 0) + 1;

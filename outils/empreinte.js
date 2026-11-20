@@ -1,7 +1,7 @@
 // Usage : node outils/empreinte.js [1|2]
 // Empreinte des résultats du moteur (config par défaut, seeds fixes), pour l'IA v1 et/ou v2.
 // Sert à vérifier qu'un changement « sans effet sur le jeu » (refactor, mise en forme) ne change rien.
-// Règles du 20/11 (cartes, tableau, défausse des sorts, étals) : v1 abac4d95a9f80c070c2b7cf9fb10d689570e0197, v2 379366f28a763434fd7ed2dde3a0d6b5640fd99e.
+// Règles du 20/11 (Bourse ouverte aussi après le brassage, Chapardeuse sans duel aux dés) : v1 80790c032e710fa9816152c7e3d51b30d50c8721, v2 54b47da4d8e347cad042291cd6c1c3849ca4a668.
 // (Règles du 18/11, anciens noms de rôles : v1 2368299e3fd89804afccedba2db29806ae11ade4, v2 7cda20e0580cd0d7b1f02024a7ad6fa89eeb56c0.)
 const S = require('../engine.js');
 const crypto = require('crypto');
