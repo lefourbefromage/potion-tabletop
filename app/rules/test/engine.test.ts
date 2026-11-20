@@ -330,10 +330,10 @@ describe('règles', () => {
     expect(G.players[t].cauldrons[0].delay).toBe(1);
   });
 
-  it('Chapardeuse : ses attaques sont arrêtées par les défenses permanentes', () => {
+  it('Voleur : ses attaques sont arrêtées par les défenses permanentes', () => {
     let G = clearPrompts(start(3, 9));
     const a = G.current, t = (a + 1) % 3;
-    G.players[a].roles = ['chapardeuse'];
+    G.players[a].roles = ['voleur'];
     G = clearPrompts(act(G, { type: 'draw' }));
     G.players[a].hand.push({ id: 'gob', t: 'sort', k: 'gobelin' });
     stripSorts(G, a, 'distraction');

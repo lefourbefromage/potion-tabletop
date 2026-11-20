@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path');
 const S = require('./engine.js');
 const base = require('./outils/profils.js'); // tous au même niveau (voir outils/profils.js)
-const NOMS = { Ingénieur: 'Ingénieuse', Crafteur: 'Ingénieuse', Aventurier: 'Glaneuse', Voleur: 'Chapardeuse', Radin: 'Radine', Curieux: 'Radine', Collectionneur: 'Radine' }; // anciens noms acceptés
+const NOMS = { Ingénieur: 'Ingénieuse', Crafteur: 'Ingénieuse', Aventurier: 'Glaneuse', Chapardeuse: 'Voleur', Radin: 'Radine', Curieux: 'Radine', Collectionneur: 'Radine' }; // anciens noms acceptés
 const arg = process.argv[2] || 'Archimage';
 const role = NOMS[arg] || arg;
 const N = +process.argv[3] || 2500;

@@ -228,7 +228,7 @@ function attackValue(x: X, q: Player, k: AttackKind) {
 function blockChance(x: X, q: Player, k: AttackKind) {
   const dis = x.p.hand.some(c => c.t === 'sort' && c.k === 'distraction');
   const perm = PERM_FOR[k];
-  if (perm && q.perms.some(c => c.k === perm) && !(x.C.roles.chapardeuseIgnoresPerm && hasRole(x.p, 'chapardeuse'))) return dis ? 0.15 : 1;
+  if (perm && q.perms.some(c => c.k === perm) && !(x.C.roles.voleurIgnoresPerm && hasRole(x.p, 'voleur'))) return dis ? 0.15 : 1;
   const tot = Object.values(x.C.sorts).reduce((s, v) => s + v[0], 0);
   const share = x.C.sorts[DEF_FOR[k]][0] / Math.max(1, tot) * 0.3;
   const pb = 1 - Math.pow(1 - share, q.hand.length);

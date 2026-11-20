@@ -22,10 +22,10 @@ export const SORT_NAME: Record<SortKind, string> = {
 };
 
 export const ROLE_NAME: Record<RoleId, string> = {
-  ingenieuse: 'Ingénieuse', glaneuse: 'Glaneuse', chapardeuse: 'Chapardeuse', radine: 'Radine',
+  ingenieuse: 'Ingénieuse', glaneuse: 'Glaneuse', voleur: 'Voleur', radine: 'Radine',
   archimage: 'Archimage', alchimiste: 'Alchimiste', necromancien: 'Nécromancien',
 };
-export const ROLES: RoleId[] = ['ingenieuse', 'glaneuse', 'chapardeuse', 'radine', 'archimage', 'alchimiste', 'necromancien'];
+export const ROLES: RoleId[] = ['ingenieuse', 'glaneuse', 'voleur', 'radine', 'archimage', 'alchimiste', 'necromancien'];
 
 export const PHASE_NAME = [
   '', 'Premier croissant', 'Premier quartier', 'Gibbeuse croissante', 'Pleine lune',
@@ -60,7 +60,7 @@ export function defaultConfig(): Config {
     rolesPerPlayer: D.rolesPerPlayer.slice(),
     roles: {
       ...D.roles,
-      chapardeuseIgnoresPerm: false,
+      voleurIgnoresPerm: false,
       archimageFixed: 0,
     },
   };

@@ -61,7 +61,7 @@ Vérifier en posant 4 copies côte à côte (en CSS : `background: url(fond.webp
 
 ## Prompt
 
-Joindre **guide-composition.png** (jamais le calque ni le wireframe) + 2 cartes Rôle en référence de style (Chapardeuse pour l'étal, Alchimiste pour le rendu), puis :
+Joindre **guide-composition.png** (jamais le calque ni le wireframe) + 2 cartes Rôle en référence de style (Voleur pour l'étal, Alchimiste pour le rendu), puis :
 
 ```
 Voici un guide de composition (la première image) et deux cartes de mon jeu de société en référence de style.

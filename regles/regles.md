@@ -39,7 +39,7 @@ Il n'y a pas de chaudron à part : les ingrédients d'une potion se posent face 
 
 À votre tour, faites ces étapes dans l'ordre.
 
-1. **Validation.** Si une de vos potions a décocté depuis votre tour précédent, retournez ses cartes et validez-la (voir Commandes et décoction). À partir de la pleine lune, utilisez aussi les pouvoirs de début de tour de votre rôle (Chapardeuse, Archimage, Nécromancien, Radine).
+1. **Validation.** Si une de vos potions a décocté depuis votre tour précédent, retournez ses cartes et validez-la (voir Commandes et décoction). À partir de la pleine lune, utilisez aussi les pouvoirs de début de tour de votre rôle (Voleur, Archimage, Nécromancien, Radine).
 2. **Action principale, au choix :**
    - **Piocher** 2 cartes Items et 1 carte Sort ;
    - **ou aller au marché** : achetez autant que votre or le permet chez le commerçant et le magicien.
@@ -157,7 +157,7 @@ Au début de la pleine lune, chaque joueur tire un rôle au hasard et le garde s
 | --- | --- | --- |
 | Ingénieuse | Récupération : quand elle valide une commande, elle reprend en main 1 de ses ingrédients (jamais un Légendaire). | 1 point pour 2 commandes validées. |
 | Glaneuse | Grand panier : quand elle pioche, elle prend 3 cartes Items au lieu de 2. Brocante : à tout moment, elle peut revendre des cartes de sa main 1 pièce chacune, y compris celles qu'elle devrait défausser (c'est la seule à pouvoir revendre). | 1 point par commande Épique ou Légendaire validée. |
-| Chapardeuse | Larcin : chaque tour, en plus de son action, elle prend gratuitement 1 carte de son choix chez le commerçant (jamais un Légendaire ; rien pendant la nouvelle lune, quand le marché est fermé). | Aucun : seules ses commandes comptent. |
+| Voleur | Larcin : chaque tour, en plus de son action, il prend gratuitement 1 carte de son choix chez le commerçant (jamais un Légendaire ; rien pendant la nouvelle lune, quand le marché est fermé). | Aucun : seules ses commandes comptent. |
 | Radine | Coffre : jusqu'à 3 Items posés devant elle, intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range 1 Item ou en reprend 1. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Item au coffre. | 1 point pour 2 pièces gardées. |
 | Archimage | Chaque tour, pioche 1 sort gratuit et peut le lancer tout de suite, en plus de son sort du tour. S'il ne le lance pas, il le défausse. | 2 points par sort différent en main. |
 | Alchimiste | Transmutation : une fois par tour, il utilise 1 ingrédient comme un autre, comme la Pierre philosophale (jamais comme un Légendaire). Feu vif : un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt. | 1 point par difficulté différente validée (Simple, Rare, Épique, Légendaire) ; +2 points en plus s'il a validé les 4. |

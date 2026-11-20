@@ -26,7 +26,7 @@
   ];
   // Les 35 commandes du jeu : regles/regles.md (tableau « commandes »), lues dans regles/donnees.json.
   const COMMANDES_EXPO = D.commandes.map(c => [c.rarete, c.recette.H, c.recette.O, c.recette.M, c.recette.L]);
-  const ROLES = ['Ingénieuse', 'Glaneuse', 'Chapardeuse', 'Radine', 'Archimage', 'Alchimiste', 'Nécromancien'];
+  const ROLES = ['Ingénieuse', 'Glaneuse', 'Voleur', 'Radine', 'Archimage', 'Alchimiste', 'Nécromancien'];
   const OFFENSIVE = ['souffle', 'surchauffe', 'invisibilite', 'gobelin'];
   const DEF_FOR = { souffle: 'parefeu', gobelin: 'parchemin', invisibilite: 'detection', surchauffe: 'souffle' };
   const PERM_FOR = { souffle: 'flamme', gobelin: 'chevalier', invisibilite: 'chevalier' };
@@ -86,7 +86,7 @@
     Object.assign(C, { // Glaneuse (ex-Aventurier)
       advDiscardGold: true, advBonus: 4, advExtraDraw: D.roles.glaneuseExtraDraw, advMode: 'epicLeg', advEL: D.roles.glaneuseEpicLeg, // +1 pt par commande Épique ou Légendaire validée (17/11)
     });
-    Object.assign(C, { // Chapardeuse (ex-Voleur)
+    Object.assign(C, { // Voleur (un temps « Chapardeuse »)
       thiefRandom: true, thiefMarket: false, negoDiv: 2, negoMul: 1, thiefFixed: 8, thiefThr: 8,
       thiefPower: true, thiefDice: true, thiefDiceFree: true, thiefWin: 1, thiefSix: 2,
       // Larcin (17/11) : chaque tour, 1 objet gratuit au marché (pas de Légendaire) ; plus de dé ni de bonus de fin
@@ -218,9 +218,9 @@
     const lastPhase = () => G.phase === C.phases;
     const turnsLeft = () => C.phases - G.phase; // tours restants après celui-ci
     const shopTurnsAfter = () => Math.max(0, C.newMoonEnd ? C.phases - 1 - G.phase : turnsLeft()); // tours restants avec boutiques ouvertes
-    // valeur d'une pièce gardée : 1 tant qu'il reste du temps, 0 au dernier tour (sauf Chapardeuse)
-    // Chapardeuse qui garde son or pour son bonus de fin (C.thiefBonus === false : Chapardeuse sans bonus)
-    const thiefHoard = (p) => hasRole(p, 'Chapardeuse') && C.thiefBonus !== false;
+    // valeur d'une pièce gardée : 1 tant qu'il reste du temps, 0 au dernier tour (sauf Voleur)
+    // Voleur qui garde son or pour son bonus de fin (C.thiefBonus === false : Voleur sans bonus)
+    const thiefHoard = (p) => hasRole(p, 'Voleur') && C.thiefBonus !== false;
     const coinValue = (p) => {
       if (!(C.scoring === 'prestige' && C.smartSpend)) return 1;
       if (thiefHoard(p) && G.phase >= C.fullMoon) { const near = p.gold <= (C.thiefThr || 0) + 1; return Math.max(Math.min(1, turnsLeft() * 0.3), 1 / (C.negoDiv || 1) + (near ? 1 : 0)); }
@@ -340,7 +340,7 @@
     const distinctCost = (arr) => { const seen = new Set(); let s = 0; for (const c of arr) { if (c.t !== 'ing' && c.t !== 'bonus') continue; const key = c.t === 'ing' ? c.f : c.k; if (seen.has(key)) continue; seen.add(key); s += C.price[key] || 0; } return s; };
     // poids du bonus de fin selon le temps restant (le joueur s'y intéresse de plus en plus)
     const endWeight = (p) => p.pr.objectif * (turnsLeft() === 0 ? 1 : turnsLeft() === 1 ? 0.75 : turnsLeft() === 2 ? 0.4 : 0.15) + (turnsLeft() === 0 ? 0.3 * p.pr.reflexion : 0);
-    // Chapardeuse : refuse une dépense qui le ferait passer sous son objectif de pièces (s'il est atteignable)
+    // Voleur : refuse une dépense qui le ferait passer sous son objectif de pièces (s'il est atteignable)
     function thiefGuard(p, cost) {
       if (!thiefHoard(p) || C.scoring !== 'prestige' || p.pr.reflexion < 0.4) return false;
       const thr = C.thiefThr || 0, after = p.gold - cost;
@@ -361,10 +361,10 @@
     function estSorts(q) { const kn = knownSorts(q).length; return kn + Math.max(0, visibleHand(q) - kn) * 0.3; }
     // soupçon qu'un adversaire a tel rôle, d'après ce qu'on voit à la table (0..1)
     function suspicion(q) {
-      if (C.scoring !== 'prestige' || G.phase < C.fullMoon || C.noRoles) return { Chapardeuse: 0, Radine: 0, Archimage: 0 };
+      if (C.scoring !== 'prestige' || G.phase < C.fullMoon || C.noRoles) return { Voleur: 0, Radine: 0, Archimage: 0 };
       const ns = knownSorts(q).length, nh = visibleHand(q);
       const cl = x => Math.max(0, Math.min(1, x));
-      return { Chapardeuse: cl((q.gold - 4) / 6), Radine: cl((nh - 5) / 3), Archimage: cl((ns - 1) / 3) };
+      return { Voleur: cl((q.gold - 4) / 6), Radine: cl((nh - 5) / 3), Archimage: cl((ns - 1) / 3) };
     }
     // bonus de fin caché estimé (le plus plausible)
     // v2 : n'utilise que l'information publique (nombre de cartes en main, or, sorts achetés à la boutique)
@@ -372,7 +372,7 @@
     function estBonus(q, obs) {
       const s = suspicion(q);
       const cur = ai2(obs) ? Math.min(C.collChest || 3, visibleHand(q)) * CHEST_EST : bonusAs('Radine', q.hand, 0);
-      return Math.max(s.Chapardeuse * bonusAs('Chapardeuse', [], q.gold), s.Radine * cur, s.Archimage * (C.archiPerSort || 0) * estSorts(q));
+      return Math.max(s.Voleur * bonusAs('Voleur', [], q.gold), s.Radine * cur, s.Archimage * (C.archiPerSort || 0) * estSorts(q));
     }
     // menace visible : prestige déjà marqué (public), potions en cours, or, + bonus caché estimé (selon la réflexion de l'observateur)
     function leaderScore(q, obs) {
@@ -402,7 +402,7 @@
       const pl = isPL();
       if (ignore) { G.stats.distracted = (G.stats.distracted || 0) + 1; L(`  Distraction : la protection de ${name(tgt)} est ignorée.`); applyEffect(att, tgt, k, pl); return; }
       const perm = PERM_FOR[k];
-      if (perm && tgt.perm.includes(perm) && !(C.thiefIgnorePerm && hasRole(att, 'Chapardeuse'))) {
+      if (perm && tgt.perm.includes(perm) && !(C.thiefIgnorePerm && hasRole(att, 'Voleur'))) {
         if (C.defenseMode === 'reaction' && useCounter(att, tgt, k)) { applyEffect(att, tgt, k, pl); return; }
         G.stats.blocked++; if (pl) { G.stats.reflected++; applyEffect(tgt, att, k, false); } L(`  ${name(tgt)} est protégé par une défense permanente.`); return;
       }
@@ -521,8 +521,8 @@
       if (C.defenseOneTurn !== false && p.defs.length) { for (const k of p.defs) toDiscard(p, { t: 'sort', k }); G.stats.defExpired = (G.stats.defExpired || 0) + p.defs.length; p.defs = []; }
       L(`${name(p)}${p.role ? ' (' + p.role + ')' : ''} — ${p.gold} or, ${p.hand.length} cartes`);
       if (p.skip) { p.skip--; return; }
-      // v2 : lapsus « oubli du pouvoir de rôle ce tour-ci » (pouvoirs actifs : Archimage, Alchimiste, Chapardeuse, Nécromancien)
-      p._forget = ai2(p) && !!p.role && ['Archimage', 'Alchimiste', 'Chapardeuse', 'Nécromancien'].some(r => hasRole(p, r)) && lapse(p, 'pouvoir', 0.5);
+      // v2 : lapsus « oubli du pouvoir de rôle ce tour-ci » (pouvoirs actifs : Archimage, Alchimiste, Voleur, Nécromancien)
+      p._forget = ai2(p) && !!p.role && ['Archimage', 'Alchimiste', 'Voleur', 'Nécromancien'].some(r => hasRole(p, r)) && lapse(p, 'pouvoir', 0.5);
       // 0. pouvoirs de début de tour
       if (hasRole(p, 'Glaneuse')) {
         const pw = (C.aventurier || {}).power || 'draw1';
@@ -637,17 +637,17 @@
         }
         }
       }
-      // Chapardeuse : chaque tour, retire une défense posée (même permanente) ou vole 1 pièce
-      if (hasRole(p, 'Chapardeuse') && C.thiefPower && !C.thiefDice) {
+      // Voleur : chaque tour, retire une défense posée (même permanente) ou vole 1 pièce
+      if (hasRole(p, 'Voleur') && C.thiefPower && !C.thiefDice) {
         const opp = P.filter(q => q !== p);
         const rich = opp.slice().sort((a, b) => b.gold - a.gold)[0];
         const def = opp.filter(q => q.defs.length || q.perm.length).sort((a, b) => leaderScore(b, p) - leaderScore(a, p))[0];
         const wantDef = def && p.hand.some(c => c.t === 'sort' && OFFENSIVE.includes(c.k)) && R() < 0.5;
-        if (wantDef) { if (def.perm.length) G.discard.push({ t: 'sort', k: def.perm.pop() }); else G.discard.push({ t: 'sort', k: def.defs.pop() }); L(`  ${name(p)} (Chapardeuse) désamorce une défense de ${name(def)}.`); p._thiefDisarm = true; }
-        else if (rich && rich.gold > 0) { rich.gold--; p.gold++; L(`  ${name(p)} (Chapardeuse) vole 1 pièce à ${name(rich)}.`); }
+        if (wantDef) { if (def.perm.length) G.discard.push({ t: 'sort', k: def.perm.pop() }); else G.discard.push({ t: 'sort', k: def.defs.pop() }); L(`  ${name(p)} (Voleur) désamorce une défense de ${name(def)}.`); p._thiefDisarm = true; }
+        else if (rich && rich.gold > 0) { rich.gold--; p.gold++; L(`  ${name(p)} (Voleur) vole 1 pièce à ${name(rich)}.`); }
       }
       // Larcin (C.thiefLarcin) : chaque tour, prend gratuitement un objet du marché (au choix) ou un objet au hasard dans la main d'un joueur
-      if (hasRole(p, 'Chapardeuse') && C.thiefLarcin && !p._forget) {
+      if (hasRole(p, 'Voleur') && C.thiefLarcin && !p._forget) {
         const nd = totalNeeds(p);
         const val = c => c.t === 'ing' ? ingValue(p, c.f, nd) : c.t === 'bonus' ? bonusValue(p, c.k, nd) : 0;
         let best = null, bestV = -1;
@@ -659,16 +659,16 @@
         const tgt = C.thiefLarcinPlayer === false ? null : P.filter(q => q !== p && q.hand.some(c => c.t !== 'sort')).sort((a, b) => leaderScore(b, p) - leaderScore(a, p))[0];
         const evPlayer = tgt ? avgV + 0.5 : -1;
         G.stats.thiefTries = (G.stats.thiefTries || 0) + 1; p.thiefTries = (p.thiefTries || 0) + 1;
-        // thiefSwap : en échange, la Chapardeuse laisse un objet de sa main (le moins utile) au marché ou au joueur volé
+        // thiefSwap : en échange, le Voleur laisse un objet de sa main (le moins utile) au marché ou au joueur volé
         const swap = (dest, got) => { if (!C.thiefSwap) return; const mine = p.hand.filter(c => c.t !== 'sort' && c !== got); if (!mine.length) return;
           const c = mine.sort((a, b) => val(a) - val(b))[0]; p.hand.splice(p.hand.indexOf(c), 1); dest.push(c); };
-        if (best && bestV >= evPlayer) { G.merchant.splice(G.merchant.indexOf(best), 1); swap(G.merchant, best); gain(p, best); G.stats.thiefMarket = (G.stats.thiefMarket || 0) + 1; L(`  ${name(p)} (Chapardeuse) chaparde au marché.`); }
+        if (best && bestV >= evPlayer) { G.merchant.splice(G.merchant.indexOf(best), 1); swap(G.merchant, best); gain(p, best); G.stats.thiefMarket = (G.stats.thiefMarket || 0) + 1; L(`  ${name(p)} (Voleur) chaparde au marché.`); }
         else if (tgt) { const objs = tgt.hand.filter(c => c.t !== 'sort'); const tn = totalNeeds(tgt);
           // thiefVictimChooses : la victime donne l'objet de son choix (le moins utile pour elle)
           const c = C.thiefVictimChooses ? objs.slice().sort((a, b) => (a.t === 'ing' ? ingValue(tgt, a.f, tn) : bonusValue(tgt, a.k, tn)) - (b.t === 'ing' ? ingValue(tgt, b.f, tn) : bonusValue(tgt, b.k, tn)))[0] : objs[Math.floor(R() * objs.length)];
-          if (C.thiefNoLeg && isLeg(c)) { G.stats.thiefLegBack = (G.stats.thiefLegBack || 0) + 1; } else { tgt.hand.splice(tgt.hand.indexOf(c), 1); swap(tgt.hand, c); gain(p, c); G.stats.thiefHand = (G.stats.thiefHand || 0) + 1; L(`  ${name(p)} (Chapardeuse) dérobe un objet à ${name(tgt)}.`); } }
+          if (C.thiefNoLeg && isLeg(c)) { G.stats.thiefLegBack = (G.stats.thiefLegBack || 0) + 1; } else { tgt.hand.splice(tgt.hand.indexOf(c), 1); swap(tgt.hand, c); gain(p, c); G.stats.thiefHand = (G.stats.thiefHand || 0) + 1; L(`  ${name(p)} (Voleur) dérobe un objet à ${name(tgt)}.`); } }
       }
-      if (hasRole(p, 'Chapardeuse') && C.thiefMarket && !C.thiefLarcin && !p._forget) {
+      if (hasRole(p, 'Voleur') && C.thiefMarket && !C.thiefLarcin && !p._forget) {
         const nd = totalNeeds(p);
         // meilleur objet du marché
         let bestItem = null, bestV = 0, from = null;
@@ -687,13 +687,13 @@
         const evDuel = tgt ? (15 / 36) * (g2 * Math.max(0.5, coinValue(p)) + g2 * 0.3) : 0;
         G.stats.thiefTries = (G.stats.thiefTries || 0) + 1; p.thiefTries = (p.thiefTries || 0) + 1;
         if (bestItem && evMarket >= evDuel) {
-          if (1 + Math.floor(R() * 6) > (C.thiefRandom ? 5 : 4)) { if (from === 'm') G.merchant.splice(G.merchant.indexOf(bestItem), 1); else G.magician.splice(G.magician.indexOf(bestItem), 1); gain(p, bestItem); G.stats.thiefMarket = (G.stats.thiefMarket || 0) + 1; L(`  ${name(p)} (Chapardeuse) chaparde au marché.`); }
+          if (1 + Math.floor(R() * 6) > (C.thiefRandom ? 5 : 4)) { if (from === 'm') G.merchant.splice(G.merchant.indexOf(bestItem), 1); else G.magician.splice(G.magician.indexOf(bestItem), 1); gain(p, bestItem); G.stats.thiefMarket = (G.stats.thiefMarket || 0) + 1; L(`  ${name(p)} (Voleur) chaparde au marché.`); }
         } else if (tgt) {
           const v = 1 + Math.floor(R() * 6), d = 1 + Math.floor(R() * 6);
-          if (v > d) { tgt.gold -= g2; p.gold += g2; G.stats.thiefGold = (G.stats.thiefGold || 0) + g2; L(`  ${name(p)} (Chapardeuse) détrousse ${name(tgt)} : ${g2} pièces.`); }
+          if (v > d) { tgt.gold -= g2; p.gold += g2; G.stats.thiefGold = (G.stats.thiefGold || 0) + g2; L(`  ${name(p)} (Voleur) détrousse ${name(tgt)} : ${g2} pièces.`); }
         }
       }
-      if (hasRole(p, 'Chapardeuse') && C.thiefDice && C.thiefDiceFree && !C.thiefMarket) {
+      if (hasRole(p, 'Voleur') && C.thiefDice && C.thiefDiceFree && !C.thiefMarket) {
         const tgt = P.filter(q => q !== p && q.gold > 0).sort((a, b) => b.gold - a.gold)[0];
         if (tgt) { G.stats.thiefTries = (G.stats.thiefTries || 0) + 1; const v = 1 + Math.floor(R() * 6), d = 1 + Math.floor(R() * 6); let got = 0;
           if (v === 6) got = Math.min(tgt.gold, C.thiefSix || 2); else if (d <= v) got = Math.min(tgt.gold, C.thiefWin || 1);
@@ -800,7 +800,7 @@
     }
     function mainAction(p) {
       const nd = totalNeeds(p);
-      if (hasRole(p, 'Chapardeuse') && C.thiefDice && !C.thiefDiceFree) {
+      if (hasRole(p, 'Voleur') && C.thiefDice && !C.thiefDiceFree) {
         const opp = P.filter(q => q !== p && q.gold > 0).sort((a, b) => b.gold - a.gold);
         const tgt = opp[0];
         const ev = (C.thiefWin || 1) * 15 / 36 + (C.thiefSix || 2) / 6; // pièces volées en moyenne
@@ -812,7 +812,7 @@
           if (v === 6) got = Math.min(tgt.gold, C.thiefSix || 2);
           else if (d <= v) got = Math.min(tgt.gold, C.thiefWin || 1);
           tgt.gold -= got; p.gold += got; G.stats.thiefGold = (G.stats.thiefGold || 0) + got;
-          L(`  ${name(p)} (Chapardeuse) tente un vol sur ${name(tgt)} : ${v} contre ${d}, ${got} pièce(s).`);
+          L(`  ${name(p)} (Voleur) tente un vol sur ${name(tgt)} : ${v} contre ${d}, ${got} pièce(s).`);
           return;
         }
       }
@@ -823,7 +823,7 @@
         if (useless.length >= 2 && shopsOpen()) return market(p, nd, true);
       }
       const buyable = G.merchant.filter(c => c.t === 'ing' && nd[c.f] > 0 && p.gold >= C.price[c.f]);
-      const negoCareful = C.scoring === 'prestige' ? (thiefHoard(p) && R() < p.pr.objectif * 0.6) : (hasRole(p, 'Chapardeuse') && p.pr.objectif > 0.5 && G.phase >= C.fullMoon && p.gold < C.thresholds.negociant + 4);
+      const negoCareful = C.scoring === 'prestige' ? (thiefHoard(p) && R() < p.pr.objectif * 0.6) : (hasRole(p, 'Voleur') && p.pr.objectif > 0.5 && G.phase >= C.fullMoon && p.gold < C.thresholds.negociant + 4);
       const wantSort = G.phase > 1 && G.magician.some(c => OFFENSIVE.includes(c.k) && p.gold >= C.sorts[c.k][1] + 2) && R() < p.pr.agressivite * 0.35;
       let goMarket = false;
       if (buyable.length && !negoCareful) {
@@ -864,7 +864,7 @@
         st('mainDec'); if (choice !== (gainBuy > gainDraw)) st('mainFlip');
         goMarket = choice;
       }
-      if (hasRole(p, 'Chapardeuse') && (C.negociant || {}).mission === 'achats' && R() < p.pr.objectif && (buyable.length || G.merchant.length)) goMarket = true;
+      if (hasRole(p, 'Voleur') && (C.negociant || {}).mission === 'achats' && R() < p.pr.objectif && (buyable.length || G.merchant.length)) goMarket = true;
       if (hasRole(p, 'Nécromancien') && C.necroMode === 'drawDiscard' && G.discard.some(c => c.t === 'ing' && nd[c.f] > 0)) goMarket = false; // décision au hasard quand la réflexion est faible
       G.stats.actMarket = (G.stats.actMarket || 0) + (goMarket ? 1 : 0); G.stats.actDraw = (G.stats.actDraw || 0) + (goMarket ? 0 : 1);
       if (!shopsOpen()) goMarket = false;
@@ -890,7 +890,7 @@
       } else { for (let i = 0; i < C.draw; i++) { const c = drawItem(); if (c) gain(p, c); } }
       if (C.sortPerTurn) { const s = drawSort(); if (s) p.hand.push(s); }
       if (C.drawPlusSort && !goMarket && !(hasRole(p, 'Nécromancien') && C.necroNoSort && C.necroMode === 'drawDiscard')) { const s = drawSort(); if (s) p.hand.push(s); }
-      if (hasRole(p, 'Chapardeuse') && (C.negociant || {}).power === 'buyAndDraw') {
+      if (hasRole(p, 'Voleur') && (C.negociant || {}).power === 'buyAndDraw') {
         if (goMarket) { for (let i = 0; i < C.draw; i++) { const c = drawItem(); if (c) gain(p, c); } }
         else market(p, totalNeeds(p), false);
       }
@@ -930,14 +930,14 @@
         if (c.t === 'bonus' && c.k === 'eau' && !sellAll) continue;
         if (sellAll || p.hand.length - sell.length > lim - 2 || (c.t === 'ing' && turnsLeft() <= 1)) sell.push(c);
       }
-      for (const c of sell) { G.stats.sellGold = (G.stats.sellGold || 0) + C.sellPrice; p.hand.splice(p.hand.indexOf(c), 1); p.gold += C.sellPrice + (hasRole(p, 'Chapardeuse') && (C.negociant || {}).power === 'sell2' ? 1 : 0); G.stats.sold++; if (hasRole(p, 'Glaneuse')) G.stats.advSold = (G.stats.advSold || 0) + 1; toDiscard(p, c); }
+      for (const c of sell) { G.stats.sellGold = (G.stats.sellGold || 0) + C.sellPrice; p.hand.splice(p.hand.indexOf(c), 1); p.gold += C.sellPrice + (hasRole(p, 'Voleur') && (C.negociant || {}).power === 'sell2' ? 1 : 0); G.stats.sold++; if (hasRole(p, 'Glaneuse')) G.stats.advSold = (G.stats.advSold || 0) + 1; toDiscard(p, c); }
     }
     function buyPhase(p, nd, sellAll) {
       if (sellAll && lastPhase()) return;
       // achats
-      let buys = C.buyLimit ? (hasRole(p, 'Chapardeuse') && (C.negociant || {}).power !== 'buyAndDraw' ? ((C.negociant || {}).buys || 2) : 1) * (C.buyLimit === 1 ? 1 : C.buyLimit) : 1;
+      let buys = C.buyLimit ? (hasRole(p, 'Voleur') && (C.negociant || {}).power !== 'buyAndDraw' ? ((C.negociant || {}).buys || 2) : 1) * (C.buyLimit === 1 ? 1 : C.buyLimit) : 1;
       if (!C.buyLimit) buys = 99;
-      const disc = (hasRole(p, 'Chapardeuse') && (C.negociant || {}).power === 'discount' ? 1 : 0) + (hasRole(p, 'Radine') ? (C.collDiscount || 0) : 0);
+      const disc = (hasRole(p, 'Voleur') && (C.negociant || {}).power === 'discount' ? 1 : 0) + (hasRole(p, 'Radine') ? (C.collDiscount || 0) : 0);
       const mn = C.collMin != null ? C.collMin : 1;
       const pr = k => Math.max(mn, (C.price[k] != null ? C.price[k] : 0) - disc);
       const sp = k => Math.max(mn, C.sorts[k][1] - disc);
@@ -1079,7 +1079,7 @@
       let cmd = null, cmdV = 0;
       if (gm !== 'gold') for (const c of ok) { const v = cmdValue(c, C) + (2 + (c[4] > 0 ? 2 : 0)) * coinValue(p) + (hasRole(p, 'Ingénieuse') ? C.craftBonus : 0); if (v > cmdV) { cmdV = v; cmd = c; } }
       const gg = C.genieGold || 5;
-      const gold = gg * Math.max(0.5, coinValue(p)) + (thiefHoard(p) ? bonusAs('Chapardeuse', [], p.gold + gg) - bonusAs('Chapardeuse', [], p.gold) : 0);
+      const gold = gg * Math.max(0.5, coinValue(p)) + (thiefHoard(p) ? bonusAs('Voleur', [], p.gold + gg) - bonusAs('Voleur', [], p.gold) : 0);
       return { cmd, cmdV, gold };
     }
     function avgSortDraw(p) { // valeur moyenne d'un sort pioché
@@ -1103,7 +1103,7 @@
       } else if (k === 'gobelin') {
         const g = Math.min(q.gold, 2 * x); if (!g) return 0;
         v = g * Math.max(0.3, coinValue(p)) + g * 0.3;
-        v += s.Chapardeuse * (bonusAs('Chapardeuse', [], q.gold) - bonusAs('Chapardeuse', [], q.gold - g)) * p.pr.reflexion;
+        v += s.Voleur * (bonusAs('Voleur', [], q.gold) - bonusAs('Voleur', [], q.gold - g)) * p.pr.reflexion;
       } else if (k === 'invisibilite') {
         if (visibleHand(q) < 1) return 0;
         const ns = estSorts(q);
@@ -1120,7 +1120,7 @@
     }
     function blockChance(p, q, k, combo) {
       if (combo) return 0;
-      if (PERM_FOR[k] && q.perm.includes(PERM_FOR[k]) && !(C.thiefIgnorePerm && hasRole(p, 'Chapardeuse'))) return C.defenseMode === 'reaction' && p.hand.some(c => c.k === 'distraction') ? 0.15 : 1;
+      if (PERM_FOR[k] && q.perm.includes(PERM_FOR[k]) && !(C.thiefIgnorePerm && hasRole(p, 'Voleur'))) return C.defenseMode === 'reaction' && p.hand.some(c => c.k === 'distraction') ? 0.15 : 1;
       if (C.defenseMode === 'reaction') {
         // défense achetée à la boutique : on le sait ; sinon on estime sur les cartes inconnues
         if (knownSorts(q).includes(DEF_FOR[k])) return p.hand.some(c => c.k === 'distraction') ? 0.3 : 0.95;
@@ -1200,7 +1200,7 @@
         if (archiKeep) break;
         if (C.defenseMode === 'reaction' && !['chevalier', 'flamme'].includes(c.k)) continue;
         if (C.defenseOneTurn !== false && !['chevalier', 'flamme'].includes(c.k)) {
-          const imp = (c.k === 'parchemin' && hasRole(p, 'Chapardeuse')) || (c.k === 'parefeu' && turnsLeft() <= 1) ? 1.5 : 1;
+          const imp = (c.k === 'parchemin' && hasRole(p, 'Voleur')) || (c.k === 'parefeu' && turnsLeft() <= 1) ? 1.5 : 1;
           if (!exposed[c.k] || R() > Math.min(0.95, 0.22 * oppSorts * imp * (1.1 - 0.4 * p.pr.agressivite))) continue;
         }
         if (['chevalier', 'flamme'].includes(c.k)) { p.hand.splice(p.hand.indexOf(c), 1); p.perm.push(c.k); if (c.k === 'flamme' && pl) { for (const cau of p.caul.slice()) if (cau.state === 'decoct' && cau.cmd) { G.stats.flammePL = (G.stats.flammePL || 0) + 1; validate(p, cau, 'Flamme éternelle (pleine lune)'); } } return; }
@@ -1400,7 +1400,7 @@
     // décompte
     const res = P.map(p => {
       for (const cau of p.caul) if (cau.state === 'decoct' || (cau.cmd && cau.slots.length)) G.stats.lostAtEnd += cau.state === 'decoct' ? 1 : 0;
-      if (!hasRole(p, 'Chapardeuse')) { st('goldN'); st('goldEnd', p.gold); st('goldShop', p._goldShop || 0); }
+      if (!hasRole(p, 'Voleur')) { st('goldN'); st('goldEnd', p.gold); st('goldShop', p._goldShop || 0); }
       const h = handCount(p);
       let mission = false;
       switch (p.role) {
@@ -1413,7 +1413,7 @@
           if (ms === 'quatreFam') { const s = new Set(); p.done.forEach(c => { if (c[1]) s.add('H'); if (c[2]) s.add('O'); if (c[3]) s.add('M'); if (c[4]) s.add('L'); }); mission = s.size === 4; }
           if (ms === 'troisRaretes') mission = new Set(p.done.map(c => c[0])).size >= 3;
           break; }
-        case 'Chapardeuse': mission = (C.negociant || {}).mission === 'achats' ? (p.buys || 0) >= ((C.negociant || {}).achats || 6) : p.gold >= C.thresholds.negociant; break;
+        case 'Voleur': mission = (C.negociant || {}).mission === 'achats' ? (p.buys || 0) >= ((C.negociant || {}).achats || 6) : p.gold >= C.thresholds.negociant; break;
         case 'Radine': {
           const ms = (C.curieux || {}).mission || 'quatreFam';
           if (ms === 'quatreFam') mission = FAM.every(f => h[f] > 0);
@@ -1459,7 +1459,7 @@
       }
       return {
         i: p.i, role: p.role, roles: p.roles || [p.role], profile: p.pr.name, ai: ai2(p) ? 2 : 1, gold: p.gold, mission, hasMission,
-        score: score != null ? score : p.gold + (mission ? (hasRole(p, 'Chapardeuse') && (C.negociant || {}).bonus != null ? C.negociant.bonus : (hasRole(p, 'Archimage') && (C.archimage || {}).bonus != null ? C.archimage.bonus : C.missionBonus)) : 0) + (hasRole(p, 'Radine') && (C.curieux || {}).perCard ? Math.min(8, h.H + h.O + h.M + h.L) : 0), done: p.done.length,
+        score: score != null ? score : p.gold + (mission ? (hasRole(p, 'Voleur') && (C.negociant || {}).bonus != null ? C.negociant.bonus : (hasRole(p, 'Archimage') && (C.archimage || {}).bonus != null ? C.archimage.bonus : C.missionBonus)) : 0) + (hasRole(p, 'Radine') && (C.curieux || {}).perCard ? Math.min(8, h.H + h.O + h.M + h.L) : 0), done: p.done.length,
         endGold: p.gold, endHand: p.hand.length, thiefTries: p.thiefTries || 0, cemN: (p.cem || []).length, forced: p.forced || 0, forcedTimes: p.forcedTimes || 0, rarities: p.done.map(c => c[0]), prestige: p.prestige || 0, bonus: p._bonus || 0, attacks: p.attacksMade, taken: p.attacksTaken, own: p.own.length,
       };
     });

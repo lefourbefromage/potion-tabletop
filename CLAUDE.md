@@ -41,7 +41,7 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 - `ui.html` : interface du simulateur, contient le marqueur `/*ENGINE*/` ; les champs chiffrés prennent les valeurs de `defaultConfig()`.
 - Build : `node outils/build.js` (régénère `simulateur-potion.html`, fichier ignoré par git, avec les données de regles/).
 - `test-role.js` : `node test-role.js <Rôle> [parties]` mesure le % de victoire du rôle avec les règles actuelles puis chaque variante de `variantes/<role>.js`. Profils dans `outils/profils.js` : tous au même niveau (réflexion 0,9), seuls les styles diffèrent ; les niveaux (Débutant/Stratège) reviendront une fois les rôles calés.
-- `outils/empreinte.js` : empreinte des résultats (seeds fixes), en IA v1 et v2. Doit rester identique après un changement censé ne rien modifier au jeu (refactor, mise en forme). Empreintes actuelles (règles du 20/11 : cartes, tableau, sorts, étals) : v1 `abac4d95…`, v2 `379366f2…`. Avec `genieWish: 'dice', bourseKeep: false, soufflePL: true, surchMode: 'refill', thiefIgnorePerm: true, chestMode: 'turn', chestIncome: 2, chestIncomeMax: 2, boardRefill: 'round', expireTo: 'out', sortDiscard: false, marketTopUp: false` on retrouve celles du 18/11 (v1 `2368299e…`, v2 `7cda20e0…`, rôles sous leurs anciens noms).
+- `outils/empreinte.js` : empreinte des résultats (seeds fixes), en IA v1 et v2. Doit rester identique après un changement censé ne rien modifier au jeu (refactor, mise en forme). Empreintes actuelles (règles du 20/11 : cartes, tableau, sorts, étals ; rôle « Voleur ») : v1 `76a58787…`, v2 `97d2fe65…`. Avec `genieWish: 'dice', bourseKeep: false, soufflePL: true, surchMode: 'refill', thiefIgnorePerm: true, chestMode: 'turn', chestIncome: 2, chestIncomeMax: 2, boardRefill: 'round', expireTo: 'out', sortDiscard: false, marketTopUp: false` on retrouve celles du 18/11 (v1 `2368299e…`, v2 `7cda20e0…`, rôles sous leurs anciens noms).
 - `app/` : application web (TypeScript). `app/rules` = moteur de règles jouable par des humains (état pur + actions + journal rejouable), `app/client` = plateau design sur un écran, accueil et statistiques (React + Vite). `cd app && npm install && npm test` / `npm run dev`. Choix d'interprétation de l'appli : `app/README.md`.
 - IA : `C.aiVersion` (2 par défaut, 1 = ancienne IA, ou `pr.ai` par profil). Outils : `outils/diagnostic-ia.js` (compteurs natifs), `outils/tournoi-ia.js` (v2 contre v1), `outils/roles-ia.js` (% de victoire des rôles en v1/v2), `outils/reglage-ia.js` (tester `C.aiTune`). Détails et mesures : `docs/diagnostic-ia.md`.
 - Cartes (images) : `outils/maquette-roles.py`, `outils/assembler-cartes.py`, `outils/cartes-commandes.py`, lancés par `node outils/cartes.js`. Fonds et éléments graphiques dans `docs/da/`.
@@ -54,7 +54,7 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 - Ne pas committer `simulateur-potion.html` ; le build et la mise à jour des artefacts en ligne se font une fois les branches fusionnées sur `main`.
 - Les % de victoire dépendent de l'IA : après une amélioration de l'IA fusionnée sur `main`, remesurer les rôles avant de conclure.
 
-Les noms de rôles sont ceux de regles.md partout (Ingénieuse, Glaneuse, Chapardeuse, Radine, Archimage, Alchimiste, Nécromancien). Dans `engine.js`, les clés de config gardent leurs préfixes historiques (`craft…`, `adv…`, `thief…`, `coll…`/`chest…`) et la Corneille à 3 yeux s'appelle `chevalier`. `test-role.js` accepte encore les anciens noms.
+Les noms de rôles sont ceux de regles.md partout (Ingénieuse, Glaneuse, Voleur, Radine, Archimage, Alchimiste, Nécromancien). Dans `engine.js`, les clés de config gardent leurs préfixes historiques (`craft…`, `adv…`, `thief…`, `coll…`/`chest…`) et la Corneille à 3 yeux s'appelle `chevalier`. `test-role.js` accepte encore les anciens noms.
 
 ## Contraintes de design (à respecter)
 
@@ -74,13 +74,13 @@ Pouvoirs et bonus : voir `regles/regles.md`, section « Les rôles secrets ».
 |---|---|---|
 | Ingénieuse | 50/32/24/19 % | OK |
 | Glaneuse | 49/33/24/19 % | OK |
-| Chapardeuse | 49/33/25/19 % | OK (pas de bonus de fin : à revoir, 2e pouvoir ou objectif, Vincent 19/11) |
+| Voleur | 49/33/25/19 % | OK (pas de bonus de fin : à revoir, 2e pouvoir ou objectif, Vincent 19/11) |
 | Radine | 37/21/14/10 % (ancien coffre : 23 % à 4 j) | **Trop faible**. L'IA du coffre est simple (range l'Item le moins utile, ne reprend que pour finir une commande) |
 | Archimage | 51/34/27/21 % | OK |
 | Alchimiste | 57/41/31/28 % | **Trop fort** (la Bourse gardée en main y est pour beaucoup) |
 | Nécromancien | 56/39/30/23 % | Fort à 4–5 j (choix de Vincent) |
 
-Score moyen 70/67/57/55 (bonus 7,4/7,1/3,2/3,1) : le nouveau tableau et les étals complétés remontent les scores (51/47 à 4/5 j sans eux). Effet de chaque règle des cartes à 4 j, mesuré avant le nouveau tableau (2 000 parties, en remettant l'ancienne règle) : la Bourse gardée en main fait passer l'Alchimiste de 27 à 35 % et le score moyen de 57 à 51 (l'IA n'ouvre la Bourse que si les 4 cartes tiennent dans la main : sans doute trop prudent) ; le nouveau coffre fait passer la Radine de 23 à 16 % ; Génie, Souffle, Surchauffe et Chapardeuse bougent les rôles de 1 à 3 points.
+Score moyen 70/67/57/55 (bonus 7,4/7,1/3,2/3,1) : le nouveau tableau et les étals complétés remontent les scores (51/47 à 4/5 j sans eux). Effet de chaque règle des cartes à 4 j, mesuré avant le nouveau tableau (2 000 parties, en remettant l'ancienne règle) : la Bourse gardée en main fait passer l'Alchimiste de 27 à 35 % et le score moyen de 57 à 51 (l'IA n'ouvre la Bourse que si les 4 cartes tiennent dans la main : sans doute trop prudent) ; le nouveau coffre fait passer la Radine de 23 à 16 % ; Génie, Souffle, Surchauffe et Voleur bougent les rôles de 1 à 3 points.
 
 ## Méthode
 

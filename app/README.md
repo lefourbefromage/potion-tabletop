@@ -26,7 +26,7 @@ Le journal contient `rulesVersion`, la config complète, la graine, les joueurs 
 
 Les règles sont celles de `regles/regles.md`, la seule référence. Les chiffres (pioches, prix, valeurs, sorts, commandes, réglages des rôles) et la version (`RULES_VERSION`) sont lus dans `regles/donnees.json`, généré depuis regles.md ; les textes des cartes affichés par le plateau viennent de `regles/cartes.json`. Ne rien recopier ici : un changement de règle s'écrit dans regles.md, puis dans le moteur si le comportement change.
 
-Options du moteur qui gardent d'anciennes variantes (pour les mesures) : `reservePlaces` (places réservées, V2.1), `instantBoard`, `marketTopUp`, `roles.chapardeuseIgnoresPerm`, `roles.archimageFixed`.
+Options du moteur qui gardent d'anciennes variantes (pour les mesures) : `reservePlaces` (places réservées, V2.1), `instantBoard`, `marketTopUp`, `roles.voleurIgnoresPerm`, `roles.archimageFixed`.
 
 Choix d'interprétation (à valider) :
 

@@ -9,7 +9,7 @@ export type SortKind =
   | 'corneille' | 'flamme'
   | 'stagiaire' | 'troc' | 'distraction' | 'fouille';
 export type AttackKind = 'souffle' | 'surchauffe' | 'invisibilite' | 'gobelin';
-export type RoleId = 'ingenieuse' | 'glaneuse' | 'chapardeuse' | 'radine' | 'archimage' | 'alchimiste' | 'necromancien';
+export type RoleId = 'ingenieuse' | 'glaneuse' | 'voleur' | 'radine' | 'archimage' | 'alchimiste' | 'necromancien';
 
 export type IngCard = { id: string; t: 'ing'; f: Fam; ghost?: boolean };
 export type BonusCard = { id: string; t: 'bonus'; k: BonusKind };
@@ -162,7 +162,7 @@ export type Config = {
     ingenieuseDiv: number;
     glaneuseExtraDraw: number;
     glaneuseEpicLeg: number;
-    chapardeuseIgnoresPerm: boolean;
+    voleurIgnoresPerm: boolean;
     radineChest: number;
     /** Intérêts : pièces par Item au coffre, au début de son tour */
     radineIncome: number;

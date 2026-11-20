@@ -260,7 +260,7 @@ function beginTurn(G: GameState) {
       ev(G, `La goule de ${p.name} ramène une carte.`, 'ghoul');
     }
   }
-  if (hasRole(p, 'chapardeuse') && shopsOpen(G) && G.merchant.some(c => !(c.t === 'ing' && c.f === 'L'))) G.prompts.push({ kind: 'larcin', seat: p.seat });
+  if (hasRole(p, 'voleur') && shopsOpen(G) && G.merchant.some(c => !(c.t === 'ing' && c.f === 'L'))) G.prompts.push({ kind: 'larcin', seat: p.seat });
 }
 
 function endTurn(G: GameState, p: Player) {
@@ -424,7 +424,7 @@ function castSpell(G: GameState, p: Player, card: SortCard, params: CastParams, 
 function startAttack(G: GameState, ctx: AttackCtx) {
   const att = G.players[ctx.attacker], tgt = G.players[ctx.target];
   const perm = PERM_FOR[ctx.k];
-  if (perm && tgt.perms.some(c => c.k === perm) && !(G.config.roles.chapardeuseIgnoresPerm && hasRole(att, 'chapardeuse'))) {
+  if (perm && tgt.perms.some(c => c.k === perm) && !(G.config.roles.voleurIgnoresPerm && hasRole(att, 'voleur'))) {
     ctx.perm = true;
     ev(G, `${tgt.name} est protégé par ${SORT_NAME[perm]}.`, 'blocked');
     askCounter(G, ctx);
@@ -673,7 +673,7 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
       const c = G.merchant[i];
       if (c.t === 'ing' && c.f === 'L') fail('Le larcin ne prend jamais de Légendaire.');
       G.merchant.splice(i, 1);
-      ev(G, `${p.name} chaparde ${cardName(c)} au marché.`, 'larcin');
+      ev(G, `${p.name} vole ${cardName(c)} au marché.`, 'larcin');
       gainCard(G, p, c);
       return;
     }

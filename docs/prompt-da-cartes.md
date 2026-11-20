@@ -9,7 +9,7 @@ Cartes finales : [`docs/da/roles/`](da/roles/) (PNG transparents, fond blanc ret
 ## 1. Méthode de travail
 
 - **Un fil ChatGPT par série** (Rôles, Ingrédients…). Le modèle garde mieux le style tant qu'on reste dans le même fil.
-- **Joindre 2 ou 3 cartes déjà validées en référence de style** dans chaque nouveau prompt. C'est ce qui tient le mieux la cohérence. Bonnes références : Alchimiste, Chapardeuse, Radine.
+- **Joindre 2 ou 3 cartes déjà validées en référence de style** dans chaque nouveau prompt. C'est ce qui tient le mieux la cohérence. Bonnes références : Alchimiste, Voleur, Radine.
 - **Une carte par message.** Quand une carte est bonne, la retoucher avec de petites demandes (« même carte exactement, mais… »).
 - **Si le rendu dérive** (trop détaillé, trop réaliste), ne pas retoucher : regénérer de zéro avec les références jointes. Une retouche garde le rendu d'origine.
 - **Ne jamais laisser l'IA écrire le texte.** On génère des zones vides et on pose le texte soi-même (Figma, Photopea).
@@ -51,11 +51,11 @@ Cartes finales : [`docs/da/roles/`](da/roles/) (PNG transparents, fond blanc ret
 | Archimage (sorcière cosmique) | `Archimage` | chapeau pointu, robe étoilée | violet nuit | or pâle et violet | sort d'une main, malédiction de l'autre, cartes de sort qui flottent |
 | Alchimiste | `Alchimiste` | masque à bec, capuche de cuir | brun rouille | rouge braise | une feuille qui se change en cristal (transmutation) |
 | Glaneuse | `Aventurier` | hag des bois, énorme panier | vert forêt | orange des champignons | panier plein (pioche plus), tend une trouvaille (revend) |
-| Chapardeuse | `Voleur` | tricorne à plumes de pie | noir ardoise | ambre doré | les pies chipent des objets sur un étal (Larcin) |
+| Voleur | `Voleur` | tricorne à plumes de pie | noir ardoise | ambre doré | les pies chipent des objets sur un étal (Larcin) |
 | Ingénieuse | `Crafteur` | bonnet de cuir, lunettes de soudeur, bras mécanique, hibou | laiton doré | bleu électrique | la pince garde un ingrédient de la potion terminée |
 | Radine | `Curieux` | chapeau fleuri à voilette, coffre-fort (clin d'œil à Hetty Green) | bordeaux pourpre | or des pièces | empile ses pièces, main posée sur le coffre-fort |
 
-Les noms affichés **Glaneuse**, **Chapardeuse**, **Ingénieuse** et **Radine** (au féminin) sont nouveaux : à reporter dans les règles, la liste des cartes et le simulateur. Les noms internes du code ne changent pas.
+Les noms affichés **Glaneuse**, **Ingénieuse** et **Radine** (au féminin) sont nouveaux (le Voleur, un temps « Chapardeuse », a repris son nom le 20/11) : à reporter dans les règles, la liste des cartes et le simulateur. Les noms internes du code ne changent pas.
 
 ### Prompt de base d'une carte Rôle
 
@@ -214,7 +214,7 @@ Les deux zones de texte sont un aplat crème totalement uni, rien ne passe devan
 
 ### Sort (générés le 19/11 avec OpenArt)
 
-Les 13 cartes sont dans [`docs/da/sorts/`](da/sorts/) (PNG 1696 × 2528, 2:3, fond non détouré), avec la planche `apercu.png` ; versions écartées dans `essais/`. Générées avec **OpenArt, modèle Nano Banana Pro en image2image, 2K, 2:3** (40 crédits l'image), avec 5 références jointes à chaque fois : Alchimiste, Archimage, Chapardeuse, Herbe, Minéral (déjà importées sur OpenArt). La formule Starter ne lance que 4 images à la fois : envoyer par vagues de 4.
+Les 13 cartes sont dans [`docs/da/sorts/`](da/sorts/) (PNG 1696 × 2528, 2:3, fond non détouré), avec la planche `apercu.png` ; versions écartées dans `essais/`. Générées avec **OpenArt, modèle Nano Banana Pro en image2image, 2K, 2:3** (40 crédits l'image), avec 5 références jointes à chaque fois : Alchimiste, Archimage, Voleur, Herbe, Minéral (déjà importées sur OpenArt). La formule Starter ne lance que 4 images à la fois : envoyer par vagues de 4.
 
 Choix de Vincent : **ni ruban, ni plaque de description, ni médaillon**. Le nom et l'effet seront posés en texte crème directement sur l'image ; pour ça, **les 40 % du bas de la carte sont une zone sombre et vide** (sol, ombre, brume), et le sujet tient dans les 60 % du haut.
 

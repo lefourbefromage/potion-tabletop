@@ -1,4 +1,4 @@
-// Variantes testées par : node test-role.js Chapardeuse
+// Variantes testées par : node test-role.js Voleur
 // Format : [ 'libellé', C => { modifications de la config } ]
 // Mesures du 17/11 (IA v2, profils de même niveau, 3 000 parties, 2/3/4/5 j ; part équitable 50/33/25/20) :
 //   Règles actuelles (duel/larcin au dé, +8 dès 8) : 49,3 / 34,1 / 25,3 / 22,5   (+7 dès 8 : 48,3 / 32,8 / 23,6 / 21,8)

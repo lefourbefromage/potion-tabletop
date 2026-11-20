@@ -131,18 +131,18 @@
         "fin": "+{pts:1} per Epic or Legendary order completed."
       }
     },
-    "chapardeuse": {
-      "cle": "chapardeuse",
+    "voleur": {
+      "cle": "voleur",
       "valide": true,
       "fr": {
-        "titre": "Chapardeuse",
+        "titre": "Voleur",
         "pouvoir": [
           "**Larcin** : chaque tour, en plus de ton action, prends gratuitement 1 carte du marché (sauf {leg})."
         ],
         "fin": "Pas de bonus de fin : seules tes commandes comptent."
       },
       "en": {
-        "titre": "Pilferer",
+        "titre": "Thief",
         "pouvoir": [
           "**Larceny**: each turn, on top of your action, take 1 card from the market for free (not {leg})."
         ],

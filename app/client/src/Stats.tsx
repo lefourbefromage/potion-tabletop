@@ -4,7 +4,7 @@ import type { SimJob, SimMessage, SimRequest } from './sim.worker';
 
 // Une couleur fixe par rôle (palette catégorielle de référence, dans l'ordre des rôles).
 const ROLE_COLOR: Record<RoleId, string> = {
-  ingenieuse: '#2a78d6', glaneuse: '#eb6834', chapardeuse: '#1baf7a', radine: '#eda100',
+  ingenieuse: '#2a78d6', glaneuse: '#eb6834', voleur: '#1baf7a', radine: '#eda100',
   archimage: '#e87ba4', alchimiste: '#008300', necromancien: '#6250d6',
 };
 const S1 = '#2a78d6', S2 = '#eb6834';
