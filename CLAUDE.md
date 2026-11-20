@@ -13,10 +13,10 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 À mettre à jour à chaque fusion sur `main` ou à chaque changement de chantier. En cas de doute, `git log` et `git worktree list` font foi.
 
 - **Équilibrage des rôles** : terminé pour les règles V2. Les 7 rôles sont fusionnés sur `main` et proches de la part équitable (tableau « Rôles » ci-dessous).
-- **Base commune (20/11)** : tout est sur `main`, poussé sur `origin` (fusion de `regles/cartes`, `app/web` et `da/cartes`) ; worktrees `app-web` et `regles-cartes` supprimés.
+- **Base commune (20/11)** : tout est sur `main`, poussé sur `origin` (fusion de `regles/cartes`, `app/web` et `da/cartes`) ; toutes les autres branches et tous les worktrees sont supprimés : seul `main` reste.
 - **Règles du 20/11** : rôles renommés partout comme sur les cartes (Ingénieuse, Glaneuse, Chapardeuse, Radine) ; moteur aligné sur les cartes (Génie sans dé, Bourse gardée, Souffle sans pleine lune, Surchauffe « en attente », Chapardeuse sans passe-défenses, nouveau coffre de la Radine) ; tableau rempli tout de suite (la plus ancienne retourne sous la pile), défausse des sorts à part, étals complétés après chaque joueur. Simulateur, appli (V2.2) et doc des règles V2 disent la même chose. Remesure : Radine trop faible (14 % à 4 j), Alchimiste trop fort (31 % à 4 j, lié à la Bourse gardée), score moyen 57/55 à 4/5 j.
 - **Application web** (`app/`) : moteur V2.2, IA v2, plateau design, accueil, statistiques. Étape suivante : le serveur Cloudflare (Worker + Durable Object), puis le multijoueur.
-- **Direction artistique** (branche `da/cartes`, fusionnée sur `main` le 20/11) : règles de la série, prompts, cartes Rôle, avatars, Ingrédients, Objets, Commandes, dos des cartes, en cours sur le plateau. Fichiers dans `docs/da/`.
+- **Direction artistique** (sur `main` depuis le 20/11 ; nouvelle branche `da/<sujet>` pour la suite) : règles de la série, prompts, cartes Rôle, avatars, Ingrédients, Objets, Commandes, dos des cartes, en cours sur le plateau. Fichiers dans `docs/da/`.
 - **À faire** :
   - mettre à jour les artefacts (simulateur en ligne, liste des cartes) ; le doc des règles V2 est à jour depuis le 20/11 ;
   - cartes encore incomplètes : prix d'achat absent des Ingrédients, Objets et Sorts ; noms des 35 Commandes provisoires (« Commande N ») et fond provisoire ;
