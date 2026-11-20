@@ -310,7 +310,8 @@ function endRound(G: GameState) {
 
 function dealRoles(G: GameState) {
   const roles = shuffle(G, ROLES.slice());
-  const k = G.config.rolesPerPlayer[G.players.length] || 1;
+  const k = G.config.rolesPerPlayer[G.players.length] ?? 1;
+  if (k <= 0) return; // 0 = partie sans rôles (mesures)
   G.players.forEach((p, j) => {
     p.roles = roles.slice(j * k, j * k + k);
     ev(G, `Votre rôle secret : ${p.roles.map(r => ROLE_NAME[r]).join(' + ')}.`, 'role', [p.seat]);
