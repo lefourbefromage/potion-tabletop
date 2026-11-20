@@ -1,4 +1,4 @@
-// Variantes testées par : node test-role.js Ingénieur
+// Variantes testées par : node test-role.js Ingénieuse
 // Format : [ 'libellé', C => { modifications de la config } ]
 // 17/11 (IA v2, profils de même niveau, 2 500 parties) — avant : 57 / 41 / 34 / 29 % (insensible au Souffle glacé).
 // Retenu : sans insensibilité → 50 / 30 / 25 / 20 % (mis en défaut : craftImmune = false).
@@ -7,5 +7,5 @@
 module.exports = [
   ['Avec insensibilité (ancienne règle)', C => { C.craftImmune = true; }],
   ['Sans insensibilité, 1 pt par commande', C => { C.craftMode = 'flat'; }],
-  ['Réutilise un chaudron vidé', C => { C.reuseCaulRoles = ['Crafteur']; }],
+  ['Réutilise un chaudron vidé', C => { C.reuseCaulRoles = ['Ingénieuse']; }],
 ];

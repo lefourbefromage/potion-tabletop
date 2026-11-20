@@ -1,4 +1,4 @@
-// Variantes testées par : node test-role.js Aventurier
+// Variantes testées par : node test-role.js Glaneuse
 // Format : [ 'libellé', C => { modifications de la config } ]
 // 17/11, IA v2, profils de même niveau, 2 500 parties (2 / 3 / 4 / 5 j ; part équitable 50 / 33 / 25 / 20) :
 //   sans bonus (ancien défaut)              47 / 30 / 19 / 17

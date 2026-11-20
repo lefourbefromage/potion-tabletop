@@ -22,7 +22,7 @@ for (const n of tables) for (const ai of versions) {
   console.log('Combo complet en main, chaudron libre non utilisé', pct(T.missCombo || 0, T.turnsFree || 0), `(${T.missCombo || 0})`, '| dont attente volontaire', T.missComboWait || 0, '| sur la commande qui sort', T.missExpiring || 0, '| au dernier tour', T.missLast || 0);
   console.log('   par profil :', JSON.stringify(miss));
   console.log('Action principale contraire au meilleur calcul', pct(T.mainFlip || 0, T.mainDec || 0));
-  console.log('Or perdu en fin de partie (hors Voleur) :', f2((T.goldEnd || 0) / (T.goldN || 1)), 'pièces/joueur, dont', f2((T.goldShop || 0) / (T.goldN || 1)), 'déjà là après la dernière boutique (phase 7) ; le reste vient de la phase 8 (inévitable)');
+  console.log('Or perdu en fin de partie (hors Chapardeuse) :', f2((T.goldEnd || 0) / (T.goldN || 1)), 'pièces/joueur, dont', f2((T.goldShop || 0) / (T.goldN || 1)), 'déjà là après la dernière boutique (phase 7) ; le reste vient de la phase 8 (inévitable)');
   console.log('Défausses forcées :', f2((T.forced || 0) / N), 'cartes/partie, dont Légendaires', f2((T.forcedL || 0) / N), ', sorts', f2((T.forcedSort || 0) / N));
   console.log('Potions perdues en fin de partie', f2(T.lostAtEnd / N), '/partie | attaques', f2(T.attacks / N), '/partie, bloquées', pct(T.blocked, T.attacks));
   const lap = Object.keys(T).filter(k => k.startsWith('lapse_'));

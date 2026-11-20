@@ -6,7 +6,6 @@ const base = require('./profils.js');
 const N = +process.argv[2] || 2000;
 const tables = (process.argv[3] || '2,3,4,5').split(',').map(Number);
 const versions = (process.argv[4] || '1,2').split(',').map(Number);
-const AFF = { Crafteur: 'Ingénieur', Curieux: 'Radin' };
 for (const ai of versions) {
   const rows = {}; const score = {};
   for (const n of tables) {
@@ -20,6 +19,6 @@ for (const ai of versions) {
     score[n] = `${(sc / np).toFixed(1)} (bonus ${(bo / np).toFixed(1)})`;
   }
   console.log(`\n=== IA v${ai} — ${N} parties par table — tables ${tables.join(' / ')} j ===`);
-  for (const r of S.ROLES) console.log((AFF[r] || r).padEnd(15), rows[r].join(' | '));
+  for (const r of S.ROLES) console.log(r.padEnd(15), rows[r].join(' | '));
   console.log('Score moyen'.padEnd(15), tables.map(n => score[n]).join(' | '));
 }
