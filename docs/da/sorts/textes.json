@@ -18,7 +18,7 @@
         "**Reaction**: cancels an Overheat."
       ]
     },
-    "regle": "Changement de Vincent (19/11) : plus d'effet de pleine lune (avant : retarde de 2 tours). Moteur et appli à mettre à jour."
+    "regle": "Changement de Vincent (19/11) : plus d'effet de pleine lune (avant : retarde de 2 tours). Moteur aligné le 20/11 (branche regles/cartes) ; appli à mettre à jour."
   },
   "surchauffe": {
     "valide": true,
@@ -218,7 +218,7 @@
     "fr": {
       "titre": "Troc",
       "effet": [
-        "Prenez 1 carte au marché en payant avec des cartes de votre main : chacune vaut {piece:1}."
+        "Prenez 1 carte chez le commerçant en payant avec des cartes de votre main : chacune vaut {piece:1}."
       ],
       "lune": [
         "Chaque carte vaut {piece:2} au lieu de 1."
@@ -227,7 +227,7 @@
     "en": {
       "titre": "Barter",
       "effet": [
-        "Take 1 card from the market, paying with cards from your hand: each is worth {piece:1}."
+        "Take 1 card from the merchant, paying with cards from your hand: each is worth {piece:1}."
       ],
       "lune": [
         "Each card is worth {piece:2} instead of 1."

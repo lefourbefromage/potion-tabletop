@@ -14,7 +14,7 @@
         "Can be discarded at any time to draw 4 ingredient cards."
       ]
     },
-    "regle": "Changement de Vincent (19/11) : la Bourse ne s'ouvre plus dès qu'on l'obtient, on la garde en main et on l'ouvre quand on veut (évite de défausser main pleine). Moteur et appli à mettre à jour."
+    "regle": "Changement de Vincent (19/11) : la Bourse ne s'ouvre plus dès qu'on l'obtient, on la garde en main et on l'ouvre quand on veut (évite de défausser main pleine). Moteur aligné le 20/11 (branche regles/cartes) ; appli à mettre à jour."
   },
   "chaudron": {
     "valide": true,
@@ -73,7 +73,7 @@
         "**Wish**: draw the top order of the deck and complete it for free."
       ]
     },
-    "regle": "Changement de Vincent (19/11) : plus de dé dans le jeu. Le Vœu valide la 1re commande de la pioche des commandes (au lieu du dé 1-5 / 6 au choix). Moteur et appli à mettre à jour, valeur à comparer aux 8 pts de Fortune."
+    "regle": "Changement de Vincent (19/11) : plus de dé dans le jeu. Le Vœu valide la 1re commande de la pioche des commandes (au lieu du dé 1-5 / 6 au choix). Moteur aligné le 20/11 (branche regles/cartes) ; appli à mettre à jour."
   },
   "philosophal": {
     "valide": true,

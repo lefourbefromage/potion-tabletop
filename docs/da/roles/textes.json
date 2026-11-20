@@ -140,6 +140,6 @@
       "fr": "Les Intérêts se touchent au début du tour. Le coffre ne contient que des Items (pas de sorts).",
       "en": "Interest is gained at the start of your turn. The strongbox holds Items only (no spells)."
     },
-    "ecart_moteur": "Règle voulue par Vincent (19/11) : 1 Item rangé OU repris par tour, +1 pièce par Item au coffre au début du tour. engine.js et l'appli font autre chose (coffre rempli en fin de tour, vidé en main au début du suivant, +2 pièces fixes) : à mettre à jour puis remesurer."
+    "ecart_moteur": "Règle voulue par Vincent (19/11) : 1 Item rangé OU repris par tour, +1 pièce par Item au coffre au début du tour. Moteur aligné le 20/11 (branche regles/cartes) ; appli à mettre à jour."
   }
 }
