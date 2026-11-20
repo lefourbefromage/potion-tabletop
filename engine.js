@@ -68,6 +68,11 @@
       // ----- règles communes -----
       sortsUnder: true, newMoonEnd: true, noSell: true, rolesPerPlayer: 'auto',
       genieUnique: true, genieNow: true, genieRandom: true, geniePts: 8,
+      // Règles des cartes (19/11, valeur ancienne entre parenthèses) :
+      genieWish: 'deckTop', // Vœu : 1re commande de la pioche des commandes ('dice' = commande du tableau au dé, 6 = au choix)
+      bourseKeep: true, // Bourse gardée en main, ouverte quand on veut (false = ouverte dès qu'on l'obtient)
+      soufflePL: false, // Souffle glacé sans effet de pleine lune (true = retarde de 2 tours)
+      surchMode: 'hold', // Surchauffe : ingrédients restants repris en main, commande en attente ; reposée complète au tour suivant, sinon elle retourne au tableau ('refill' = on complète la pile quand on veut)
       distractionMode: 'combo', defenseOneTurn: true, defenseMode: 'reaction',
       buyLimit: 0,
       scoring: 'prestige', cmdGold: 'fixed3', cmdGoldFixed: 2, cmdGoldLeg: 2, cmdSet: 'expo',
@@ -88,9 +93,12 @@
       thiefPower: true, thiefDice: true, thiefDiceFree: true, thiefWin: 1, thiefSix: 2,
       // Larcin (17/11) : chaque tour, 1 objet gratuit au marché (pas de Légendaire) ; plus de dé ni de bonus de fin
       thiefLarcin: true, thiefLarcinPlayer: false, thiefNoLeg: true, thiefBonus: false,
+      thiefIgnorePerm: false, // 20/11 : ses attaques ne passent plus outre les défenses permanentes (absent de la carte)
     });
     Object.assign(C, { // Radine (ex-Curieux / Radin / Collectionneur)
-      chestOnly: true, collChest: 3, collDiscount: 0, chestIncome: 2, chestIncomeMax: 2, curDiv: 2,
+      // Coffre (carte du 19/11) : chestMode 'move1' = le coffre reste devant elle ; à son tour, elle range 1 Item OU en reprend 1 ;
+      // +chestIncome pièce par Item au coffre au début du tour. 'turn' = ancien coffre (rempli en fin de tour, vidé en main au début du suivant).
+      chestMode: 'move1', chestOnly: true, collChest: 3, collDiscount: 0, chestIncome: 1, chestIncomeMax: 3, curDiv: 2,
       collScore: 'gold', radinDiv: 2, // 'gold' = Radine : 1 pt pour radinDiv pièces ; 'chest' = ancien Collectionneur (prix des objets du coffre)
       curFixed: 0, curThr: 6, curBonus: 1,
     });
@@ -386,7 +394,7 @@
       const pl = isPL();
       if (ignore) { G.stats.distracted = (G.stats.distracted || 0) + 1; L(`  Distraction : la protection de ${name(tgt)} est ignorée.`); applyEffect(att, tgt, k, pl); return; }
       const perm = PERM_FOR[k];
-      if (perm && tgt.perm.includes(perm) && !hasRole(att, 'Chapardeuse')) {
+      if (perm && tgt.perm.includes(perm) && !(C.thiefIgnorePerm && hasRole(att, 'Chapardeuse'))) {
         if (C.defenseMode === 'reaction' && useCounter(att, tgt, k)) { applyEffect(att, tgt, k, pl); return; }
         G.stats.blocked++; if (pl) { G.stats.reflected++; applyEffect(tgt, att, k, false); } L(`  ${name(tgt)} est protégé par une défense permanente.`); return;
       }
@@ -432,12 +440,22 @@
     function applyEffect(att, tgt, k, pl) {
       const x = pl ? 2 : 1;
       if (k === 'souffle') {
+        const xs = C.soufflePL === false ? 1 : x; // carte du 19/11 : plus d'effet de pleine lune
         if (C.craftImmune && hasRole(tgt, 'Ingénieuse')) { tgt._immuneShown = true; L(`  ${name(tgt)} est insensible au Souffle glacé (Ingénieuse).`); }
-        const cau = (C.craftImmune && hasRole(tgt, 'Ingénieuse')) ? null : tgt.caul.find(c => c.state === 'decoct'); if (cau) { cau.delay += x; L(`  Décoction de ${name(tgt)} retardée de ${x} tour(s).`); }
+        const cau = (C.craftImmune && hasRole(tgt, 'Ingénieuse')) ? null : tgt.caul.find(c => c.state === 'decoct'); if (cau) { cau.delay += xs; L(`  Décoction de ${name(tgt)} retardée de ${xs} tour(s).`); }
       } else if (k === 'surchauffe') {
         const cau = tgt.caul.filter(c => c.slots.length).sort((a, b) => b.slots.length - a.slots.length)[0];
         const sm = C.surchMode || 'refill';
-        if (cau && sm !== 'refill') {
+        if (cau && sm === 'hold') {
+          // carte du 19/11 : 1 (2 à la pleine lune) ingrédient détruit, les autres reviennent en main ; la commande reste en attente
+          // devant le joueur : il peut reposer la potion complète à son prochain tour, sinon elle retourne au tableau (voir brew)
+          for (let i = 0; i < x && cau.slots.length; i++) { const j = Math.floor(R() * cau.slots.length); const s = cau.slots.splice(j, 1)[0]; if (!s.ghost) toDiscard(tgt, s); }
+          for (const s of cau.slots) if (!s.ghost) tgt.hand.push(s);
+          G.stats.surchFail = (G.stats.surchFail || 0) + 1;
+          cau.slots = []; cau.state = 'fill'; cau.delay = 0; cau.target = null; cau.hold = true;
+          L(`  Surchauffe : ${name(tgt)} reprend ses ingrédients, la commande reste en attente un tour.`);
+        }
+        else if (cau && sm !== 'refill') {
           // 1 (ou 2 à la pleine lune) ingrédient(s) détruit(s)
           for (let i = 0; i < x && cau.slots.length; i++) toDiscard(tgt, cau.slots.splice(Math.floor(R() * cau.slots.length), 1)[0]);
           G.stats.surchFail = (G.stats.surchFail || 0) + 1;
@@ -489,7 +507,7 @@
     // ----- tour d'un joueur -----
     function turn(p) {
       p._played = G.phase;
-      if (p.chest && p.chest.length) { if (C.chestIncome) { const inc = Math.min(C.chestIncome * p.chest.length, C.chestIncomeMax != null ? C.chestIncomeMax : 99); p.gold += inc; G.stats.chestGold = (G.stats.chestGold || 0) + inc; } p.hand.push(...p.chest); p.chest = []; }
+      if (p.chest && p.chest.length) { if (C.chestIncome) { const inc = Math.min(C.chestIncome * p.chest.length, C.chestIncomeMax != null ? C.chestIncomeMax : 99); p.gold += inc; G.stats.chestGold = (G.stats.chestGold || 0) + inc; } if (C.chestMode !== "move1") { p.hand.push(...p.chest); p.chest = []; } } // move1 : le coffre reste (Intérêts : +1 par Item au coffre)
       sweepSorts();
       // les défenses consommables posées au tour précédent expirent
       if (C.defenseOneTurn !== false && p.defs.length) { for (const k of p.defs) toDiscard(p, { t: 'sort', k }); G.stats.defExpired = (G.stats.defExpired || 0) + p.defs.length; p.defs = []; }
@@ -715,10 +733,33 @@
       for (let k = 1; k < ((hasRole(p, 'Archimage') && C.archiNoLimit) ? 9 : (C.spellsPerTurn || 1)); k++) { const before = p.hand.filter(c => c.t === 'sort').length; if (!before) break; spellPhase(p); if (p.hand.filter(c => c.t === 'sort').length === before) break; }
       if (G.phase >= C.fullMoon && p.hand.filter(c => c.t === 'sort').length < _hs) p.casts = (p.casts || 0) + 1;
       { const nc = Math.max(0, _cnt0 - p.hand.filter(c => c.t === 'sort').length); G.stats.cast = (G.stats.cast || 0) + nc; if (hasRole(p, 'Archimage')) p.prestige = (p.prestige || 0) + nc * (C.archiCastBonus || 0); }
+      // Bourse gardée en main (bourseKeep) : ouverte quand les 4 cartes tiennent dans la main, ou au dernier tour
+      if (C.bourseKeep) for (let b = p.hand.find(c => c.t === 'bonus' && c.k === 'bourse'); b && (p.hand.length + 3 <= C.handLimit || lastPhase()); b = p.hand.find(c => c.t === 'bonus' && c.k === 'bourse')) {
+        p.hand.splice(p.hand.indexOf(b), 1); openBourse(p, b);
+      }
+      // Radine (coffre 'move1') : reprend 1 Item du coffre s'il complète une commande ce tour-ci (c'est alors son mouvement du tour)
+      if (hasRole(p, 'Radine') && C.collChest && C.chestMode === 'move1' && p.chest && p.chest.length && !p._chestMoved && p.caul.some(c => c.state === 'fill' && !c.cmd)) {
+        const ready = (h) => G.board.some(cmd => FAM.every(f => need(cmd)[f] <= h[f]));
+        const h0 = handCount(p);
+        if (!ready(h0)) {
+          const c = p.chest.find(x => x.t === 'ing' && ready(Object.assign({}, h0, { [x.f]: h0[x.f] + 1 })));
+          if (c) { p.chest.splice(p.chest.indexOf(c), 1); p.hand.push(c); p._chestMoved = true; st('chestTake'); L(`  ${name(p)} (Radine) reprend un ingrédient de son coffre.`); }
+        }
+      }
       // 4. brassage
       brew(p);
-      // 5. limite de main (le Collectionneur range d'abord jusqu'à 3 objets dans son coffre)
-      if (hasRole(p, 'Radine') && C.collChest) {
+      // 5. limite de main
+      if (hasRole(p, 'Radine') && C.collChest && C.chestMode === 'move1') {
+        // range 1 Item (le moins utile, pas le Génie) si elle n'a pas déjà repris un Item ce tour-ci
+        p.chest = p.chest || [];
+        if (!p._chestMoved && p.chest.length < C.collChest) {
+          const nd = totalNeeds(p);
+          const items = p.hand.filter(c => c.t === 'ing' || (c.t === 'bonus' && c.k !== 'genie')).sort((a, b) => cardUse(p, a, nd) - cardUse(p, b, nd));
+          if (items.length) { const c = items[0]; p.hand.splice(p.hand.indexOf(c), 1); p.chest.push(c); st('chestStore'); }
+        }
+        p._chestMoved = false;
+      }
+      else if (hasRole(p, 'Radine') && C.collChest) { // ancien coffre : rempli en fin de tour (jusqu'à 3 objets), vidé en main au début du tour suivant
         const nd = totalNeeds(p);
         const items = p.hand.filter(c => c.t === 'ing' || c.t === 'bonus').sort((a, b) => (cardUse(p, b, nd) + (C.price[b.t === 'ing' ? b.f : b.k] || 0)) - (cardUse(p, a, nd) + (C.price[a.t === 'ing' ? a.f : a.k] || 0)));
         if (C.chestOnly) { const seen = new Set(); const pick = []; for (const c of items.slice().sort((a, b) => (C.price[b.t === 'ing' ? b.f : b.k] || 0) - (C.price[a.t === 'ing' ? a.f : a.k] || 0))) { const key = c.t === 'ing' ? c.f : c.k; if (seen.has(key)) continue; seen.add(key); pick.push(c); if (pick.length >= C.collChest) break; } p.chest = pick; }
@@ -740,10 +781,14 @@
     }
     function gain(p, c) {
       if (c.t === 'bonus' && c.k === 'grimoire') { toDiscard(p, c); const s = drawSort(); if (s) p.hand.push(s); G.stats.grimoires = (G.stats.grimoires || 0) + 1; return; }
-      if (c.t === 'bonus' && c.k === 'bourse') { toDiscard(p, c); G.stats.bourses = (G.stats.bourses || 0) + 1; for (let i = 0; i < 4; i++) { const x = drawItem(); if (x) { if (x.t === 'bonus' && x.k === 'bourse') { G.discard.push(x); continue; } gain(p, x); } } return; }
+      if (c.t === 'bonus' && c.k === 'bourse' && !C.bourseKeep) { openBourse(p, c); return; }
       if (c.t === 'bonus' && c.k === 'chaudron' && p.caul.length < 2) { p.caul.push(newCaul()); return; }
       p.hand.push(c);
       if (c.k === 'genie' && C.genieNow) useGenie(p, true);
+    }
+    function openBourse(p, c) {
+      toDiscard(p, c); G.stats.bourses = (G.stats.bourses || 0) + 1;
+      for (let i = 0; i < 4; i++) { const x = drawItem(); if (x) { if (x.t === 'bonus' && x.k === 'bourse' && !C.bourseKeep) { G.discard.push(x); continue; } gain(p, x); } }
     }
     function mainAction(p) {
       const nd = totalNeeds(p);
@@ -975,7 +1020,7 @@
       if (k === 'pierre') return miss ? 3 : 1.5;
       if (k === 'chaudron') return p.caul.length < 2 && turnsLeft() >= 2 ? avgCmd() * 0.25 * Math.min(1, turnsLeft() / 3) : 0;
       if (k === 'ticket') return 1;
-      if (k === 'genie') { const o = genieOptions(p); return Math.max(C.geniePts || 8, o.cmdV) * 0.9; }
+      if (k === 'genie') { const o = genieOptions(p); return (C.genieRandom && C.genieWish === 'deckTop' ? (C.geniePts || 8) : Math.max(C.geniePts || 8, o.cmdV)) * 0.9; }
       return 0.5;
     }
     let _divCache = null;
@@ -994,6 +1039,17 @@
       p.hand.splice(p.hand.indexOf(gen), 1); if (!C.genieUnique) toDiscard(p, gen);
       G.stats.genie = (G.stats.genie || 0) + 1;
       // jugement imparfait : un joueur peu réfléchi peut mal comparer
+      if (C.genieRandom && C.genieWish === 'deckTop') {
+        // carte du 19/11 : Fortune (8 points de prestige) OU Vœu (1re commande de la pioche des commandes, validée gratuitement)
+        const sure = C.geniePts != null ? C.geniePts : 8;
+        const deckV = (c) => cmdValue(c, C) + (2 + (c[4] > 0 ? 2 : 0)) * coinValue(p) + (hasRole(p, 'Ingénieuse') ? C.craftBonus : 0);
+        const ev = G.cmdDeck.length ? G.cmdDeck.reduce((s, c) => s + deckV(c), 0) / G.cmdDeck.length : 0; // la pioche est cachée : valeur moyenne
+        const risk = 0.5 + p.pr.agressivite;
+        const gamble = G.cmdDeck.length && ev * risk * (1 + (1 - p.pr.reflexion) * (R() - 0.5)) > sure;
+        if (gamble) { const c = G.cmdDeck.pop(); G.stats.genieCmd = (G.stats.genieCmd || 0) + 1; G.stats.genieV = (G.stats.genieV || 0) + cmdValue(c, C); validate(p, { cmd: c, slots: [] }, 'Génie en bouteille (Vœu)'); delete p.caul[-1]; }
+        else { p.prestige = (p.prestige || 0) + sure; G.stats.genieSure = (G.stats.genieSure || 0) + 1; L(`  ${name(p)} frotte la lampe : +${sure} prestige.`); }
+        return true;
+      }
       if (C.genieRandom) {
         // 8 points de prestige OU une commande au hasard du tableau (lancer de dé)
         const sure = C.geniePts != null ? C.geniePts : 8;
@@ -1056,7 +1112,7 @@
     }
     function blockChance(p, q, k, combo) {
       if (combo) return 0;
-      if (PERM_FOR[k] && q.perm.includes(PERM_FOR[k]) && !hasRole(p, 'Chapardeuse')) return C.defenseMode === 'reaction' && p.hand.some(c => c.k === 'distraction') ? 0.15 : 1;
+      if (PERM_FOR[k] && q.perm.includes(PERM_FOR[k]) && !(C.thiefIgnorePerm && hasRole(p, 'Chapardeuse'))) return C.defenseMode === 'reaction' && p.hand.some(c => c.k === 'distraction') ? 0.15 : 1;
       if (C.defenseMode === 'reaction') {
         // défense achetée à la boutique : on le sait ; sinon on estime sur les cartes inconnues
         if (knownSorts(q).includes(DEF_FOR[k])) return p.hand.some(c => c.k === 'distraction') ? 0.3 : 0.95;
@@ -1187,14 +1243,20 @@
       for (const cau of p.caul) {
         if (cau.state !== 'fill') continue;
         if (pass === 1 && (before.has(cau) || extra <= 0)) continue;
-        if (cau.cmd && cau.slots.length) {
+        if (cau.cmd && (cau.slots.length || cau.hold)) {
           // pile abîmée par une Surchauffe : on la complète depuis la main
+          // (surchMode 'hold' : commande en attente, à reposer complète ce tour-ci, sinon elle retourne au tableau)
           const m = missingFor(cau, cau.cmd);
           const wasted = lastPhase() && !C.newMoonEnd && !(hasRole(p, 'Alchimiste') && ['all', 'small', 'small4'].includes(C.alchiMode)) && !p.hand.some(c => c.t === 'bonus' && c.k === 'eau');
           if (!wasted && FAM.every(f => m[f] <= p.hand.filter(c => c.t === 'ing' && c.f === f).length)) {
             for (const f of FAM) for (let k = 0; k < m[f]; k++) { const j = p.hand.findIndex(c => c.t === 'ing' && c.f === f); cau.slots.push(p.hand.splice(j, 1)[0]); }
             if (pass === 1) extra--;
+            if (cau.hold) { delete cau.hold; st('surchRebrew'); }
             onComplete(p, cau);
+          } else if (cau.hold) {
+            G.board.unshift(cau.cmd); st('surchBack');
+            L(`  ${name(p)} ne repose pas sa potion surchauffée : la commande retourne au tableau.`);
+            cau.cmd = null; cau.slots = []; cau.state = 'fill'; cau.delay = 0; cau.target = null; delete cau.hold;
           }
           continue;
         }

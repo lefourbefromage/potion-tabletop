@@ -1,7 +1,8 @@
 // Usage : node outils/empreinte.js [1|2]
 // Empreinte des résultats du moteur (config par défaut, seeds fixes), pour l'IA v1 et/ou v2.
 // Sert à vérifier qu'un changement « sans effet sur le jeu » (refactor, mise en forme) ne change rien.
-// Règles du 18/11 (Archimage sans points fixes) : v1 2368299e3fd89804afccedba2db29806ae11ade4, v2 7cda20e0580cd0d7b1f02024a7ad6fa89eeb56c0.
+// Règles des cartes du 20/11 : v1 af8058208749b3e3b3b512519ff00a27168b2f07, v2 efc06029b2b83af15a8e6542a9720d58a2eb4f22.
+// (Règles du 18/11, anciens noms de rôles : v1 2368299e3fd89804afccedba2db29806ae11ade4, v2 7cda20e0580cd0d7b1f02024a7ad6fa89eeb56c0.)
 const S = require('../engine.js');
 const crypto = require('crypto');
 const prof = (name, r, a, o) => ({ name, reflexion: r, agressivite: a, objectif: o });
