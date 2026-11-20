@@ -1,0 +1,603 @@
+{
+  "_aide": "Textes de toutes les cartes, FR et EN. Ils doivent suivre regles/regles.md (la référence) : node outils/regles.js --verifier compare les chiffres, et Claude compare le sens après chaque modification. Après un changement, node outils/cartes.js réexporte les cartes modifiées. Clés de section = séries de docs/da ; clé d'une carte = nom de son fichier image ; \"cle\" = nom de la carte dans le code. Balises : **gras**, {piece:N} pièce avec chiffre, {pts:N} sceau de prestige avec chiffre, {occ} {herbe} {mineral} {leg} {sort} {objet} pastilles, paragraphe {ou:mot} = séparateur. Espace insécable (U+00A0) avant : et ; en français. \"effet\" = plaque, \"lune\" = effet de pleine lune, \"pouvoir\"/\"fin\" = Rôles, \"livret\" = précision pour le livret (pas sur la carte). \"valide\": true seulement après accord de Vincent.",
+  "ingredients": {
+    "_aide": "Pas de texte de plaque : seulement le titre.",
+    "herbe": {
+      "cle": "H",
+      "valide": true,
+      "fr": {
+        "titre": "Herbe"
+      },
+      "en": {
+        "titre": "Herb"
+      }
+    },
+    "mineral": {
+      "cle": "M",
+      "valide": true,
+      "fr": {
+        "titre": "Minéral"
+      },
+      "en": {
+        "titre": "Mineral"
+      }
+    },
+    "occulte": {
+      "cle": "O",
+      "valide": true,
+      "fr": {
+        "titre": "Occulte"
+      },
+      "en": {
+        "titre": "Occult"
+      }
+    },
+    "legendaire": {
+      "cle": "L",
+      "valide": true,
+      "fr": {
+        "titre": "Légendaire"
+      },
+      "en": {
+        "titre": "Legendary"
+      }
+    }
+  },
+  "roles": {
+    "necromancien": {
+      "cle": "necromancien",
+      "valide": true,
+      "fr": {
+        "titre": "Nécromancien",
+        "pouvoir": [
+          "**Goule** : chaque tour, prends 1 carte au hasard dans la défausse. Garde-la ou revends-la {piece:1}.",
+          "**Joker** : dans chaque commande, 1 {occ} peut remplacer 1 ingrédient (sauf {leg})."
+        ],
+        "fin": "+{pts:6} dès 6 {occ} dans tes commandes validées."
+      },
+      "en": {
+        "titre": "Necromancer",
+        "pouvoir": [
+          "**Ghoul**: each turn, take 1 random card from the discard pile. Keep it or sell it for {piece:1}.",
+          "**Joker**: in each order, 1 {occ} can replace 1 ingredient (not {leg})."
+        ],
+        "fin": "+{pts:6} if your completed orders total 6+ {occ}."
+      },
+      "livret": {
+        "fr": "Si la défausse est vide, la goule prend la carte du dessus de la pioche.",
+        "en": "If the discard pile is empty, the ghoul takes the top card of the deck."
+      }
+    },
+    "_style": "Titre : Pirata One Regular (docs/da/polices), sans gras. Texte : serif Constantia, mots-clés en gras, 7 pt minimum. Validé par Vincent le 19/11.",
+    "archimage": {
+      "cle": "archimage",
+      "valide": true,
+      "fr": {
+        "titre": "Archimage",
+        "pouvoir": [
+          "Chaque tour, pioche 1 {sort} bonus : lance-le aussitôt (en plus de ton sort du tour) ou défausse-le."
+        ],
+        "fin": "+{pts:2} par {sort} différent dans ta main."
+      },
+      "en": {
+        "titre": "Archmage",
+        "pouvoir": [
+          "Each turn, draw 1 bonus {sort}: cast it at once (on top of your spell for the turn) or discard it."
+        ],
+        "fin": "+{pts:2} per different {sort} in your hand."
+      }
+    },
+    "alchimiste": {
+      "cle": "alchimiste",
+      "valide": true,
+      "fr": {
+        "titre": "Alchimiste",
+        "pouvoir": [
+          "**Transmutation** : 1 fois par tour, utilise 1 ingrédient comme un autre (pas comme {leg}).",
+          "**Feu vif** : un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt."
+        ],
+        "fin": "+{pts:1} par difficulté validée, +{pts:2} si les 4."
+      },
+      "en": {
+        "titre": "Alchemist",
+        "pouvoir": [
+          "**Transmutation**: once per turn, use 1 ingredient as another (not as {leg}).",
+          "**Quickfire**: reuse at once a cauldron emptied by Moon Water or the new moon."
+        ],
+        "fin": "+{pts:1} per difficulty completed, +{pts:2} if all 4."
+      },
+      "livret": {
+        "fr": "Les 4 difficultés : Simple, Rare, Épique, Légendaire. Avec les 4 : 4 + 2 = 6 points.",
+        "en": "The 4 difficulties: Common, Rare, Epic, Legendary. With all 4: 4 + 2 = 6 points."
+      }
+    },
+    "glaneuse": {
+      "cle": "glaneuse",
+      "valide": true,
+      "fr": {
+        "titre": "Glaneuse",
+        "pouvoir": [
+          "**Grand panier** : pioche 3 Items au lieu de 2.",
+          "**Brocante** : à tout moment, revends des cartes de ta main, {piece:1} chacune."
+        ],
+        "fin": "+{pts:1} par commande Épique ou Légendaire validée."
+      },
+      "en": {
+        "titre": "Gleaner",
+        "pouvoir": [
+          "**Big Basket**: draw 3 Items instead of 2.",
+          "**Peddler**: at any time, sell cards from your hand for {piece:1} each."
+        ],
+        "fin": "+{pts:1} per Epic or Legendary order completed."
+      }
+    },
+    "chapardeuse": {
+      "cle": "chapardeuse",
+      "valide": true,
+      "fr": {
+        "titre": "Chapardeuse",
+        "pouvoir": [
+          "**Larcin** : chaque tour, en plus de ton action, prends gratuitement 1 carte du marché (sauf {leg})."
+        ],
+        "fin": "Pas de bonus de fin : seules tes commandes comptent."
+      },
+      "en": {
+        "titre": "Pilferer",
+        "pouvoir": [
+          "**Larceny**: each turn, on top of your action, take 1 card from the market for free (not {leg})."
+        ],
+        "fin": "No end bonus: only your orders count."
+      },
+      "a_revoir": "Vincent (19/11) : à voir plus tard, ajouter un 2e pouvoir ou un objectif bonus."
+    },
+    "ingenieuse": {
+      "cle": "ingenieuse",
+      "valide": true,
+      "fr": {
+        "titre": "Ingénieuse",
+        "pouvoir": [
+          "**Récupération** : quand tu valides une commande, reprends en main 1 de ses ingrédients (sauf {leg})."
+        ],
+        "fin": "+{pts:1} pour 2 commandes validées."
+      },
+      "en": {
+        "titre": "Engineer",
+        "pouvoir": [
+          "**Salvage**: when you complete an order, take 1 of its ingredients back into your hand (not {leg})."
+        ],
+        "fin": "+{pts:1} per 2 completed orders."
+      }
+    },
+    "radine": {
+      "cle": "radine",
+      "valide": true,
+      "fr": {
+        "titre": "Radine",
+        "pouvoir": [
+          "**Coffre** : jusqu'à 3 Items posés devant toi, intouchables. À ton tour, ranges-y 1 Item ou reprends-en 1.",
+          "**Intérêts** : +{piece:1} par Item au coffre, par tour."
+        ],
+        "fin": "+{pts:1} pour 2 pièces."
+      },
+      "en": {
+        "titre": "Miser",
+        "pouvoir": [
+          "**Strongbox**: up to 3 Items set in front of you, untouchable. On your turn, store 1 Item or take 1 back.",
+          "**Interest**: +{piece:1} per stored Item, each turn."
+        ],
+        "fin": "+{pts:1} per 2 coins."
+      },
+      "livret": {
+        "fr": "Les Intérêts se touchent au début du tour. Le coffre ne contient que des Items (pas de sorts).",
+        "en": "Interest is gained at the start of your turn. The strongbox holds Items only (no spells)."
+      }
+    }
+  },
+  "objets": {
+    "bourse": {
+      "cle": "bourse",
+      "valide": true,
+      "fr": {
+        "titre": "Bourse de composants",
+        "effet": [
+          "Peut être défaussée à tout moment pour piocher 4 cartes ingrédient."
+        ]
+      },
+      "en": {
+        "titre": "Component Pouch",
+        "effet": [
+          "Can be discarded at any time to draw 4 ingredient cards."
+        ]
+      }
+    },
+    "chaudron": {
+      "cle": "chaudron",
+      "valide": true,
+      "fr": {
+        "titre": "Chaudron",
+        "effet": [
+          "Ajoute un 2e chaudron permanent pour préparer 2 potions en même temps."
+        ]
+      },
+      "en": {
+        "titre": "Cauldron",
+        "effet": [
+          "Adds a permanent 2nd cauldron to brew 2 potions at the same time."
+        ]
+      }
+    },
+    "_ton": "Ton des Objets (Vincent, 19/11) : informatif, non familier. Phrase impersonnelle au présent (« Ajoute… », « Permet… »), pas de « tu peux ».",
+    "eaudelune": {
+      "cle": "eau",
+      "valide": true,
+      "fr": {
+        "titre": "Eau de lune",
+        "effet": [
+          "**Ingrédient optionnel** : valide une potion dès que sa décoction est lancée."
+        ],
+        "lune": [
+          "Récupère aléatoirement 1 ingrédient de la potion validée."
+        ]
+      },
+      "en": {
+        "titre": "Moon Water",
+        "effet": [
+          "**Optional ingredient**: completes a potion as soon as its brewing starts."
+        ],
+        "lune": [
+          "Take back 1 random ingredient from the completed potion."
+        ]
+      }
+    },
+    "genie": {
+      "cle": "genie",
+      "valide": true,
+      "fr": {
+        "titre": "Génie en bouteille",
+        "effet": [
+          "**Carte unique à jouer immédiatement, puis retirée du jeu.** Au choix :",
+          "**Fortune** : +{pts:8} prestige.",
+          "{ou:Ou}",
+          "**Vœu** : tirez la première commande de la pioche et validez-la gratuitement."
+        ]
+      },
+      "en": {
+        "titre": "Genie in a Bottle",
+        "effet": [
+          "**Unique card: play it at once, then remove it from the game.** Choose one:",
+          "**Fortune**: +{pts:8} prestige.",
+          "{ou:Or}",
+          "**Wish**: draw the top order of the deck and complete it for free."
+        ]
+      }
+    },
+    "philosophal": {
+      "cle": "pierre",
+      "valide": true,
+      "fr": {
+        "titre": "Pierre philosophale",
+        "effet": [
+          "**Transmutation** : une fois par tour, utilisez 1 ingrédient comme un autre (sauf {leg})."
+        ],
+        "lune": [
+          "Validez une potion avec 1 ingrédient en moins."
+        ]
+      },
+      "en": {
+        "titre": "Philosopher's Stone",
+        "effet": [
+          "**Transmutation**: once per turn, use 1 ingredient as another (not as {leg})."
+        ],
+        "lune": [
+          "Complete a potion with 1 ingredient missing."
+        ]
+      }
+    },
+    "ticket": {
+      "cle": "ticket",
+      "valide": true,
+      "fr": {
+        "titre": "Ticket promo",
+        "effet": [
+          "Achetez gratuitement 1 {sort} chez le magicien, puis défaussez ce ticket."
+        ]
+      },
+      "en": {
+        "titre": "Discount Ticket",
+        "effet": [
+          "Buy 1 {sort} from the wizard for free, then discard this ticket."
+        ]
+      }
+    }
+  },
+  "sorts": {
+    "souffle-glace": {
+      "cle": "souffle",
+      "valide": true,
+      "fr": {
+        "titre": "Souffle glacé",
+        "effet": [
+          "**Attaque** : retarde d'un tour la décoction d'un joueur.",
+          "{ou:Ou}",
+          "**Réaction** : annule une Surchauffe."
+        ]
+      },
+      "en": {
+        "titre": "Frost Breath",
+        "effet": [
+          "**Attack**: delays a player's brewing by 1 turn.",
+          "{ou:Or}",
+          "**Reaction**: cancels an Overheat."
+        ]
+      }
+    },
+    "surchauffe": {
+      "cle": "surchauffe",
+      "valide": true,
+      "fr": {
+        "titre": "Surchauffe",
+        "effet": [
+          "**Attaque** : détruit au hasard 1 ingrédient d'une potion en décoction. Les autres reviennent en main."
+        ],
+        "lune": [
+          "Détruit 2 ingrédients au lieu de 1."
+        ]
+      },
+      "en": {
+        "titre": "Overheat",
+        "effet": [
+          "**Attack**: destroys 1 random ingredient of a brewing potion. The others return to hand."
+        ],
+        "lune": [
+          "Destroys 2 ingredients instead of 1."
+        ]
+      },
+      "livret": {
+        "fr": "La cible garde la commande en attente : elle peut reposer la potion complète à son prochain tour, sinon la commande retourne au tableau.",
+        "en": "The target keeps the order on hold: they may brew the full potion again on their next turn, otherwise the order returns to the board."
+      }
+    },
+    "invisibilite": {
+      "cle": "invisibilite",
+      "valide": true,
+      "fr": {
+        "titre": "Invisibilité",
+        "effet": [
+          "**Attaque** : volez 1 carte au hasard dans la main d'un joueur."
+        ],
+        "lune": [
+          "Volez 2 cartes au lieu de 1."
+        ]
+      },
+      "en": {
+        "titre": "Invisibility",
+        "effet": [
+          "**Attack**: steal 1 random card from a player's hand."
+        ],
+        "lune": [
+          "Steal 2 cards instead of 1."
+        ]
+      }
+    },
+    "gobelin": {
+      "cle": "gobelin",
+      "valide": true,
+      "fr": {
+        "titre": "Gobelin",
+        "effet": [
+          "**Attaque** : volez {piece:2} à un joueur."
+        ],
+        "lune": [
+          "Volez {piece:4} au lieu de 2."
+        ]
+      },
+      "en": {
+        "titre": "Goblin",
+        "effet": [
+          "**Attack**: steal {piece:2} from a player."
+        ],
+        "lune": [
+          "Steal {piece:4} instead of 2."
+        ]
+      }
+    },
+    "allume-feu": {
+      "cle": "parefeu",
+      "valide": true,
+      "fr": {
+        "titre": "Allume-feu",
+        "effet": [
+          "**Réaction** : annule un Souffle glacé qui vous vise."
+        ],
+        "lune": [
+          "Renvoie le Souffle glacé à l'attaquant."
+        ]
+      },
+      "en": {
+        "titre": "Fire Starter",
+        "effet": [
+          "**Reaction**: cancels a Frost Breath aimed at you."
+        ],
+        "lune": [
+          "Sends the Frost Breath back to the attacker."
+        ]
+      }
+    },
+    "parchemin": {
+      "cle": "parchemin",
+      "valide": true,
+      "fr": {
+        "titre": "Parchemin de protection",
+        "effet": [
+          "**Réaction** : annule un Gobelin qui vous vise."
+        ],
+        "lune": [
+          "Renvoie le Gobelin à l'attaquant."
+        ]
+      },
+      "en": {
+        "titre": "Protection Scroll",
+        "effet": [
+          "**Reaction**: cancels a Goblin aimed at you."
+        ],
+        "lune": [
+          "Sends the Goblin back to the attacker."
+        ]
+      }
+    },
+    "detection": {
+      "cle": "detection",
+      "valide": true,
+      "fr": {
+        "titre": "Détection des invisibles",
+        "effet": [
+          "**Réaction** : annule une Invisibilité qui vous vise."
+        ],
+        "lune": [
+          "Renvoie l'Invisibilité à l'attaquant."
+        ]
+      },
+      "en": {
+        "titre": "Detect Invisible",
+        "effet": [
+          "**Reaction**: cancels an Invisibility aimed at you."
+        ],
+        "lune": [
+          "Sends the Invisibility back to the attacker."
+        ]
+      }
+    },
+    "corneille": {
+      "cle": "corneille",
+      "valide": true,
+      "fr": {
+        "titre": "Corneille à 3 yeux",
+        "effet": [
+          "**Permanent** : posez-la devant vous. Protège des Gobelins et des Invisibilités jusqu'à la fin de la partie."
+        ],
+        "lune": [
+          "Renvoie ces attaques à l'attaquant."
+        ]
+      },
+      "en": {
+        "titre": "Three-Eyed Crow",
+        "effet": [
+          "**Permanent**: place it in front of you. Protects you from Goblins and Invisibility for the rest of the game."
+        ],
+        "lune": [
+          "Sends these attacks back to the attacker."
+        ]
+      }
+    },
+    "flamme-eternelle": {
+      "cle": "flamme",
+      "valide": true,
+      "fr": {
+        "titre": "Flamme éternelle",
+        "effet": [
+          "**Permanent** : posez-la devant vous. Protège du Souffle glacé jusqu'à la fin de la partie."
+        ],
+        "lune": [
+          "Posée à la pleine lune : vos potions en décoction sont validées tout de suite."
+        ]
+      },
+      "en": {
+        "titre": "Eternal Flame",
+        "effet": [
+          "**Permanent**: place it in front of you. Protects you from Frost Breath for the rest of the game."
+        ],
+        "lune": [
+          "Placed at full moon: your brewing potions are completed at once."
+        ]
+      }
+    },
+    "assistant-stagiaire": {
+      "cle": "stagiaire",
+      "valide": true,
+      "fr": {
+        "titre": "Assistant stagiaire",
+        "effet": [
+          "Piochez 4 cartes ingrédient, gardez-en 2 et remettez les autres sous la pioche."
+        ],
+        "lune": [
+          "Gardez-en 3 au lieu de 2."
+        ]
+      },
+      "en": {
+        "titre": "Apprentice",
+        "effet": [
+          "Draw 4 ingredient cards, keep 2 and put the others at the bottom of the deck."
+        ],
+        "lune": [
+          "Keep 3 instead of 2."
+        ]
+      }
+    },
+    "troc": {
+      "cle": "troc",
+      "valide": true,
+      "fr": {
+        "titre": "Troc",
+        "effet": [
+          "Prenez 1 carte chez le commerçant en payant avec des cartes de votre main : chacune vaut {piece:1}."
+        ],
+        "lune": [
+          "Chaque carte vaut {piece:2} au lieu de 1."
+        ]
+      },
+      "en": {
+        "titre": "Barter",
+        "effet": [
+          "Take 1 card from the merchant, paying with cards from your hand: each is worth {piece:1}."
+        ],
+        "lune": [
+          "Each card is worth {piece:2} instead of 1."
+        ]
+      }
+    },
+    "distraction": {
+      "cle": "distraction",
+      "valide": true,
+      "fr": {
+        "titre": "Distraction",
+        "effet": [
+          "**Contre** : se joue quand une défense annule votre attaque. L'attaque passe quand même."
+        ],
+        "lune": [
+          "La cible perd aussi toutes ses protections permanentes."
+        ]
+      },
+      "en": {
+        "titre": "Distraction",
+        "effet": [
+          "**Counter**: play it when a defense cancels your attack. The attack goes through anyway."
+        ],
+        "lune": [
+          "The target also loses all their permanent protections."
+        ]
+      }
+    },
+    "fouille": {
+      "cle": "fouille",
+      "valide": true,
+      "fr": {
+        "titre": "Fouille",
+        "effet": [
+          "Prenez la carte de votre choix dans la défausse."
+        ],
+        "lune": [
+          "Prenez-en 2 au lieu de 1."
+        ]
+      },
+      "en": {
+        "titre": "Rummage",
+        "effet": [
+          "Take the card of your choice from the discard pile."
+        ],
+        "lune": [
+          "Take 2 instead of 1."
+        ]
+      }
+    }
+  }
+}

@@ -1,7 +1,10 @@
-// Données de jeu — règles V2.1 (V2 du 18/11 telle que codée dans engine.js + changements validés par Vincent).
+// Données de jeu. Les chiffres viennent de regles/donnees.json, généré depuis regles/regles.md (la seule référence des règles) :
+// ne recopier aucun chiffre ici, changer regles.md puis lancer node outils/regles.js.
 import type { AttackKind, Config, Fam, Rarity, RoleId, SortKind, BonusKind } from './types';
+import D from '../../../regles/donnees.json';
 
-export const RULES_VERSION = 'V2.2'; // 20/11 : textes des cartes du 19/11 + tableau rempli tout de suite, défausse des sorts, étals complétés
+export const RULES_VERSION = D.version;
+export const RULES_DATE = D.date;
 
 export const FAMS: Fam[] = ['H', 'O', 'M', 'L'];
 export const FAM_NAME: Record<Fam, string> = { H: 'Herbe', O: 'Occulte', M: 'Minéral', L: 'Légendaire' };
@@ -36,43 +39,29 @@ export const DEF_FOR: Record<AttackKind, SortKind> = { souffle: 'parefeu', gobel
 export const PERM_FOR: Partial<Record<AttackKind, SortKind>> = { souffle: 'flamme', gobelin: 'corneille', invisibilite: 'corneille' };
 export const PERMANENT: SortKind[] = ['corneille', 'flamme'];
 
-/** 35 commandes « expo » : [rareté, Herbe, Occulte, Minéral, Légendaire] */
-export const COMMANDES: [Rarity, number, number, number, number][] = [
-  ['Simple', 2, 0, 0, 0], ['Simple', 2, 0, 0, 0], ['Simple', 0, 2, 0, 0], ['Simple', 0, 2, 0, 0],
-  ['Simple', 0, 0, 2, 0], ['Simple', 0, 0, 2, 0], ['Simple', 1, 1, 0, 0], ['Simple', 1, 1, 0, 0],
-  ['Simple', 1, 0, 1, 0], ['Simple', 1, 0, 1, 0], ['Simple', 0, 1, 1, 0], ['Simple', 1, 0, 0, 1],
-  ['Simple', 0, 1, 0, 1], ['Simple', 0, 0, 1, 1],
-  ['Rare', 3, 0, 0, 0], ['Rare', 0, 3, 0, 0], ['Rare', 1, 2, 0, 0], ['Rare', 0, 1, 2, 0], ['Rare', 1, 1, 1, 0],
-  ['Rare', 2, 1, 0, 0], ['Rare', 0, 2, 1, 0], ['Rare', 2, 0, 1, 0], ['Rare', 0, 1, 1, 1], ['Rare', 1, 0, 1, 1],
-  ['Épique', 2, 2, 0, 0], ['Épique', 1, 3, 0, 0], ['Épique', 1, 2, 1, 0], ['Épique', 4, 0, 0, 0],
-  ['Épique', 1, 1, 2, 0], ['Épique', 2, 0, 2, 0], ['Épique', 1, 1, 1, 1],
-  ['Légendaire', 2, 2, 1, 0], ['Légendaire', 2, 1, 2, 0], ['Légendaire', 2, 1, 1, 1], ['Légendaire', 1, 1, 1, 2],
-];
+/** les 35 commandes (regles.md) : [rareté, Herbe, Occulte, Minéral, Légendaire] */
+export const COMMANDES: [Rarity, number, number, number, number][] =
+  D.commandes.map(c => [c.rarete as Rarity, c.recette.H, c.recette.O, c.recette.M, c.recette.L]);
+/** noms des commandes, dans le même ordre */
+export const COMMANDE_NOMS: string[] = D.commandes.map(c => c.nom);
 
 export function defaultConfig(): Config {
   return {
-    phases: 8, fullMoon: 4, startGold: 4, startItems: 3, startSorts: 1, handLimit: 7, draw: 2,
-    boardSize: 5, merchantItems: 6, magicSorts: 3, sellPrice: 1,
-    deck: { H: 28, O: 26, M: 19, L: 8, ticket: 3, chaudron: 2, eau: 2, pierre: 1, bourse: 4, genie: 1 },
-    price: { H: 1, O: 2, M: 1, L: 4, ticket: 1, chaudron: 3, eau: 3, pierre: 7, bourse: 3, genie: 5 },
-    value: { H: 2, O: 3, M: 2, L: 5 },
-    sizeBonus: [0, 0, 0, 1, 2, 4],
-    sorts: {
-      souffle: [5, 2], surchauffe: [4, 2], invisibilite: [3, 3], gobelin: [3, 2],
-      parefeu: [3, 2], parchemin: [3, 2], detection: [3, 2], corneille: [1, 6], flamme: [1, 5],
-      stagiaire: [3, 2], troc: [2, 1], distraction: [2, 3], fouille: [2, 1],
-    },
+    phases: D.phases, fullMoon: D.fullMoon, startGold: D.startGold, startItems: D.startItems, startSorts: D.startSorts,
+    handLimit: D.handLimit, draw: D.draw, boardSize: D.boardSize, merchantItems: D.merchantItems, magicSorts: D.magicSorts,
+    sellPrice: D.sellPrice,
+    deck: { ...D.deck },
+    price: { ...D.price },
+    value: { ...D.value },
+    sizeBonus: D.sizeBonus.slice(),
+    sorts: Object.fromEntries(Object.entries(D.sorts).map(([k, x]) => [k, [x[0], x[1]]])) as Config['sorts'],
     reservePlaces: false, instantBoard: true, marketTopUp: true,
-    cmdGold: 2, cmdGoldLeg: 2, geniePts: 8,
-    rolesPerPlayer: [0, 0, 2, 2, 1, 1],
+    cmdGold: D.cmdGold, cmdGoldLeg: D.cmdGoldLeg, geniePts: D.geniePts,
+    rolesPerPlayer: D.rolesPerPlayer.slice(),
     roles: {
-      ingenieuseDiv: 2,
-      glaneuseExtraDraw: 1, glaneuseEpicLeg: 1,
+      ...D.roles,
       chapardeuseIgnoresPerm: false,
-      radineChest: 3, radineIncome: 1, radineDiv: 2,
-      archimageFixed: 0, archimagePerSort: 2,
-      alchimisteDistinct: 1, alchimisteAll: 2,
-      necroGhoul: 1, necroJoker: 1, necroOccThr: 6, necroOccPts: 6,
+      archimageFixed: 0,
     },
   };
 }

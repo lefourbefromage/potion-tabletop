@@ -273,6 +273,19 @@ details summary { cursor: pointer; font-weight: 700; }
   }
   renderSeats();
 
+  // Valeurs de départ des champs chiffrés : celles de regles/regles.md (via defaultConfig), jamais recopiées dans ce fichier
+  (function remplirChamps() {
+    const C0 = S.defaultConfig();
+    const champs = {
+      startGold: C0.startGold, startHand: C0.startHand, startSorts: C0.startSorts, handLimit: C0.handLimit, draw: C0.draw,
+      boardSize: C0.boardSize, merchantItems: C0.merchantItems, cmdGold: C0.cmdGoldFixed, cmdGoldLeg: C0.cmdGoldLeg, nBourse: C0.deck.bourse,
+      craftBonus: C0.craftBonus, collChest: C0.collChest, chestIncome: C0.chestIncome, chestIncomeMax: C0.chestIncomeMax, advEL: C0.advEL,
+      alchiDistinct: C0.alchiDistinct, alchiAll: C0.alchiAll, necroOccFixed: C0.necroOccFixed, necroOccThr: C0.necroOccThr, ghoulN: C0.ghoulN,
+      archiPerSort: C0.archiPerSort, vH: C0.value.H, vO: C0.value.O, vM: C0.value.M, vL: C0.value.L,
+    };
+    for (const [id, v] of Object.entries(champs)) { const el = document.getElementById(id); if (el && v != null) el.value = v; }
+  })();
+
   const num = id => Number(document.getElementById(id).value);
   function config() {
     const C = S.defaultConfig();

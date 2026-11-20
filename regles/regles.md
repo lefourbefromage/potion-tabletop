@@ -1,0 +1,255 @@
+# Potion — Règles
+
+<!-- version: V2.2 | 2026-11-20 -->
+
+**Ce fichier est la seule référence des règles.** Toute décision de règle s'écrit ici d'abord. Le simulateur et l'appli lisent leurs chiffres dans les tableaux marqués `donnees` (via `regles/donnees.json`, généré par `node outils/regles.js`). Les textes des cartes (`regles/cartes.json`) et le doc en ligne doivent suivre ce fichier ; `node outils/regles.js --verifier` signale les écarts.
+
+## But du jeu
+
+Fabriquez les potions commandées au centre de la table pour gagner du **prestige**. À la fin du cycle de la lune, le joueur qui a le plus de prestige gagne. L'or sert uniquement à acheter : il ne compte pas dans le score, sauf pour la Radine.
+
+Chaque joueur réunit en secret les ingrédients d'une commande publique, les pose d'un coup face cachée sous la commande devant lui, puis laisse la potion décocter un tour. Pendant ce temps, les autres peuvent la saboter avec leurs sorts. À la pleine lune, chacun reçoit un rôle secret avec un pouvoir et un bonus de fin de partie.
+
+2 à 5 joueurs. Durée : 8 tours de table, un par phase de lune.
+
+## Matériel
+
+| Élément | Quantité | Rôle |
+| --- | --- | --- |
+| Plateau | 1 | Marché (6 cartes chez le commerçant, 3 chez le magicien, la défausse, la défausse des sorts), piste de lune à 8 cercles, tableau de 5 commandes |
+| Pion lune | 1 | Avance d'un cercle à chaque tour de table |
+| Pioche Items | 94 cartes | 81 ingrédients (28 Herbes, 26 Occultes, 19 Minéraux, 8 Légendaires) et 13 objets |
+| Pioche Sorts | 35 cartes | Attaques, défenses et utilitaires |
+| Commandes | 35 cartes | 14 Simples (2 ingrédients), 10 Rares (3), 7 Épiques (4), 4 Légendaires (5) |
+| Rôles | 7 cartes | Distribués au hasard à la pleine lune |
+| Pièces d'or | réserve | Monnaie pour acheter |
+
+Il n'y a pas de chaudron à part : les ingrédients d'une potion se posent face cachée sous la carte commande. Les sous-noms des ingrédients (ortie, sel, os, œuf de phénix…) servent à l'illustration : une recette demande une famille, jamais un ingrédient précis.
+
+## Mise en place
+
+1. Mélangez séparément les pioches Items, Sorts et Commandes. Mettez les 7 rôles de côté, face cachée.
+2. Révélez 5 commandes sur le tableau, de gauche à droite, quel que soit le nombre de joueurs.
+3. Posez 6 cartes Items face visible chez le commerçant et 3 cartes Sorts chez le magicien.
+4. Placez le pion lune sur le premier cercle (premier croissant).
+5. Chaque joueur prend 4 pièces d'or, 3 cartes Items et 1 carte Sort. Avec une première pioche (2 Items + 1 sort), on atteint pile la limite de 7 cartes.
+6. Tirez le premier joueur au hasard. On joue ensuite dans le sens des aiguilles d'une montre, toute la partie.
+
+## Le tour de jeu
+
+À votre tour, faites ces étapes dans l'ordre.
+
+1. **Validation.** Si une de vos potions a décocté depuis votre tour précédent, retournez ses cartes et validez-la (voir Commandes et décoction). À partir de la pleine lune, utilisez aussi les pouvoirs de début de tour de votre rôle (Chapardeuse, Archimage, Nécromancien, Radine).
+2. **Action principale, au choix :**
+   - **Piocher** 2 cartes Items et 1 carte Sort ;
+   - **ou aller au marché** : achetez autant que votre or le permet chez le commerçant et le magicien.
+3. **Sort (facultatif).** Jouez au maximum 1 sort : une attaque, un utilitaire, ou une défense permanente posée devant vous.
+4. **Brassage (facultatif).** Si vous avez tous les ingrédients d'une commande et un chaudron libre, prenez la commande et posez tous ses ingrédients d'un coup, face cachée, en dessous.
+5. **Fin de tour.** Si vous avez plus de 7 cartes en main (sorts compris), défaussez l'excédent. Le coffre de la Radine ne compte pas dans sa main.
+
+**Fin d'un tour de table**, une fois que tout le monde a joué :
+
+- la commande la plus à droite (la plus ancienne) retourne sous la pile des commandes, les autres se décalent et une nouvelle arrive à gauche ;
+- les invendus du commerçant et du magicien vont à la défausse (les sorts dans la défausse des sorts), et leurs étals sont renouvelés ;
+- la lune avance d'une phase.
+
+## Commandes et décoction
+
+On prépare une potion en secret, dans sa main, puis on la pose d'un coup. Elle n'est exposée aux attaques que pendant sa décoction.
+
+- **Réunir.** Gardez en main les ingrédients d'une commande du tableau. Rien ne vous la réserve : si quelqu'un la prend avant vous, vos cartes restent en main pour une autre commande.
+- **Poser.** Avec le combo complet, prenez la commande, posez-la devant vous et placez tous ses ingrédients dessous, face cachée. Cette pile est votre chaudron. La commande prise est aussitôt remplacée par une nouvelle, à gauche du tableau.
+- **Décocter.** La potion décocte jusqu'au début de votre tour suivant. Pendant ce temps, les autres peuvent la retarder (Souffle glacé) ou la saboter (Surchauffe).
+- **Valider.** Au début de votre tour suivant, retournez les cartes. Si elles correspondent à la recette, vous marquez le prestige de la commande et gagnez 2 pièces (4 si elle contient un Légendaire). Gardez la carte commande devant vous jusqu'à la fin de la partie, comme trace ; ses ingrédients vont à la défausse. Votre chaudron est libre : vous pouvez poser un nouveau combo dans le même tour.
+- **Surchauffe.** Si une Surchauffe détruit un ingrédient, la décoction s'arrête : les autres ingrédients reviennent dans votre main et vous gardez la commande en attente devant vous. À votre prochain tour, reposez la potion complète (elle repart pour un tour de décoction), sinon la commande retourne au tableau, à gauche.
+
+Si vous êtes bloqué, vous pouvez **vider votre chaudron** pendant votre tour : ses ingrédients vont à la défausse et la commande retourne sous la pile des commandes.
+
+**Prestige d'une commande** = la somme des valeurs de ses ingrédients + un bonus de taille.
+
+<!-- donnees: ingredients -->
+| Ingrédient | Exemplaires | Prix d'achat | Valeur en commande |
+| --- | --- | --- | --- |
+| Herbe | 28 | 1 | 2 |
+| Minéral | 19 | 1 | 2 |
+| Occulte | 26 | 2 | 3 |
+| Légendaire | 8 | 4 | 5 |
+
+<!-- donnees: taille -->
+| Ingrédients dans la commande | Bonus de taille |
+| --- | --- |
+| 2 | 0 |
+| 3 | 1 |
+| 4 | 2 |
+| 5 | 4 |
+
+Une commande rapporte ainsi de 4 à 21 points de prestige. La liste des 35 commandes est en fin de document.
+
+Chaque joueur a un seul chaudron, donc une seule potion en décoction à la fois. L'objet Chaudron en donne un 2e. Personne ne peut en avoir plus de 2. On pose au plus une potion par chaudron et par tour : un chaudron vidé par une validation immédiate (Eau de lune, nouvelle lune) ne resert qu'au tour suivant, sauf pour l'Alchimiste.
+
+## Le marché
+
+- **Commerçant** : 6 cartes Items face visible, au prix indiqué sur chaque carte. On ne peut pas lui revendre de cartes (sauf la Glaneuse, et le Nécromancien pour ce que lui ramène sa goule).
+- **Magicien** : 3 sorts face visible, au prix indiqué. Le commerçant et le magicien sont fermés pendant la nouvelle lune (phase 8).
+
+Pendant l'action marché, les achats ne sont pas limités, sauf par votre or. Après le tour de chaque joueur, les étals sont complétés (6 cartes chez le commerçant, 3 chez le magicien). À chaque fin de tour de table, ils sont renouvelés et leurs invendus vont à la défausse (les sorts dans la défausse des sorts). Quand la pioche Items est vide, mélangez la défausse pour la refaire.
+
+Les sorts achetés chez le magicien sont vus de tous. Ceux que vous piochez restent secrets.
+
+**Objets de la pioche Items**
+
+<!-- donnees: objets -->
+| Carte | Ex. | Prix | Effet |
+| --- | --- | --- | --- |
+| Bourse de composants | 4 | 3 | Reste en main (compte dans les 7 cartes). Quand vous le souhaitez, défaussez-la et piochez 4 cartes Items. |
+| Ticket promo | 3 | 1 | Achetez 1 sort gratuitement chez le magicien, puis défaussez le ticket. |
+| Chaudron | 2 | 3 | Un 2e chaudron : 2 potions en décoction en même temps. |
+| Eau de lune | 2 | 3 | Ingrédient optionnel : posée avec une potion, elle la valide tout de suite, sans décoction. Pleine lune : reprenez en main 1 de ses ingrédients, tiré au hasard. |
+| Pierre philosophale | 1 | 7 | Reste en main (compte dans les 7 cartes, peut être volée). Une fois par tour : utilisez 1 ingrédient comme un autre pour une potion, jamais comme un Légendaire. Pleine lune : validez une potion avec 1 ingrédient en moins. |
+| Génie en bouteille | 1 | 5 | Unique. Se joue dès que vous l'obtenez (pioché ou acheté), puis est retiré du jeu. Au choix : Fortune, gagnez 8 points de prestige ; OU Vœu, révélez la première commande de la pioche des commandes et validez-la gratuitement. Pas d'effet de pleine lune. |
+
+## Les sorts
+
+Chaque attaque a sa défense attitrée. Tout sort qui quitte le jeu (lancé, défense jouée, défaussé, invendu du magicien) va dans la défausse des sorts, face visible ; quand la pile des sorts est vide, mélangez cette défausse pour la refaire. La défausse commune ne contient jamais de sorts, et ni la Fouille ni la goule du Nécromancien ne peuvent en reprendre.
+
+- **Défenses consommables** : gardez-les en main. Quand l'attaque correspondante vous vise, montrez la défense : l'attaque est annulée et la défense défaussée. Les jouer ne compte pas comme votre sort du tour.
+- **Défenses permanentes** : posez-les devant vous pendant votre tour (c'est votre sort du tour). Elles restent en jeu toute la partie.
+- **Distraction** : c'est un contre. Quand une défense annule votre attaque, jouez Distraction : l'attaque passe quand même. Une défense jouée est toujours défaussée, contrée ou non.
+
+<!-- donnees: sorts -->
+| Sort | Famille | Ex. | Prix | Effet | Pleine lune |
+| --- | --- | --- | --- | --- | --- |
+| Souffle glacé | Attaque | 5 | 2 | Retarde d'un tour la décoction d'un joueur, OU se joue en réaction pour annuler une Surchauffe. | Aucun effet. |
+| Surchauffe | Attaque | 4 | 2 | Détruit au hasard 1 ingrédient d'une potion en décoction ; les autres reviennent en main (voir Commandes et décoction). | 2 ingrédients au lieu de 1. |
+| Invisibilité | Attaque | 3 | 3 | Vole 1 carte au hasard dans la main d'un joueur. | 2 cartes au lieu de 1. |
+| Gobelin | Attaque | 3 | 2 | Vole 2 pièces à un joueur. | 4 pièces au lieu de 2. |
+| Allume-feu | Défense consommable | 3 | 2 | Annule un Souffle glacé qui vous vise. | Renvoie l'effet à l'attaquant. |
+| Parchemin de protection | Défense consommable | 3 | 2 | Annule un Gobelin qui vous vise. | Renvoie l'effet à l'attaquant. |
+| Détection des invisibles | Défense consommable | 3 | 2 | Annule une Invisibilité qui vous vise. | Renvoie l'effet à l'attaquant. |
+| Corneille à 3 yeux | Défense permanente | 1 | 6 | Protège des Gobelins et de l'Invisibilité. | Renvoie l'effet à l'attaquant. |
+| Flamme éternelle | Défense permanente | 1 | 5 | Protège du Souffle glacé. | Posée à la pleine lune : vos potions en décoction sont validées tout de suite. |
+| Assistant stagiaire | Utilitaire | 3 | 2 | Piochez 4 Items, gardez-en 2, remettez les autres sous la pioche. | Gardez-en 3 au lieu de 2. |
+| Troc | Utilitaire | 2 | 1 | Prenez 1 carte chez le commerçant en payant avec des cartes de votre main (1 carte = 1 pièce). | 1 carte = 2 pièces. |
+| Distraction | Utilitaire | 2 | 3 | Contre : l'attaque annulée par une défense passe quand même. | La cible perd aussi toutes ses protections permanentes. |
+| Fouille | Utilitaire | 2 | 1 | Prenez la carte de votre choix dans la défausse. | Prenez-en 2 au lieu de 1. |
+
+Les effets de pleine lune ne s'appliquent que pendant la phase 4.
+
+## La lune
+
+La partie dure un cycle complet de 8 phases, une par tour de table. La partie commence au premier croissant et se termine sur la nouvelle lune. La pleine lune, en phase 4, est le tournant de la partie.
+
+1. Premier croissant.
+2. Premier quartier.
+3. Gibbeuse croissante : dernier tour pour se préparer.
+4. **Pleine lune** : chaque joueur tire un rôle secret, et les sorts joués utilisent leur effet pleine lune.
+5. Gibbeuse décroissante.
+6. Dernier quartier.
+7. Dernier croissant.
+8. **Nouvelle lune** : dernier tour de table. Le commerçant et le magicien sont fermés, et toute potion posée est validée tout de suite, sans décoction.
+
+## Les rôles secrets
+
+Au début de la pleine lune, chaque joueur tire un rôle au hasard et le garde secret (2 rôles à 2 et 3 joueurs). Les rôles restants restent de côté sans être révélés : personne ne sait lesquels sont en jeu. Chaque rôle a un pouvoir, utilisable dès la pleine lune, et un bonus de fin de partie. Utiliser son pouvoir peut trahir son rôle.
+
+<!-- donnees: roles -->
+| Rôle | Pouvoir | Bonus de fin |
+| --- | --- | --- |
+| Ingénieuse | Récupération : quand elle valide une commande, elle reprend en main 1 de ses ingrédients (jamais un Légendaire). | 1 point pour 2 commandes validées. |
+| Glaneuse | Grand panier : quand elle pioche, elle prend 3 cartes Items au lieu de 2. Brocante : à tout moment, elle peut revendre des cartes de sa main 1 pièce chacune, y compris celles qu'elle devrait défausser (c'est la seule à pouvoir revendre). | 1 point par commande Épique ou Légendaire validée. |
+| Chapardeuse | Larcin : chaque tour, en plus de son action, elle prend gratuitement 1 carte de son choix chez le commerçant (jamais un Légendaire ; rien pendant la nouvelle lune, quand le marché est fermé). | Aucun : seules ses commandes comptent. |
+| Radine | Coffre : jusqu'à 3 Items posés devant elle, intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range 1 Item ou en reprend 1. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Item au coffre. | 1 point pour 2 pièces gardées. |
+| Archimage | Chaque tour, pioche 1 sort gratuit et peut le lancer tout de suite, en plus de son sort du tour. S'il ne le lance pas, il le défausse. | 2 points par sort différent en main. |
+| Alchimiste | Transmutation : une fois par tour, il utilise 1 ingrédient comme un autre, comme la Pierre philosophale (jamais comme un Légendaire). Feu vif : un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt. | 1 point par difficulté différente validée (Simple, Rare, Épique, Légendaire) ; +2 points en plus s'il a validé les 4. |
+| Nécromancien | Goule : au début de chacun de ses tours, elle lui ramène 1 carte au hasard de la défausse, Légendaires compris (le dessus de la pioche Items si la défausse est vide). Il peut la garder ou la revendre 1 pièce. Joker : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire. | +6 points si ses commandes validées demandent au moins 6 Occultes au total. |
+
+## Fin de partie et décompte
+
+La partie s'arrête après le tour de table de la nouvelle lune (phase 8). Les potions encore en décoction à ce moment (par exemple retardées par un Souffle glacé) ne comptent pas.
+
+Chaque joueur révèle son rôle et additionne :
+
+1. le prestige de ses commandes validées ;
+2. le bonus de fin de son rôle.
+
+L'or ne rapporte rien, sauf à la Radine. Le plus haut total gagne. En cas d'égalité, le joueur qui a validé le plus de commandes l'emporte ; s'il y a encore égalité, celui qui a le plus d'or ; et en dernier recours, un duel de pouces.
+
+## Les 35 commandes
+
+Les noms sont provisoires. Le prestige se calcule (valeurs des ingrédients + bonus de taille) : `node outils/regles.js --verifier` contrôle cette colonne.
+
+<!-- donnees: commandes -->
+| N° | Nom | Rareté | Herbe | Occulte | Minéral | Légendaire | Prestige |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Commande 1 | Simple | 2 | 0 | 0 | 0 | 4 |
+| 2 | Commande 2 | Simple | 2 | 0 | 0 | 0 | 4 |
+| 3 | Commande 3 | Simple | 0 | 2 | 0 | 0 | 6 |
+| 4 | Commande 4 | Simple | 0 | 2 | 0 | 0 | 6 |
+| 5 | Commande 5 | Simple | 0 | 0 | 2 | 0 | 4 |
+| 6 | Commande 6 | Simple | 0 | 0 | 2 | 0 | 4 |
+| 7 | Commande 7 | Simple | 1 | 1 | 0 | 0 | 5 |
+| 8 | Commande 8 | Simple | 1 | 1 | 0 | 0 | 5 |
+| 9 | Commande 9 | Simple | 1 | 0 | 1 | 0 | 4 |
+| 10 | Commande 10 | Simple | 1 | 0 | 1 | 0 | 4 |
+| 11 | Commande 11 | Simple | 0 | 1 | 1 | 0 | 5 |
+| 12 | Commande 12 | Simple | 1 | 0 | 0 | 1 | 7 |
+| 13 | Commande 13 | Simple | 0 | 1 | 0 | 1 | 8 |
+| 14 | Commande 14 | Simple | 0 | 0 | 1 | 1 | 7 |
+| 15 | Commande 15 | Rare | 3 | 0 | 0 | 0 | 7 |
+| 16 | Commande 16 | Rare | 0 | 3 | 0 | 0 | 10 |
+| 17 | Commande 17 | Rare | 1 | 2 | 0 | 0 | 9 |
+| 18 | Commande 18 | Rare | 0 | 1 | 2 | 0 | 8 |
+| 19 | Commande 19 | Rare | 1 | 1 | 1 | 0 | 8 |
+| 20 | Commande 20 | Rare | 2 | 1 | 0 | 0 | 8 |
+| 21 | Commande 21 | Rare | 0 | 2 | 1 | 0 | 9 |
+| 22 | Commande 22 | Rare | 2 | 0 | 1 | 0 | 7 |
+| 23 | Commande 23 | Rare | 0 | 1 | 1 | 1 | 11 |
+| 24 | Commande 24 | Rare | 1 | 0 | 1 | 1 | 10 |
+| 25 | Commande 25 | Épique | 2 | 2 | 0 | 0 | 12 |
+| 26 | Commande 26 | Épique | 1 | 3 | 0 | 0 | 13 |
+| 27 | Commande 27 | Épique | 1 | 2 | 1 | 0 | 12 |
+| 28 | Commande 28 | Épique | 4 | 0 | 0 | 0 | 10 |
+| 29 | Commande 29 | Épique | 1 | 1 | 2 | 0 | 11 |
+| 30 | Commande 30 | Épique | 2 | 0 | 2 | 0 | 10 |
+| 31 | Commande 31 | Épique | 1 | 1 | 1 | 1 | 14 |
+| 32 | Commande 32 | Légendaire | 2 | 2 | 1 | 0 | 16 |
+| 33 | Commande 33 | Légendaire | 2 | 1 | 2 | 0 | 15 |
+| 34 | Commande 34 | Légendaire | 2 | 1 | 1 | 1 | 18 |
+| 35 | Commande 35 | Légendaire | 1 | 1 | 1 | 2 | 21 |
+
+## Réglages chiffrés
+
+Les autres chiffres des règles, sous la forme que lisent le simulateur et l'appli. La colonne « Carte » relie un réglage à une carte : le chiffre doit apparaître dans la règle de cette carte (ci-dessus) et sur la carte elle-même, sinon la vérification le signale.
+
+<!-- donnees: reglages -->
+| Réglage | Valeur | Clé | Carte |
+| --- | --- | --- | --- |
+| Nombre de phases de lune | 8 | phases | |
+| Phase de la pleine lune | 4 | fullMoon | |
+| Pièces au départ | 4 | startGold | |
+| Cartes Items au départ | 3 | startItems | |
+| Cartes Sort au départ | 1 | startSorts | |
+| Limite de main | 7 | handLimit | |
+| Cartes Items piochées par l'action Piocher | 2 | draw | |
+| Commandes au tableau | 5 | boardSize | |
+| Cartes chez le commerçant | 6 | merchantItems | |
+| Sorts chez le magicien | 3 | magicSorts | |
+| Prix de revente d'une carte | 1 | sellPrice | |
+| Pièces gagnées par commande validée | 2 | cmdGold | |
+| Pièces en plus si la commande contient un Légendaire | 2 | cmdGoldLeg | |
+| Prestige de la Fortune du Génie | 8 | geniePts | genie |
+| Rôles par joueur à 2 et 3 joueurs | 2 | rolesFew | |
+| Rôles par joueur à 4 et 5 joueurs | 1 | rolesMany | |
+| Ingénieuse : commandes validées par point | 2 | roles.ingenieuseDiv | ingenieuse |
+| Glaneuse : cartes Items piochées en plus | 1 | roles.glaneuseExtraDraw | glaneuse |
+| Glaneuse : points par commande Épique ou Légendaire | 1 | roles.glaneuseEpicLeg | glaneuse |
+| Radine : Items au coffre au plus | 3 | roles.radineChest | radine |
+| Radine : pièces d'intérêts par Item au coffre | 1 | roles.radineIncome | radine |
+| Radine : pièces par point | 2 | roles.radineDiv | radine |
+| Archimage : points par sort différent en main | 2 | roles.archimagePerSort | archimage |
+| Alchimiste : points par difficulté différente | 1 | roles.alchimisteDistinct | alchimiste |
+| Alchimiste : points en plus avec les 4 difficultés | 2 | roles.alchimisteAll | alchimiste |
+| Nécromancien : cartes ramenées par la goule | 1 | roles.necroGhoul | necromancien |
+| Nécromancien : Occultes joker par commande | 1 | roles.necroJoker | necromancien |
+| Nécromancien : Occultes demandés pour le bonus | 6 | roles.necroOccThr | necromancien |
+| Nécromancien : points du bonus | 6 | roles.necroOccPts | necromancien |

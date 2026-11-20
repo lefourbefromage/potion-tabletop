@@ -1,5 +1,9 @@
 // Moteur de simulation — Potion
 (function (root) {
+  // Chiffres du jeu : regles/donnees.json, généré depuis regles/regles.md (la seule référence des règles).
+  // Ne recopier aucun chiffre de règle ici : changer regles.md, puis node outils/regles.js.
+  // Dans le simulateur en ligne, outils/build.js pose les données dans window.POTION_DONNEES.
+  const D = (typeof module !== 'undefined' && typeof require === 'function') ? require('./regles/donnees.json') : root.POTION_DONNEES;
   const FAM = ['H', 'O', 'M', 'L'];
   const FAM_NAME = { H: 'Herbe', O: 'Occulte', M: 'Minéral', L: 'Légendaire' };
 
@@ -20,18 +24,8 @@
     ['Épique', 2, 0, 2, 0], ['Épique', 0, 2, 2, 0], ['Épique', 1, 0, 2, 1],
     ['Légendaire', 1, 2, 1, 1], ['Légendaire', 3, 1, 1, 0],
   ];
-  // Répartition exponentielle : 14 Simples, 10 Rares, 7 Épiques, 4 Légendaires (35)
-  const COMMANDES_EXPO = [
-    ['Simple', 2, 0, 0, 0], ['Simple', 2, 0, 0, 0], ['Simple', 0, 2, 0, 0], ['Simple', 0, 2, 0, 0],
-    ['Simple', 0, 0, 2, 0], ['Simple', 0, 0, 2, 0], ['Simple', 1, 1, 0, 0], ['Simple', 1, 1, 0, 0],
-    ['Simple', 1, 0, 1, 0], ['Simple', 1, 0, 1, 0], ['Simple', 0, 1, 1, 0], ['Simple', 1, 0, 0, 1],
-    ['Simple', 0, 1, 0, 1], ['Simple', 0, 0, 1, 1],
-    ['Rare', 3, 0, 0, 0], ['Rare', 0, 3, 0, 0], ['Rare', 1, 2, 0, 0], ['Rare', 0, 1, 2, 0], ['Rare', 1, 1, 1, 0],
-    ['Rare', 2, 1, 0, 0], ['Rare', 0, 2, 1, 0], ['Rare', 2, 0, 1, 0], ['Rare', 0, 1, 1, 1], ['Rare', 1, 0, 1, 1],
-    ['Épique', 2, 2, 0, 0], ['Épique', 1, 3, 0, 0], ['Épique', 1, 2, 1, 0], ['Épique', 4, 0, 0, 0],
-    ['Épique', 1, 1, 2, 0], ['Épique', 2, 0, 2, 0], ['Épique', 1, 1, 1, 1],
-    ['Légendaire', 2, 2, 1, 0], ['Légendaire', 2, 1, 2, 0], ['Légendaire', 2, 1, 1, 1], ['Légendaire', 1, 1, 1, 2],
-  ];
+  // Les 35 commandes du jeu : regles/regles.md (tableau « commandes »), lues dans regles/donnees.json.
+  const COMMANDES_EXPO = D.commandes.map(c => [c.rarete, c.recette.H, c.recette.O, c.recette.M, c.recette.L]);
   const ROLES = ['Ingénieuse', 'Glaneuse', 'Chapardeuse', 'Radine', 'Archimage', 'Alchimiste', 'Nécromancien'];
   const OFFENSIVE = ['souffle', 'surchauffe', 'invisibilite', 'gobelin'];
   const DEF_FOR = { souffle: 'parefeu', gobelin: 'parchemin', invisibilite: 'detection', surchauffe: 'souffle' };
@@ -39,8 +33,8 @@
 
   function defaultConfig() {
     const C = {
-      phases: 8, fullMoon: 4, startGold: 4, startHand: 3, handLimit: 7, draw: 2, boardSize: 5,
-      merchantItems: 6, magicSorts: 3, sellPrice: 1, missionBonus: 6,
+      phases: D.phases, fullMoon: D.fullMoon, startGold: D.startGold, startHand: D.startItems, handLimit: D.handLimit, draw: D.draw, boardSize: D.boardSize,
+      merchantItems: D.merchantItems, magicSorts: D.magicSorts, sellPrice: D.sellPrice, missionBonus: 6,
       // Tableau (choix de Vincent, 20/11) : une commande prise est remplacée tout de suite (nouvelle à gauche) ;
       // à chaque tour de table, la plus ancienne (à droite) retourne sous la pile des commandes.
       // boardRefill 'round' / expireTo 'out' = ancien tableau (trou jusqu'à la fin du tour de table, commande retirée du jeu).
@@ -49,22 +43,19 @@
       // étals complétés après le tour de chaque joueur (6 objets, 3 sorts), renouvelés en fin de tour de table.
       sortDiscard: true, marketTopUp: true,
       defenseIsSpell: true,
-      deck: { H: 28, O: 26, M: 19, L: 8, grimoire: 0, ticket: 3, chaudron: 2, eau: 2, pierre: 1, bourse: 4, genie: 1 },
-      price: { H: 1, O: 2, M: 1, L: 4, grimoire: 1, ticket: 1, chaudron: 3, eau: 3, pierre: 7, bourse: 3, genie: 5 },
-      value: { H: 2, O: 3, M: 2, L: 5 },
-      sizeBonus: [0, 0, 0, 1, 2, 4],
-      sorts: {
-        souffle: [5, 2], surchauffe: [4, 2], invisibilite: [3, 3], gobelin: [3, 2],
-        parefeu: [3, 2], parchemin: [3, 2], detection: [3, 2], chevalier: [1, 6], flamme: [1, 5],
-        stagiaire: [3, 2], troc: [2, 1], distraction: [2, 3], fouille: [2, 1],
-      },
+      deck: Object.assign({ grimoire: 0 }, D.deck),
+      price: Object.assign({ grimoire: 1 }, D.price),
+      value: Object.assign({}, D.value),
+      sizeBonus: D.sizeBonus.slice(),
+      // la Corneille à 3 yeux s'appelle « chevalier » dans le simulateur
+      sorts: Object.fromEntries(Object.entries(D.sorts).map(([k, x]) => [k === 'corneille' ? 'chevalier' : k, x.slice()])),
       thresholds: { crafteur: 4, negociant: 30, archimage: 3, necromancien: 10 },
       aventurier: { power: 'draw3', mission: 'legend1' },
       curieux: { mission: 'troisFam', limit: 99 },
       negociant: { bonus: 4, power: 'none' },
       smartSpend: true,
       archimage: { power: 'drawCast', mission: 'none' }, archiCastMode: 'discard',
-      startSorts: 1,
+      startSorts: D.startSorts,
       drawPlusSort: true,
       necroExtra: 3,
       necroNoSort: true,
@@ -74,7 +65,7 @@
       necroCemOnce: true,
       // ----- règles communes -----
       sortsUnder: true, newMoonEnd: true, noSell: true, rolesPerPlayer: 'auto',
-      genieUnique: true, genieNow: true, genieRandom: true, geniePts: 8,
+      genieUnique: true, genieNow: true, genieRandom: true, geniePts: D.geniePts,
       // Règles des cartes (19/11, valeur ancienne entre parenthèses) :
       genieWish: 'deckTop', // Vœu : 1re commande de la pioche des commandes ('dice' = commande du tableau au dé, 6 = au choix)
       bourseKeep: true, // Bourse gardée en main, ouverte quand on veut (false = ouverte dès qu'on l'obtient)
@@ -82,7 +73,7 @@
       surchMode: 'hold', // Surchauffe : ingrédients restants repris en main, commande en attente ; reposée complète au tour suivant, sinon elle retourne au tableau ('refill' = on complète la pile quand on veut)
       distractionMode: 'combo', defenseOneTurn: true, defenseMode: 'reaction',
       buyLimit: 0,
-      scoring: 'prestige', cmdGold: 'fixed3', cmdGoldFixed: 2, cmdGoldLeg: 2, cmdSet: 'expo',
+      scoring: 'prestige', cmdGold: 'fixed3', cmdGoldFixed: D.cmdGold, cmdGoldLeg: D.cmdGoldLeg, cmdSet: 'expo',
       collMin: 1,
       // ----- IA -----
       aiVersion: 2, // 1 = ancienne IA (bruit uniforme, pile ou face), 2 = IA corrigée (softmax, lapsus, coups évidents). Un profil peut forcer sa version avec pr.ai
@@ -90,10 +81,10 @@
     };
     // ----- un bloc par rôle : une session d'équilibrage ne modifie QUE le bloc de son rôle -----
     Object.assign(C, { // Ingénieuse (ex-Crafteur / Ingénieur)
-      craftKeep: true, craftImmune: false, craftBonus: 1, craftMode: 'half', craftNoCaul: true,
+      craftKeep: true, craftImmune: false, craftBonus: 1, craftMode: 'half', craftDiv: D.roles.ingenieuseDiv, craftNoCaul: true,
     });
     Object.assign(C, { // Glaneuse (ex-Aventurier)
-      advDiscardGold: true, advBonus: 4, advMode: 'epicLeg', advEL: 1, // +1 pt par commande Épique ou Légendaire validée (17/11)
+      advDiscardGold: true, advBonus: 4, advExtraDraw: D.roles.glaneuseExtraDraw, advMode: 'epicLeg', advEL: D.roles.glaneuseEpicLeg, // +1 pt par commande Épique ou Légendaire validée (17/11)
     });
     Object.assign(C, { // Chapardeuse (ex-Voleur)
       thiefRandom: true, thiefMarket: false, negoDiv: 2, negoMul: 1, thiefFixed: 8, thiefThr: 8,
@@ -105,21 +96,21 @@
     Object.assign(C, { // Radine (ex-Curieux / Radin / Collectionneur)
       // Coffre (carte du 19/11) : chestMode 'move1' = le coffre reste devant elle ; à son tour, elle range 1 Item OU en reprend 1 ;
       // +chestIncome pièce par Item au coffre au début du tour. 'turn' = ancien coffre (rempli en fin de tour, vidé en main au début du suivant).
-      chestMode: 'move1', chestOnly: true, collChest: 3, collDiscount: 0, chestIncome: 1, chestIncomeMax: 3, curDiv: 2,
-      collScore: 'gold', radinDiv: 2, // 'gold' = Radine : 1 pt pour radinDiv pièces ; 'chest' = ancien Collectionneur (prix des objets du coffre)
+      chestMode: 'move1', chestOnly: true, collChest: D.roles.radineChest, collDiscount: 0, chestIncome: D.roles.radineIncome, chestIncomeMax: D.roles.radineChest * D.roles.radineIncome, curDiv: 2,
+      collScore: 'gold', radinDiv: D.roles.radineDiv, // 'gold' = Radine : 1 pt pour radinDiv pièces ; 'chest' = ancien Collectionneur (prix des objets du coffre)
       curFixed: 0, curThr: 6, curBonus: 1,
     });
     Object.assign(C, { // Archimage
       archiDistinct: true, archiCastBonus: 0, archiNoLimit: false, archiPower: null, archiSwap: 2,
-      archiActBonus: 0, archiPerSort: 2, archiFixed: 0, // 18/11 : retour à 2 pts par sort différent, sans points fixes (choix de Vincent)
+      archiActBonus: 0, archiPerSort: D.roles.archimagePerSort, archiFixed: 0, // 18/11 : retour à 2 pts par sort différent, sans points fixes (choix de Vincent)
     });
     Object.assign(C, { // Alchimiste
-      alchiTrans: true, alchiDiff: 0, alchiDistinct: 1, alchiAll: 2, alchiBonus: 0,
+      alchiTrans: true, alchiDiff: 0, alchiDistinct: D.roles.alchimisteDistinct, alchiAll: D.roles.alchimisteAll, alchiBonus: 0,
       alchiReuse: true, // réutilise dans le tour un chaudron vidé par une validation immédiate (Eau de lune, nouvelle lune)
     });
     Object.assign(C, { // Nécromancien
       cemSize: 3, necroCemPts: 0, necroDraw: true,
-      ghoulN: 1, ghoulNoL: null, ghoulAny: true, ghoulDeck: true, necroJoker: 1, necroOcc: 0, necroOccDiv: 1, necroOccCmd: 0, necroOccMin: 1, necroOccFixed: 6, necroOccThr: 6, necroBig: 0, necroDoneDiv: 0, necroDonePts: 1, necroFixed: 0, necroThr: 4, necroThrOcc: false,
+      ghoulN: D.roles.necroGhoul, ghoulNoL: null, ghoulAny: true, ghoulDeck: true, necroJoker: D.roles.necroJoker, necroOcc: 0, necroOccDiv: 1, necroOccCmd: 0, necroOccMin: 1, necroOccFixed: D.roles.necroOccPts, necroOccThr: D.roles.necroOccThr, necroBig: 0, necroDoneDiv: 0, necroDonePts: 1, necroFixed: 0, necroThr: 4, necroThrOcc: false,
     });
     return C;
   }
@@ -863,7 +854,7 @@
         else {
           // v2 : la Glaneuse pioche bien 3 cartes (la v1 n'en comptait que 2). Piocher main pleine n'est pas pénalisé :
           // la limite de main sert de tri (on garde les meilleures), mesuré plus fort que de l'éviter.
-          const nItems = C.draw + (hasRole(p, 'Glaneuse') && (C.aventurier || {}).power === 'draw3' ? 1 : 0);
+          const nItems = C.draw + (hasRole(p, 'Glaneuse') && (C.aventurier || {}).power === 'draw3' ? C.advExtraDraw : 0);
           gainDraw = (nItems * dv + (C.drawPlusSort ? avgSortDraw(p) : 0)) * tu(p, 'drawMul');
         }
         let choice = gainBuy > gainDraw;
@@ -879,7 +870,7 @@
       if (!shopsOpen()) goMarket = false;
       if (goMarket) market(p, nd, false);
       else if (hasRole(p, 'Glaneuse') && (C.aventurier || {}).power === 'draw3') {
-        for (let i = 0; i < C.draw + 1; i++) { const c = drawItem(); if (c) gain(p, c); }
+        for (let i = 0; i < C.draw + C.advExtraDraw; i++) { const c = drawItem(); if (c) gain(p, c); }
       }
       else if (hasRole(p, 'Glaneuse') && (C.aventurier || {}).power === 'draw3keep2') {
         const got = []; for (let i = 0; i < C.draw + 1; i++) { const c = drawItem(); if (c) got.push(c); }
@@ -1396,7 +1387,7 @@
       L(`— Phase ${G.phase}${isPL() ? ' (pleine lune)' : ''} —`);
       if (G.phase === C.fullMoon && !C.noRoles) {
         const roles = shuffle(ROLES.slice(), R);
-        const k = C.rolesPerPlayer === 'auto' || C.rolesPerPlayer == null ? (n <= 3 ? 2 : 1) : (C.rolesPerPlayer || 1);
+        const k = C.rolesPerPlayer === 'auto' || C.rolesPerPlayer == null ? (D.rolesPerPlayer[n] || 1) : (C.rolesPerPlayer || 1);
         P.forEach((p, j) => { p.roles = roles.slice(j * k, j * k + k); p.role = p.roles[0]; if (hasRole(p, 'Ingénieuse') && !C.craftNoCaul && p.caul.length < 2) p.caul.push(newCaul()); });
       }
       for (let k = 0; k < n; k++) { turn(P[(first + k) % n]); if (C.marketTopUp && k < n - 1 && shopsOpen()) topUpMarket(); }
@@ -1447,7 +1438,7 @@
       if (C.scoring === 'prestige') {
         hasMission = false; mission = false;
         score = p.prestige || 0; const base0 = score;
-        if (hasRole(p, 'Ingénieuse')) score += C.craftMode === 'rarePlus' ? C.craftBonus * p.done.filter(c => c[0] !== 'Simple').length : C.craftMode === 'all' ? Math.floor(C.craftBonus * p.done.length) : C.craftMode === 'half' ? Math.floor(p.done.length / 2) * C.craftBonus : C.craftMode === 'third' ? Math.floor(p.done.length / 3) * C.craftBonus : C.craftMode === 'none' ? 0 : C.craftBonus * p.done.length;
+        if (hasRole(p, 'Ingénieuse')) score += C.craftMode === 'rarePlus' ? C.craftBonus * p.done.filter(c => c[0] !== 'Simple').length : C.craftMode === 'all' ? Math.floor(C.craftBonus * p.done.length) : C.craftMode === 'half' ? Math.floor(p.done.length / (C.craftDiv || 2)) * C.craftBonus : C.craftMode === 'third' ? Math.floor(p.done.length / 3) * C.craftBonus : C.craftMode === 'none' ? 0 : C.craftBonus * p.done.length;
         if (hasRole(p, 'Glaneuse') && C.advMode === 'epicLeg') score += (C.advEL != null ? C.advEL : 2) * p.done.filter(c => c[0] === 'Épique' || c[0] === 'Légendaire').length;
         else if (hasRole(p, 'Glaneuse') && C.advMode === 'epicLegThr') score += p.done.filter(c => c[0] === 'Épique' || c[0] === 'Légendaire').length >= (C.advThr || 1) ? (C.advEL || 0) : 0;
         else if (hasRole(p, 'Glaneuse') && C.advMode === 'legDone') score += (C.advLegPts || 4) * p.done.filter(c => c[4] > 0).length;

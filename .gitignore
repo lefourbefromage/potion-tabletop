@@ -9,3 +9,7 @@ docs/da/objets/rendu/
 docs/da/roles/rendu/
 impression/
 docs/da/sorts/rendu/
+
+# Claude Code : worktrees et réglages personnels
+.claude/worktrees/
+.claude/settings.local.json

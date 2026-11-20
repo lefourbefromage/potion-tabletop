@@ -1,0 +1,8 @@
+#!/bin/sh
+# Vérifie avant chaque commit que les règles concordent partout (regles/regles.md = la référence).
+# Activé une fois pour toutes par : git config core.hooksPath outils/hooks
+node outils/regles.js --verifier || {
+  echo ""
+  echo "Commit refusé : les règles ne concordent pas (voir ci-dessus). Corriger, ou lancer node outils/regles.js pour régénérer donnees.json."
+  exit 1
+}

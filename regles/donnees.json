@@ -1,0 +1,521 @@
+{
+ "_genere": "Généré par node outils/regles.js depuis regles/regles.md. Ne pas modifier : changer regles.md puis relancer.",
+ "version": "V2.2",
+ "date": "2026-11-20",
+ "phases": 8,
+ "fullMoon": 4,
+ "startGold": 4,
+ "startItems": 3,
+ "startSorts": 1,
+ "handLimit": 7,
+ "draw": 2,
+ "boardSize": 5,
+ "merchantItems": 6,
+ "magicSorts": 3,
+ "sellPrice": 1,
+ "cmdGold": 2,
+ "cmdGoldLeg": 2,
+ "geniePts": 8,
+ "rolesPerPlayer": [
+  0,
+  0,
+  2,
+  2,
+  1,
+  1
+ ],
+ "deck": {
+  "H": 28,
+  "O": 26,
+  "M": 19,
+  "L": 8,
+  "ticket": 3,
+  "chaudron": 2,
+  "eau": 2,
+  "pierre": 1,
+  "bourse": 4,
+  "genie": 1
+ },
+ "price": {
+  "H": 1,
+  "O": 2,
+  "M": 1,
+  "L": 4,
+  "ticket": 1,
+  "chaudron": 3,
+  "eau": 3,
+  "pierre": 7,
+  "bourse": 3,
+  "genie": 5
+ },
+ "value": {
+  "H": 2,
+  "O": 3,
+  "M": 2,
+  "L": 5
+ },
+ "sizeBonus": [
+  0,
+  0,
+  0,
+  1,
+  2,
+  4
+ ],
+ "sorts": {
+  "souffle": [
+   5,
+   2
+  ],
+  "surchauffe": [
+   4,
+   2
+  ],
+  "invisibilite": [
+   3,
+   3
+  ],
+  "gobelin": [
+   3,
+   2
+  ],
+  "parefeu": [
+   3,
+   2
+  ],
+  "parchemin": [
+   3,
+   2
+  ],
+  "detection": [
+   3,
+   2
+  ],
+  "corneille": [
+   1,
+   6
+  ],
+  "flamme": [
+   1,
+   5
+  ],
+  "stagiaire": [
+   3,
+   2
+  ],
+  "troc": [
+   2,
+   1
+  ],
+  "distraction": [
+   2,
+   3
+  ],
+  "fouille": [
+   2,
+   1
+  ]
+ },
+ "commandes": [
+  {
+   "nom": "Commande 1",
+   "rarete": "Simple",
+   "recette": {
+    "H": 2,
+    "O": 0,
+    "M": 0,
+    "L": 0
+   },
+   "prestige": 4
+  },
+  {
+   "nom": "Commande 2",
+   "rarete": "Simple",
+   "recette": {
+    "H": 2,
+    "O": 0,
+    "M": 0,
+    "L": 0
+   },
+   "prestige": 4
+  },
+  {
+   "nom": "Commande 3",
+   "rarete": "Simple",
+   "recette": {
+    "H": 0,
+    "O": 2,
+    "M": 0,
+    "L": 0
+   },
+   "prestige": 6
+  },
+  {
+   "nom": "Commande 4",
+   "rarete": "Simple",
+   "recette": {
+    "H": 0,
+    "O": 2,
+    "M": 0,
+    "L": 0
+   },
+   "prestige": 6
+  },
+  {
+   "nom": "Commande 5",
+   "rarete": "Simple",
+   "recette": {
+    "H": 0,
+    "O": 0,
+    "M": 2,
+    "L": 0
+   },
+   "prestige": 4
+  },
+  {
+   "nom": "Commande 6",
+   "rarete": "Simple",
+   "recette": {
+    "H": 0,
+    "O": 0,
+    "M": 2,
+    "L": 0
+   },
+   "prestige": 4
+  },
+  {
+   "nom": "Commande 7",
+   "rarete": "Simple",
+   "recette": {
+    "H": 1,
+    "O": 1,
+    "M": 0,
+    "L": 0
+   },
+   "prestige": 5
+  },
+  {
+   "nom": "Commande 8",
+   "rarete": "Simple",
+   "recette": {
+    "H": 1,
+    "O": 1,
+    "M": 0,
+    "L": 0
+   },
+   "prestige": 5
+  },
+  {
+   "nom": "Commande 9",
+   "rarete": "Simple",
+   "recette": {
+    "H": 1,
+    "O": 0,
+    "M": 1,
+    "L": 0
+   },
+   "prestige": 4
+  },
+  {
+   "nom": "Commande 10",
+   "rarete": "Simple",
+   "recette": {
+    "H": 1,
+    "O": 0,
+    "M": 1,
+    "L": 0
+   },
+   "prestige": 4
+  },
+  {
+   "nom": "Commande 11",
+   "rarete": "Simple",
+   "recette": {
+    "H": 0,
+    "O": 1,
+    "M": 1,
+    "L": 0
+   },
+   "prestige": 5
+  },
+  {
+   "nom": "Commande 12",
+   "rarete": "Simple",
+   "recette": {
+    "H": 1,
+    "O": 0,
+    "M": 0,
+    "L": 1
+   },
+   "prestige": 7
+  },
+  {
+   "nom": "Commande 13",
+   "rarete": "Simple",
+   "recette": {
+    "H": 0,
+    "O": 1,
+    "M": 0,
+    "L": 1
+   },
+   "prestige": 8
+  },
+  {
+   "nom": "Commande 14",
+   "rarete": "Simple",
+   "recette": {
+    "H": 0,
+    "O": 0,
+    "M": 1,
+    "L": 1
+   },
+   "prestige": 7
+  },
+  {
+   "nom": "Commande 15",
+   "rarete": "Rare",
+   "recette": {
+    "H": 3,
+    "O": 0,
+    "M": 0,
+    "L": 0
+   },
+   "prestige": 7
+  },
+  {
+   "nom": "Commande 16",
+   "rarete": "Rare",
+   "recette": {
+    "H": 0,
+    "O": 3,
+    "M": 0,
+    "L": 0
+   },
+   "prestige": 10
+  },
+  {
+   "nom": "Commande 17",
+   "rarete": "Rare",
+   "recette": {
+    "H": 1,
+    "O": 2,
+    "M": 0,
+    "L": 0
+   },
+   "prestige": 9
+  },
+  {
+   "nom": "Commande 18",
+   "rarete": "Rare",
+   "recette": {
+    "H": 0,
+    "O": 1,
+    "M": 2,
+    "L": 0
+   },
+   "prestige": 8
+  },
+  {
+   "nom": "Commande 19",
+   "rarete": "Rare",
+   "recette": {
+    "H": 1,
+    "O": 1,
+    "M": 1,
+    "L": 0
+   },
+   "prestige": 8
+  },
+  {
+   "nom": "Commande 20",
+   "rarete": "Rare",
+   "recette": {
+    "H": 2,
+    "O": 1,
+    "M": 0,
+    "L": 0
+   },
+   "prestige": 8
+  },
+  {
+   "nom": "Commande 21",
+   "rarete": "Rare",
+   "recette": {
+    "H": 0,
+    "O": 2,
+    "M": 1,
+    "L": 0
+   },
+   "prestige": 9
+  },
+  {
+   "nom": "Commande 22",
+   "rarete": "Rare",
+   "recette": {
+    "H": 2,
+    "O": 0,
+    "M": 1,
+    "L": 0
+   },
+   "prestige": 7
+  },
+  {
+   "nom": "Commande 23",
+   "rarete": "Rare",
+   "recette": {
+    "H": 0,
+    "O": 1,
+    "M": 1,
+    "L": 1
+   },
+   "prestige": 11
+  },
+  {
+   "nom": "Commande 24",
+   "rarete": "Rare",
+   "recette": {
+    "H": 1,
+    "O": 0,
+    "M": 1,
+    "L": 1
+   },
+   "prestige": 10
+  },
+  {
+   "nom": "Commande 25",
+   "rarete": "Épique",
+   "recette": {
+    "H": 2,
+    "O": 2,
+    "M": 0,
+    "L": 0
+   },
+   "prestige": 12
+  },
+  {
+   "nom": "Commande 26",
+   "rarete": "Épique",
+   "recette": {
+    "H": 1,
+    "O": 3,
+    "M": 0,
+    "L": 0
+   },
+   "prestige": 13
+  },
+  {
+   "nom": "Commande 27",
+   "rarete": "Épique",
+   "recette": {
+    "H": 1,
+    "O": 2,
+    "M": 1,
+    "L": 0
+   },
+   "prestige": 12
+  },
+  {
+   "nom": "Commande 28",
+   "rarete": "Épique",
+   "recette": {
+    "H": 4,
+    "O": 0,
+    "M": 0,
+    "L": 0
+   },
+   "prestige": 10
+  },
+  {
+   "nom": "Commande 29",
+   "rarete": "Épique",
+   "recette": {
+    "H": 1,
+    "O": 1,
+    "M": 2,
+    "L": 0
+   },
+   "prestige": 11
+  },
+  {
+   "nom": "Commande 30",
+   "rarete": "Épique",
+   "recette": {
+    "H": 2,
+    "O": 0,
+    "M": 2,
+    "L": 0
+   },
+   "prestige": 10
+  },
+  {
+   "nom": "Commande 31",
+   "rarete": "Épique",
+   "recette": {
+    "H": 1,
+    "O": 1,
+    "M": 1,
+    "L": 1
+   },
+   "prestige": 14
+  },
+  {
+   "nom": "Commande 32",
+   "rarete": "Légendaire",
+   "recette": {
+    "H": 2,
+    "O": 2,
+    "M": 1,
+    "L": 0
+   },
+   "prestige": 16
+  },
+  {
+   "nom": "Commande 33",
+   "rarete": "Légendaire",
+   "recette": {
+    "H": 2,
+    "O": 1,
+    "M": 2,
+    "L": 0
+   },
+   "prestige": 15
+  },
+  {
+   "nom": "Commande 34",
+   "rarete": "Légendaire",
+   "recette": {
+    "H": 2,
+    "O": 1,
+    "M": 1,
+    "L": 1
+   },
+   "prestige": 18
+  },
+  {
+   "nom": "Commande 35",
+   "rarete": "Légendaire",
+   "recette": {
+    "H": 1,
+    "O": 1,
+    "M": 1,
+    "L": 2
+   },
+   "prestige": 21
+  }
+ ],
+ "roles": {
+  "ingenieuseDiv": 2,
+  "glaneuseExtraDraw": 1,
+  "glaneuseEpicLeg": 1,
+  "radineChest": 3,
+  "radineIncome": 1,
+  "radineDiv": 2,
+  "archimagePerSort": 2,
+  "alchimisteDistinct": 1,
+  "alchimisteAll": 2,
+  "necroGhoul": 1,
+  "necroJoker": 1,
+  "necroOccThr": 6,
+  "necroOccPts": 6
+ }
+}

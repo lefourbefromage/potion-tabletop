@@ -6,7 +6,7 @@
 
 Entrées :
 - docs/da/roles/<role>.png : la carte (ruban à 63–71 % de la hauteur, plaque à 73–94 %).
-- docs/da/roles/textes.json : titre, pouvoir et bonus de fin, en FR et en EN.
+- regles/cartes.json, section roles : titre, pouvoir et bonus de fin, en FR et en EN.
 - docs/da/pastilles/*.png : pastilles réutilisées comme icônes dans le texte.
 
 Sorties : docs/da/roles/rendu/ (ignoré par git)
@@ -434,7 +434,7 @@ def main():
     SORTIE.mkdir(parents=True, exist_ok=True)
     if comparer:
         ESSAIS.mkdir(exist_ok=True)
-    textes = json.loads((ROLES / 'textes.json').read_text(encoding='utf-8'))
+    textes = json.loads((RACINE / 'regles' / 'cartes.json').read_text(encoding='utf-8'))['roles']
     roles = args or [k for k in textes if not k.startswith('_')]
     for r in roles:
         rendre(r, textes[r], comparer)

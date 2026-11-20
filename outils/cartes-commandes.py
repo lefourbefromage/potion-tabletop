@@ -6,8 +6,8 @@
 Entrées :
 - docs/da/commandes/fond.png : le fond « recette griffonnée » généré par ChatGPT
   (même taille que les Ingrédients, 1056 × 1490). S'il manque, un fond provisoire est dessiné.
-- docs/da/commandes/commandes.json : nom et recette de chaque commande (créé au premier
-  lancement à partir de COMMANDES_EXPO, noms provisoires à remplacer).
+- regles/regles.md (tableau des 35 commandes, lu via regles/donnees.json) : nom, rareté, recette, prestige.
+  Les noms (provisoires) se changent dans regles.md.
 - docs/da/commandes/pastilles/<famille>.png : médaillons découpés dans les cartes Ingrédient.
 
 Sorties : docs/da/commandes/rendu/ (ignoré par git) — une PNG par carte et apercu.png.
@@ -154,16 +154,10 @@ def carte(fond, cmd):
 
 # ---------------------------------------------------------------- données
 def commandes():
-    f = DOS / 'commandes.json'
-    if not f.exists():
-        js = ("const S=require('./engine.js');const C=S.defaultConfig();"
-              "console.log(JSON.stringify(S.COMMANDES_EXPO.map(c=>({r:c[0],c:c.slice(1),p:S.cmdValue(c,C)}))))")
-        brut = json.loads(subprocess.check_output(['node', '-e', js], cwd=RACINE, encoding='utf-8'))
-        liste = [{'nom': f'Commande {i + 1}', 'rarete': c['r'], 'prestige': c['p'],
-                  'recette': dict(zip(['H', 'O', 'M', 'L'], c['c']))} for i, c in enumerate(brut)]
-        f.write_text(json.dumps(liste, ensure_ascii=False, indent=1), encoding='utf-8')
-        print('créé', f, '(noms provisoires)')
-    return json.loads(f.read_text(encoding='utf-8'))
+    """Les 35 commandes de regles/regles.md (nom, rareté, recette, prestige), lues dans regles/donnees.json."""
+    subprocess.check_call(['node', 'outils/regles.js'], cwd=RACINE, stdout=subprocess.DEVNULL)  # donnees.json à jour
+    d = json.loads((RACINE / 'regles' / 'donnees.json').read_text(encoding='utf-8'))
+    return d['commandes']
 
 def main():
     if '--pastilles' in sys.argv or not (DOS / 'pastilles').exists():

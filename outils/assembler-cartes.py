@@ -10,7 +10,7 @@ Entrées, pour chaque série de SERIES :
   bandeau (générée sur OpenArt). Les cartes sans fond sont ignorées.
 - docs/da/pastilles/<pastille>.png (découpées par outils/pastilles.py).
 - docs/da/ruban/ruban.png et docs/da/polices/PirataOne-Regular.ttf (titres).
-- docs/da/<série>/textes.json (facultatif) : titre et texte de plaque ("effet") FR/EN ; le texte
+- regles/cartes.json, section <série> : titre et texte de plaque ("effet") FR/EN ; le texte
   est posé avec le moteur de outils/maquette-roles.py (serif 7 pt, icônes).
 
 Sorties : docs/da/<série>/rendu/ (ignoré par git) — <carte>-fr.png et <carte>-en.png, coins
@@ -48,7 +48,7 @@ SERIES = {
         'philosophal': ('objet', {'fr': 'Pierre philosophale', 'en': "Philosopher's Stone"}),
         'ticket': ('objet', {'fr': 'Ticket promo', 'en': 'Discount Ticket'}),
     },
-    # Sorts : les titres viennent de docs/da/sorts/textes.json ; ici, le nom de fichier du fond.
+    # Sorts : les titres viennent de regles/cartes.json ; ici, le nom de fichier du fond.
     'sorts': {s: ('sort', {'fr': s, 'en': s}) for s in [
         'souffle-glace', 'surchauffe', 'invisibilite', 'gobelin', 'allume-feu', 'parchemin',
         'detection', 'corneille', 'flamme-eternelle', 'assistant-stagiaire', 'troc',
@@ -275,8 +275,7 @@ def serie(nom, cartes=None):
     fonds, rendu = FONDS.get(nom, DA / nom / 'fonds'), DA / nom / 'rendu'
     rendu.mkdir(parents=True, exist_ok=True)
     faites = {l: [] for l in LANGUES}
-    f_textes = DA / nom / 'textes.json'
-    textes = json.loads(f_textes.read_text(encoding='utf-8')) if f_textes.exists() else {}
+    textes = json.loads((RACINE / 'regles' / 'cartes.json').read_text(encoding='utf-8')).get(nom, {})
     for c_nom, (p_nom, titres) in SERIES[nom].items():
         if cartes and c_nom not in cartes:
             continue

@@ -269,7 +269,7 @@ Mise en page (carte 1056 × 1490, comme les Ingrédients) :
 
 - **Pastilles** : les médaillons des cartes Ingrédient, découpés (`docs/da/commandes/pastilles/`). Ce sont exactement les icônes des Ingrédients, donc la correspondance se voit d'un coup d'œil.
 - **Rareté** : couleur du liseré intérieur et du sceau de prestige — Simple sépia, Rare argent, Épique rouge sang, Légendaire or. Un seul fond : le script recolore son liseré orange pour chaque rareté (le liseré du fond doit donc rester orange-brun saturé, bien distinct du papier).
-- **Noms** : provisoires (« Commande 1 »…) dans `docs/da/commandes/commandes.json`, à remplacer. Recette, rareté et prestige viennent de `COMMANDES_EXPO` du moteur.
+- **Noms** : provisoires (« Commande 1 »…), à remplacer dans le tableau des commandes de `regles/regles.md`, qui donne aussi recette, rareté et prestige.
 - **Police** : en attendant mieux, Constantia (Windows). Déposer une police `.ttf` (par exemple une gothique de Google Fonts, comme sur la maquette) dans `docs/da/commandes/polices/` : le script la prend pour le nom.
 - Rendu : `python outils/cartes-commandes.py` → `docs/da/commandes/rendu/` (ignoré par git) avec une planche `apercu.png`. Sans `fond.png`, le script dessine un fond provisoire pour caler la mise en page.
 
