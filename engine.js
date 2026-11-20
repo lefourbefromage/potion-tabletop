@@ -41,6 +41,13 @@
     const C = {
       phases: 8, fullMoon: 4, startGold: 4, startHand: 3, handLimit: 7, draw: 2, boardSize: 5,
       merchantItems: 6, magicSorts: 3, sellPrice: 1, missionBonus: 6,
+      // Tableau (choix de Vincent, 20/11) : une commande prise est remplacée tout de suite (nouvelle à gauche) ;
+      // à chaque tour de table, la plus ancienne (à droite) retourne sous la pile des commandes.
+      // boardRefill 'round' / expireTo 'out' = ancien tableau (trou jusqu'à la fin du tour de table, commande retirée du jeu).
+      boardRefill: 'instant', expireTo: 'deck',
+      // Sorts (20/11) : défausse des sorts à part, remélangée quand la pile est vide (false = sous la pile des sorts) ;
+      // étals complétés après le tour de chaque joueur (6 objets, 3 sorts), renouvelés en fin de tour de table.
+      sortDiscard: true, marketTopUp: true,
       defenseIsSpell: true,
       deck: { H: 28, O: 26, M: 19, L: 8, grimoire: 0, ticket: 3, chaudron: 2, eau: 2, pierre: 1, bourse: 4, genie: 1 },
       price: { H: 1, O: 2, M: 1, L: 4, grimoire: 1, ticket: 1, chaudron: 3, eau: 3, pierre: 7, bourse: 3, genie: 5 },
@@ -140,7 +147,7 @@
     const log = wantLog ? [] : null;
     const L = (s) => { if (log) log.push(s); };
     const G = {
-      items: shuffle(buildItems(C), R), sorts: shuffle(buildSorts(C), R), discard: [],
+      items: shuffle(buildItems(C), R), sorts: shuffle(buildSorts(C), R), discard: [], sortDiscard: [],
       cmdDeck: shuffle((C.cmdSet === 'expo' ? COMMANDES_EXPO : C.extraCmd ? COMMANDES.concat(COMMANDES_EXTRA) : COMMANDES).map((c, i) => Object.assign(c.slice(), { id: i })), R),
       board: [], merchant: [], magician: [], phase: 1,
       goldByPhase: [], stats: { attacks: 0, blocked: 0, reflected: 0, lostAtEnd: 0, potions: 0, pierreUsed: 0, eauUsed: 0, sold: 0, bought: 0 },
@@ -186,14 +193,17 @@
       if (!G.items.length && !C.noReshuffle) { G.stats.reshuffles = (G.stats.reshuffles || 0) + 1; const back = G.discard.filter(c => c.t !== 'sort'); G.discard = G.discard.filter(c => c.t === 'sort'); G.items = shuffle(back, R); }
       const c = G.items.pop() || null; if (!c) G.stats.emptyDraws = (G.stats.emptyDraws || 0) + 1; return c;
     }
-    // les sorts joués ou défaussés repartent sous la pile des sorts (la défausse commune n'a jamais de sorts)
-    function sweepSorts() { if (!C.sortsUnder) return; const s = G.discard.filter(c => c.t === 'sort'); if (s.length) { G.discard = G.discard.filter(c => c.t !== 'sort'); G.sorts.unshift(...s); } }
+    // les sorts joués ou défaussés vont dans la défausse des sorts (sortDiscard) ou sous la pile des sorts (sortsUnder) :
+    // la défausse commune n'a jamais de sorts
+    function sweepSorts() { if (!C.sortsUnder && !C.sortDiscard) return; const s = G.discard.filter(c => c.t === 'sort'); if (s.length) { G.discard = G.discard.filter(c => c.t !== 'sort'); if (C.sortDiscard) G.sortDiscard.push(...s); else G.sorts.unshift(...s); } }
     function drawSort() {
       sweepSorts();
+      if (!G.sorts.length && C.sortDiscard && G.sortDiscard.length) { G.stats.sortReshuffles = (G.stats.sortReshuffles || 0) + 1; G.sorts = shuffle(G.sortDiscard.splice(0), R); }
       if (!G.sorts.length) { G.stats.sortReshuffles = (G.stats.sortReshuffles || 0) + 1; const back = G.discard.filter(c => c.t === 'sort'); G.discard = G.discard.filter(c => c.t !== 'sort'); G.sorts = shuffle(back, R); }
       return G.sorts.pop() || null;
     }
     function toDiscard(p, c) {
+      if (c && c.t === 'sort' && C.sortDiscard) { G.sortDiscard.push(c); return; }
       if (c && c.t === 'sort' && C.sortsUnder) { G.sorts.unshift(c); return; }
       if (p && hasRole(p, 'Nécromancien') && !['drawDiscard', 'common', 'commonTop3', 'cemetery', 'cem3'].includes(C.necroMode)) return p.own.push(c);
       if (C.necroAll) { const nec = P.find(q => hasRole(q, 'Nécromancien')); if (nec) return nec.own.push(c); }
@@ -201,6 +211,13 @@
     }
 
     function fillBoard() { while (G.board.length < C.boardSize && G.cmdDeck.length) G.board.unshift(G.cmdDeck.pop()); }
+    // commande prise au tableau : remplacée tout de suite (à gauche) avec boardRefill 'instant'
+    function takeCmd(cmd) { G.board.splice(G.board.indexOf(cmd), 1); if (C.boardRefill === 'instant') fillBoard(); }
+    // étals complétés après le tour d'un joueur (marketTopUp)
+    function topUpMarket() {
+      while (G.merchant.length < C.merchantItems) { const c = drawItem(); if (!c) break; G.merchant.push(c); }
+      while (G.magician.length < C.magicSorts) { const c = drawSort(); if (!c) break; G.magician.push(c); }
+    }
     function refreshMarket() {
       G.discard.push(...G.merchant, ...G.magician); G.merchant = []; G.magician = []; sweepSorts();
       for (let i = 0; i < C.merchantItems; i++) { const c = drawItem(); if (c) G.merchant.push(c); }
@@ -1056,12 +1073,12 @@
         const ev = G.board.length ? G.board.reduce((s, c) => s + cmdValue(c, C) + (2 + (c[4] > 0 ? 2 : 0)) * coinValue(p) + (hasRole(p, 'Ingénieuse') ? C.craftBonus : 0), 0) / G.board.length : 0;
         const risk = 0.5 + p.pr.agressivite; // les agressifs aiment le risque
         const gamble = G.board.length && ev * risk * (1 + (1 - p.pr.reflexion) * (R() - 0.5)) > sure;
-        if (gamble) { let c = null; for (let t = 0; t < 20 && !c; t++) { const d = 1 + Math.floor(R() * 6); if (d === 6) { c = o.cmd || G.board[0]; G.stats.genie6 = (G.stats.genie6 || 0) + 1; } else if (d <= G.board.length) c = G.board[d - 1]; } if (!c) c = G.board[0]; G.board.splice(G.board.indexOf(c), 1); G.stats.genieCmd = (G.stats.genieCmd || 0) + 1; G.stats.genieV = (G.stats.genieV || 0) + cmdValue(c, C); validate(p, { cmd: c, slots: [] }, 'Génie en bouteille (dé)'); delete p.caul[-1]; }
+        if (gamble) { let c = null; for (let t = 0; t < 20 && !c; t++) { const d = 1 + Math.floor(R() * 6); if (d === 6) { c = o.cmd || G.board[0]; G.stats.genie6 = (G.stats.genie6 || 0) + 1; } else if (d <= G.board.length) c = G.board[d - 1]; } if (!c) c = G.board[0]; takeCmd(c); G.stats.genieCmd = (G.stats.genieCmd || 0) + 1; G.stats.genieV = (G.stats.genieV || 0) + cmdValue(c, C); validate(p, { cmd: c, slots: [] }, 'Génie en bouteille (dé)'); delete p.caul[-1]; }
         else { p.prestige = (p.prestige || 0) + sure; G.stats.genieSure = (G.stats.genieSure || 0) + 1; L(`  ${name(p)} frotte la lampe : +${sure} prestige.`); }
         return true;
       }
       const pickCmd = o.cmd && (o.cmdV * (1 + (1 - p.pr.reflexion) * (R() - 0.5))) >= o.gold;
-      if (pickCmd) { G.board.splice(G.board.indexOf(o.cmd), 1); G.stats.genieCmd = (G.stats.genieCmd || 0) + 1; G.stats.genieV = (G.stats.genieV || 0) + cmdValue(o.cmd, C); validate(p, { cmd: o.cmd, slots: [] }, 'Génie en bouteille'); delete p.caul[-1]; }
+      if (pickCmd) { takeCmd(o.cmd); G.stats.genieCmd = (G.stats.genieCmd || 0) + 1; G.stats.genieV = (G.stats.genieV || 0) + cmdValue(o.cmd, C); validate(p, { cmd: o.cmd, slots: [] }, 'Génie en bouteille'); delete p.caul[-1]; }
       else { const gg = C.genieGold || 5; p.gold += gg; L(`  ${name(p)} frotte la lampe : +${gg} pièces.`); }
       return true;
     }
@@ -1334,7 +1351,7 @@
         }
         // un joueur réfléchi attend parfois une meilleure commande s'il est proche
         { const ix = G.board.indexOf(best); G.stats.takenIdx = G.stats.takenIdx || [0, 0, 0, 0, 0, 0]; G.stats.takenIdx[Math.min(5, G.board.length - 1 - ix)]++; G.stats.takenRar = G.stats.takenRar || {}; G.stats.takenRar[best[0]] = (G.stats.takenRar[best[0]] || 0) + 1; }
-        G.board.splice(G.board.indexOf(best), 1); cau.cmd = best; cau.target = null;
+        takeCmd(best); cau.cmd = best; cau.target = null;
         const nd = need(best);
         if (bestMode === 'pierre') {
           const f = FAM.find(x => nd[x] > handCount(p)[x]);
@@ -1382,10 +1399,10 @@
         const k = C.rolesPerPlayer === 'auto' || C.rolesPerPlayer == null ? (n <= 3 ? 2 : 1) : (C.rolesPerPlayer || 1);
         P.forEach((p, j) => { p.roles = roles.slice(j * k, j * k + k); p.role = p.roles[0]; if (hasRole(p, 'Ingénieuse') && !C.craftNoCaul && p.caul.length < 2) p.caul.push(newCaul()); });
       }
-      for (let k = 0; k < n; k++) turn(P[(first + k) % n]);
+      for (let k = 0; k < n; k++) { turn(P[(first + k) % n]); if (C.marketTopUp && k < n - 1 && shopsOpen()) topUpMarket(); }
       // fin de tour de table
       if (G.board.length) G.discard.push(); // la commande de droite est retirée du jeu
-      if (!C.noRotate && G.board.length) { const gone = G.board.pop(); G.stats.expired = (G.stats.expired || 0) + 1; G.stats.expRar = G.stats.expRar || {}; G.stats.expRar[gone[0]] = (G.stats.expRar[gone[0]] || 0) + 1; }
+      if (!C.noRotate && G.board.length) { const gone = G.board.pop(); if (C.expireTo === 'deck') G.cmdDeck.unshift(gone); G.stats.expired = (G.stats.expired || 0) + 1; G.stats.expRar = G.stats.expRar || {}; G.stats.expRar[gone[0]] = (G.stats.expRar[gone[0]] || 0) + 1; }
       G.stats.boardAge = (G.stats.boardAge || 0) + G.board.length; fillBoard(); refreshMarket();
       G.goldByPhase.push(P.reduce((s, q) => s + q.gold, 0) / n);
     }

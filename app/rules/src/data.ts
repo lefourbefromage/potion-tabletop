@@ -1,7 +1,7 @@
 // Données de jeu — règles V2.1 (V2 du 18/11 telle que codée dans engine.js + changements validés par Vincent).
 import type { AttackKind, Config, Fam, Rarity, RoleId, SortKind, BonusKind } from './types';
 
-export const RULES_VERSION = 'V2.1-cartes'; // V2.1 + textes des cartes du 19/11 (Bourse, Génie, Souffle, Chapardeuse, Radine)
+export const RULES_VERSION = 'V2.2'; // 20/11 : textes des cartes du 19/11 + tableau rempli tout de suite, défausse des sorts, étals complétés
 
 export const FAMS: Fam[] = ['H', 'O', 'M', 'L'];
 export const FAM_NAME: Record<Fam, string> = { H: 'Herbe', O: 'Occulte', M: 'Minéral', L: 'Légendaire' };
@@ -62,7 +62,7 @@ export function defaultConfig(): Config {
       parefeu: [3, 2], parchemin: [3, 2], detection: [3, 2], corneille: [1, 6], flamme: [1, 5],
       stagiaire: [3, 2], troc: [2, 1], distraction: [2, 3], fouille: [2, 1],
     },
-    reservePlaces: true,
+    reservePlaces: false, instantBoard: true, marketTopUp: true,
     cmdGold: 2, cmdGoldLeg: 2, geniePts: 8,
     rolesPerPlayer: [0, 0, 2, 2, 1, 1],
     roles: {

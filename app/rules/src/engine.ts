@@ -56,10 +56,16 @@ function drawItem(G: GameState): Card | null {
   }
   return G.items.pop() ?? null;
 }
-const drawSort = (G: GameState): SortCard | null => G.sorts.pop() ?? null;
-/** Tout sort qui quitte le jeu repart sous la pile des sorts ; un ingrédient fantôme (Pierre) disparaît. */
+function drawSort(G: GameState): SortCard | null {
+  if (!G.sorts.length && G.sortDiscard.length) {
+    G.sorts = shuffle(G, G.sortDiscard.splice(0));
+    ev(G, 'La pile des sorts est vide : la défausse des sorts est mélangée pour la refaire.', 'reshuffle');
+  }
+  return G.sorts.pop() ?? null;
+}
+/** Les sorts vont dans leur propre défausse, le reste dans la défausse des Items ; un ingrédient fantôme (Pierre) disparaît. */
 function toDiscard(G: GameState, c: Card) {
-  if (c.t === 'sort') G.sorts.unshift(c);
+  if (c.t === 'sort') G.sortDiscard.push(c);
   else if (c.t === 'ing' && c.ghost) return;
   else G.discard.push(c);
 }
@@ -119,10 +125,12 @@ function fillBoard(G: GameState) {
   while (G.board.length < G.config.boardSize && G.cmdDeck.length) G.board.unshift({ kind: 'cmd', cmd: G.cmdDeck.pop()! });
 }
 function reservedIndex(G: GameState, cmdId: string) { return G.board.findIndex(e => e.kind === 'reserved' && e.cmdId === cmdId); }
-/** La commande d'une potion en attente revient à sa place sur le tableau. */
+/** La commande d'une potion en attente revient au tableau : à sa place réservée, sinon à gauche (le tableau peut alors dépasser 5 commandes jusqu'à la fin du tour de table). */
 function returnToBoard(G: GameState, cmd: Command) {
   const i = reservedIndex(G, cmd.id);
-  if (i >= 0) G.board[i] = { kind: 'cmd', cmd }; else G.cmdDeck.unshift(cmd);
+  if (i >= 0) G.board[i] = { kind: 'cmd', cmd };
+  else if (G.config.instantBoard) G.board.unshift({ kind: 'cmd', cmd });
+  else G.cmdDeck.unshift(cmd);
 }
 
 // ---------- validation ----------
@@ -171,7 +179,7 @@ export function createGame(players: PlayerSetup[], seed: number, config: Config 
   const G: GameState = {
     rulesVersion: RULES_VERSION, config: C, seed, rng: (seed >>> 0) || 1, phase: 1, first: 0, turnInRound: 0, current: 0,
     turnNo: 0, step: 'main', spellUsed: false, transmuteUsed: false, chestMoved: false, alchiReuseLeft: 0, prompts: [],
-    items: [], sorts: [], discard: [], cmdDeck: [], board: [], merchant: [], magician: [],
+    items: [], sorts: [], discard: [], sortDiscard: [], cmdDeck: [], board: [], merchant: [], magician: [],
     removed: { cards: [], commands: [] }, players: [], events: [], result: null, idSeq: 0,
   };
   let n = 0;
@@ -199,6 +207,13 @@ export function createGame(players: PlayerSetup[], seed: number, config: Config 
   ev(G, `${nm(G, G.first)} commence. Phase 1 : ${PHASE_NAME[1]}.`, 'phase');
   beginTurn(G);
   return G;
+}
+
+/** Après le tour de chaque joueur, les étals sont complétés (6 objets chez le commerçant, 3 sorts chez le magicien). */
+function topUpMarket(G: GameState) {
+  if (!G.config.marketTopUp || !shopsOpen(G)) return;
+  while (G.merchant.length < G.config.merchantItems) { const c = drawItem(G); if (!c) break; G.merchant.push(c); }
+  while (G.magician.length < G.config.magicSorts) { const c = drawSort(G); if (!c) break; G.magician.push(c); }
 }
 
 function refreshMarket(G: GameState) {
@@ -265,6 +280,7 @@ function finishTurn(G: GameState) {
   }
   G.turnInRound++;
   if (G.turnInRound >= G.players.length) { endRound(G); return; }
+  topUpMarket(G);
   G.current = (G.current + 1) % G.players.length;
   beginTurn(G);
 }
@@ -273,7 +289,12 @@ function endRound(G: GameState) {
   // la commande visible la plus à droite (la plus ancienne) sort ; les places libérées par des validations se remplissent
   for (let i = G.board.length - 1; i >= 0; i--) {
     const e = G.board[i];
-    if (e.kind === 'cmd') { G.removed.commands.push(e.cmd); G.board.splice(i, 1); ev(G, `La commande ${e.cmd.rarity} la plus ancienne quitte le tableau.`, 'expire'); break; }
+    if (e.kind === 'cmd') {
+      G.board.splice(i, 1);
+      if (G.config.instantBoard) { G.cmdDeck.unshift(e.cmd); ev(G, `La commande ${e.cmd.rarity} la plus ancienne retourne sous la pile des commandes.`, 'expire'); }
+      else { G.removed.commands.push(e.cmd); ev(G, `La commande ${e.cmd.rarity} la plus ancienne quitte le tableau.`, 'expire'); }
+      break;
+    }
   }
   fillBoard(G);
   refreshMarket(G);
@@ -504,7 +525,8 @@ function brew(G: GameState, p: Player, a: Extract<Action, { type: 'brew' }>) {
   if (missing !== ghost) fail('Ces ingrédients ne correspondent pas à la recette.');
   // pose
   if (!pendingMode) {
-    if (G.config.reservePlaces) G.board[entryIdx] = { kind: 'reserved', cmdId: cmd.id, seat: p.seat }; else G.board.splice(entryIdx, 1);
+    if (G.config.reservePlaces) G.board[entryIdx] = { kind: 'reserved', cmdId: cmd.id, seat: p.seat };
+    else { G.board.splice(entryIdx, 1); if (G.config.instantBoard) fillBoard(G); }
     cau.cmd = cmd;
   }
   for (const c of cards) cau.slots.push(takeFromHand(p, c.id) as IngCard);

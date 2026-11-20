@@ -14,7 +14,7 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 - `ui.html` : interface du simulateur, contient le marqueur `/*ENGINE*/`.
 - Build : `node outils/build.js` (régénère `simulateur-potion.html`, fichier ignoré par git).
 - `test-role.js` : `node test-role.js <Rôle> [parties]` mesure le % de victoire du rôle avec les règles actuelles puis chaque variante de `variantes/<role>.js`. Profils dans `outils/profils.js` : tous au même niveau (réflexion 0,9), seuls les styles diffèrent ; les niveaux (Débutant/Stratège) reviendront une fois les rôles calés.
-- `outils/empreinte.js` : empreinte des résultats (seeds fixes), en IA v1 et v2. Doit rester identique après un changement censé ne rien modifier au jeu (refactor, mise en forme). Empreintes actuelles (règles des cartes du 20/11) : v1 `af805820…`, v2 `efc06029…`. Avec `genieWish: 'dice', bourseKeep: false, soufflePL: true, surchMode: 'refill', thiefIgnorePerm: true, chestMode: 'turn', chestIncome: 2, chestIncomeMax: 2` on retrouve celles du 18/11 (v1 `2368299e…`, v2 `7cda20e0…`, rôles sous leurs anciens noms).
+- `outils/empreinte.js` : empreinte des résultats (seeds fixes), en IA v1 et v2. Doit rester identique après un changement censé ne rien modifier au jeu (refactor, mise en forme). Empreintes actuelles (règles du 20/11 : cartes, tableau, sorts, étals) : v1 `abac4d95…`, v2 `379366f2…`. Avec `genieWish: 'dice', bourseKeep: false, soufflePL: true, surchMode: 'refill', thiefIgnorePerm: true, chestMode: 'turn', chestIncome: 2, chestIncomeMax: 2, boardRefill: 'round', expireTo: 'out', sortDiscard: false, marketTopUp: false` on retrouve celles du 18/11 (v1 `2368299e…`, v2 `7cda20e0…`, rôles sous leurs anciens noms).
 - `app/` : application web (TypeScript). `app/rules` = moteur de règles jouable par des humains (état pur + actions + journal rejouable, règles V2.1), `app/client` = client brut sur un écran (React + Vite). `cd app && npm install && npm test` / `npm run dev`. Détails et écarts V2.1 : `app/README.md`.
 - IA : `C.aiVersion` (2 par défaut, 1 = ancienne IA, ou `pr.ai` par profil). Outils : `outils/diagnostic-ia.js` (compteurs natifs), `outils/tournoi-ia.js` (v2 contre v1), `outils/roles-ia.js` (% de victoire des rôles en v1/v2), `outils/reglage-ia.js` (tester `C.aiTune`). Détails et mesures : `docs/diagnostic-ia.md`.
 
@@ -43,30 +43,31 @@ Textes des cartes : `docs/da/<série>/textes.json` (branche `da/cartes`). Ce son
 ## Règles actuelles (résumé)
 
 - 8 phases : premier croissant → nouvelle lune. Pleine lune en phase 4 (rôles tirés). Nouvelle lune (phase 8) : boutiques fermées, toute potion posée est validée tout de suite.
-- Mise en place : 4 pièces, 3 Items + 1 sort. Limite de main 7. 5 commandes au tableau (la plus à droite sort à chaque tour de table).
+- Mise en place : 4 pièces, 3 Items + 1 sort. Limite de main 7. 5 commandes au tableau. Une commande prise est remplacée tout de suite par une nouvelle, à gauche ; à chaque tour de table, la plus ancienne (à droite) retourne sous la pile des commandes (choix de Vincent, 20/11).
+- Marché : les étals sont complétés après le tour de chaque joueur (6 objets, 3 sorts) et renouvelés en fin de tour de table.
 - Action : piocher 2 Items + 1 sort, OU acheter (illimité, selon l'or). Personne ne revend sauf la Glaneuse.
 - Pose : 1 craft par chaudron et par tour. Avec la carte Chaudron (2e chaudron), on peut faire 2 crafts dans le tour. Un chaudron vidé dans le tour (Eau de lune, nouvelle lune) ne resert pas avant le tour suivant. `reuseCaulRoles` permet de tester un rôle qui peut le réutiliser.
 - Validation : prestige de la commande + 2 pièces (4 avec un Légendaire). La commande reste, les ingrédients vont à la défausse.
-- Sorts : 1 par tour. Défenses consommables jouées en réaction depuis la main. Distraction = contre. Tout sort quittant le jeu repart sous la pile des sorts.
+- Sorts : 1 par tour. Défenses consommables jouées en réaction depuis la main. Distraction = contre. Tout sort qui quitte le jeu va dans la défausse des sorts (face visible), remélangée quand la pile des sorts est vide ; la défausse commune n'a jamais de sorts.
 - Génie en bouteille : objet unique (pioche Items), joué immédiatement : Fortune (8 prestige) OU Vœu (1re commande de la pioche des commandes, validée gratuitement). Plus de dé dans le jeu.
 - Bourse de composants : gardée en main (compte dans les 7 cartes), défaussée quand on veut pour piocher 4 Items.
 - Souffle glacé : retarde d'un tour, sans effet de pleine lune ; ou en réaction, annule une Surchauffe.
 - Surchauffe : 1 ingrédient détruit au hasard (2 à la pleine lune), les autres reviennent en main ; la commande reste en attente devant le joueur, qui peut reposer la potion complète à son tour suivant, sinon elle retourne au tableau.
 - Victoire : prestige des commandes + bonus de rôle. Égalité : commandes validées, puis or, puis duel de pouces.
 
-## Rôles (règles des cartes du 20/11, 7 rôles ensemble, IA v2, 3 000 parties, 2/3/4/5 j)
+## Rôles (règles du 20/11, 7 rôles ensemble, IA v2, 3 000 parties, 2/3/4/5 j)
 
 | Rôle | Pouvoir | Bonus de fin | État |
 |---|---|---|---|
-| Ingénieuse | Récupération : garde 1 ingrédient (non Légendaire) de chaque commande validée | 1 pt pour 2 commandes | Un peu faible à 4 j — 48/31/22/18 % |
-| Glaneuse | Grand panier : pioche 3 Items au lieu de 2 ; Brocante : revend 1 pièce/carte à tout moment | 1 pt par commande Épique ou Légendaire validée | Un peu faible à 4 j — 49/33/23/19 % |
-| Chapardeuse | Larcin : chaque tour, prend gratuitement 1 carte chez le commerçant (pas de Légendaire). Ses attaques ne passent plus outre les défenses permanentes (20/11) | Aucun (à revoir : 2e pouvoir ou objectif, Vincent 19/11) | OK — 50/33/23/19 % |
-| Radine | Coffre : jusqu'à 3 Items devant elle, intouchables, hors limite de main ; à son tour, range 1 Item OU en reprend 1. Intérêts : +1 pièce par Item au coffre au début du tour | 1 pt pour 2 pièces | **Trop faible** — 40/22/16/13 % (ancien coffre : 23 % à 4 j). L'IA du coffre est simple (range l'Item le moins utile, ne reprend que pour finir une commande) |
-| Archimage | 1 sort bonus par tour, lancé tout de suite sinon défaussé | 2 pts par sort différent en main | OK — 51/34/25/20 % |
-| Alchimiste | Transmutation 1×/tour (comme la Pierre) ; Feu vif : peut reposer tout de suite dans un chaudron vidé par une validation immédiate (Eau de lune, nouvelle lune) | 1 pt par difficulté différente validée, +2 si les 4 | **Trop fort** — 55/42/35/27 % (27 % à 4 j si la Bourse s'ouvre aussitôt) |
-| Nécromancien | Goule : 1 carte **au hasard** de la défausse par tour (pioche si elle est vide ; garder ou revendre, Légendaires autorisés). Joker : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire | +6 pts dès 6 Occultes demandés par ses commandes validées | Fort à 4–5 j (choix de Vincent) — 56/37/30/24 % |
+| Ingénieuse | Récupération : garde 1 ingrédient (non Légendaire) de chaque commande validée | 1 pt pour 2 commandes | OK — 50/32/24/19 % |
+| Glaneuse | Grand panier : pioche 3 Items au lieu de 2 ; Brocante : revend 1 pièce/carte à tout moment | 1 pt par commande Épique ou Légendaire validée | OK — 49/33/24/19 % |
+| Chapardeuse | Larcin : chaque tour, prend gratuitement 1 carte chez le commerçant (pas de Légendaire). Ses attaques ne passent plus outre les défenses permanentes (20/11) | Aucun (à revoir : 2e pouvoir ou objectif, Vincent 19/11) | OK — 49/33/25/19 % |
+| Radine | Coffre : jusqu'à 3 Items devant elle, intouchables, hors limite de main ; à son tour, range 1 Item OU en reprend 1. Intérêts : +1 pièce par Item au coffre au début du tour | 1 pt pour 2 pièces | **Trop faible** — 37/21/14/10 % (ancien coffre : 23 % à 4 j). L'IA du coffre est simple (range l'Item le moins utile, ne reprend que pour finir une commande) |
+| Archimage | 1 sort bonus par tour, lancé tout de suite sinon défaussé | 2 pts par sort différent en main | OK — 51/34/27/21 % |
+| Alchimiste | Transmutation 1×/tour (comme la Pierre) ; Feu vif : peut reposer tout de suite dans un chaudron vidé par une validation immédiate (Eau de lune, nouvelle lune) | 1 pt par difficulté différente validée, +2 si les 4 | **Trop fort** — 57/41/31/28 % (la Bourse gardée en main y est pour beaucoup) |
+| Nécromancien | Goule : 1 carte **au hasard** de la défausse par tour (pioche si elle est vide ; garder ou revendre, Légendaires autorisés). Joker : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire | +6 pts dès 6 Occultes demandés par ses commandes validées | Fort à 4–5 j (choix de Vincent) — 56/39/30/23 % |
 
-Score moyen 68/63/51/47 (bonus 7,5/7,2/3,2/3,2). Effet de chaque règle des cartes à 4 j (2 000 parties, en remettant l'ancienne règle) : la Bourse gardée en main fait passer l'Alchimiste de 27 à 35 % et le score moyen de 57 à 51 (l'IA n'ouvre la Bourse que si les 4 cartes tiennent dans la main : sans doute trop prudent) ; le nouveau coffre fait passer la Radine de 23 à 16 % ; Génie, Souffle, Surchauffe et Chapardeuse bougent les rôles de 1 à 3 points.
+Score moyen 70/67/57/55 (bonus 7,4/7,1/3,2/3,1) : le nouveau tableau et les étals complétés remontent les scores (51/47 à 4/5 j sans eux). Effet de chaque règle des cartes à 4 j, mesuré avant le nouveau tableau (2 000 parties, en remettant l'ancienne règle) : la Bourse gardée en main fait passer l'Alchimiste de 27 à 35 % et le score moyen de 57 à 51 (l'IA n'ouvre la Bourse que si les 4 cartes tiennent dans la main : sans doute trop prudent) ; le nouveau coffre fait passer la Radine de 23 à 16 % ; Génie, Souffle, Surchauffe et Chapardeuse bougent les rôles de 1 à 3 points.
 
 ## Méthode
 

@@ -12,7 +12,7 @@ function checkConservation(G: GameState) {
   const C = defaultConfig();
   const ids: string[] = [];
   const add = (cs: { id: string; ghost?: boolean }[]) => cs.forEach(c => { if (!c.ghost) ids.push(c.id); });
-  add(G.items); add(G.sorts); add(G.discard); add(G.merchant); add(G.magician); add(G.removed.cards);
+  add(G.items); add(G.sorts); add(G.sortDiscard); add(G.discard); add(G.merchant); add(G.magician); add(G.removed.cards);
   for (const p of G.players) { add(p.hand); add(p.chest); add(p.perms); p.cauldrons.forEach(c => add(c.slots)); expect(p.gold).toBeGreaterThanOrEqual(0); }
   for (const pr of G.prompts) {
     if (pr.kind === 'archimage' || pr.kind === 'ghoul') add([pr.card]);
@@ -27,11 +27,10 @@ function checkConservation(G: GameState) {
   for (const p of G.players) { cmds.push(...p.done.map(c => c.id)); p.cauldrons.forEach(c => { if (c.cmd) cmds.push(c.cmd.id); }); }
   expect(new Set(cmds).size).toBe(cmds.length);
   expect(cmds.length).toBe(35);
-  // chaque place réservée correspond à une potion en cours, et inversement
-  const reserved = G.board.filter(e => e.kind === 'reserved').map(e => (e as { cmdId: string }).cmdId).sort();
-  const inCaul = G.players.flatMap(p => p.cauldrons.filter(c => c.cmd).map(c => c.cmd!.id)).sort();
-  expect(reserved).toEqual(inCaul);
-  expect(G.board.length).toBeLessThanOrEqual(C.boardSize);
+  // tableau rempli tout de suite : pas de place réservée ni libre ; il ne dépasse 5 que par des commandes en attente revenues au tableau
+  expect(G.board.every(e => e.kind === 'cmd')).toBe(true);
+  expect(G.board.length).toBeLessThanOrEqual(C.boardSize + G.players.length * 2);
+  if (G.cmdDeck.length && G.step !== 'over') expect(G.board.length).toBeGreaterThanOrEqual(C.boardSize);
 }
 
 function playRandom(n: number, seed: number) {
@@ -157,7 +156,7 @@ describe('règles', () => {
     expect(() => act(G, { type: 'brew', cauldron: 0, entry: ei, cards: wrong.map(c => c.id) })).toThrow(/recette/);
   });
 
-  it('Surchauffe (V2.1) : 1 ingrédient brûlé, le reste revient en main, la commande attend puis retourne à sa place', () => {
+  it('Surchauffe : 1 ingrédient brûlé, le reste revient en main, la commande attend puis retourne au tableau', () => {
     let G = clearPrompts(start(3, 7));
     const t = G.current;
     G = clearPrompts(act(G, { type: 'draw' }));
@@ -165,7 +164,9 @@ describe('règles', () => {
     const cards = cardsFor(cmd, 't');
     G.players[t].hand.push(...cards);
     G = act(G, { type: 'brew', cauldron: 0, entry: ei, cards: cards.map(c => c.id) });
-    expect(G.board[ei]).toMatchObject({ kind: 'reserved', cmdId: cmd.id });
+    // la commande prise est remplacée tout de suite
+    expect(G.board.some(e => e.kind === 'cmd' && e.cmd.id === cmd.id)).toBe(false);
+    expect(G.board).toHaveLength(5);
     G = clearPrompts(act(G, { type: 'endTurn' }));
     // l'attaquant suivant lance une Surchauffe
     const a = G.current;
@@ -201,7 +202,7 @@ describe('règles', () => {
     const before = G.players[seat].prestige;
     G = clearPrompts(act(G, { type: 'brew', cauldron: 0, entry: ei, cards: cards.map(c => c.id) }));
     expect(G.players[seat].prestige).toBeGreaterThan(before);
-    expect(G.board[ei].kind).toBe('free');
+    expect(G.board).toHaveLength(5);
     // le chaudron vidé dans le tour ne resert pas
     const next = firstCmd(G);
     const more = cardsFor(next.cmd, 'm');
@@ -209,25 +210,49 @@ describe('règles', () => {
     expect(() => act(G, { type: 'brew', cauldron: 0, entry: next.ei, cards: more.map(c => c.id) })).toThrow(/vidé ce tour-ci/);
   });
 
-  it('fin de tour de table : la plus ancienne sort, les places validées se remplissent, les réservées restent', () => {
+  it('tableau : la commande prise est remplacée à gauche ; en fin de tour de table, la plus ancienne retourne sous la pile', () => {
     let G = clearPrompts(start(2, 11));
-    G.board[1] = { kind: 'free' };
-    const keep = (G.board[3] as { cmd: Command }).cmd;
-    G.cmdDeck.push(keep); // garde la conservation des commandes
-    G.board[3] = { kind: 'reserved', cmdId: keep.id, seat: 0 };
-    G.cmdDeck = G.cmdDeck.filter(c => c.id !== keep.id);
-    G.players[0].cauldrons[0] = { ...G.players[0].cauldrons[0], state: 'decoct', cmd: keep, delay: 9 };
+    const s0 = G.current;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    const { ei, cmd } = firstCmd(G);
+    const nextTop = G.cmdDeck[G.cmdDeck.length - 1];
+    const cards = cardsFor(cmd, 'b');
+    G.players[s0].hand.push(...cards);
+    G = clearPrompts(act(G, { type: 'brew', cauldron: 0, entry: ei, cards: cards.map(c => c.id) }));
+    expect(G.board).toHaveLength(5);
+    expect((G.board[0] as { cmd: Command }).cmd.id).toBe(nextTop.id);
     const oldest = (G.board[4] as { cmd: Command }).cmd.id;
     for (let i = 0; i < 2; i++) {
       G = clearPrompts(G);
-      G = clearPrompts(act(G, { type: 'draw' }));
+      if (G.step === 'main') G = clearPrompts(act(G, { type: 'draw' }));
       G = act(G, { type: 'endTurn' });
       if (G.prompts[0]?.kind === 'discard') G = act(G, { type: 'discard', cards: G.players[G.prompts[0].seat].hand.slice(0, G.prompts[0].n).map(c => c.id) });
     }
     expect(G.phase).toBe(2);
     expect(G.board).toHaveLength(5);
     expect(G.board.some(e => e.kind === 'cmd' && e.cmd.id === oldest)).toBe(false);
-    expect(G.board.filter(e => e.kind === 'reserved')).toHaveLength(1);
+    expect(G.cmdDeck[0].id).toBe(oldest);
+  });
+
+  it('sorts : défausse à part, remélangée quand la pile est vide ; étals complétés après chaque joueur', () => {
+    let G = clearPrompts(start(3, 12));
+    const a = G.current;
+    G = clearPrompts(act(G, { type: 'market' }));
+    const sort = G.magician[0];
+    G.players[a].gold = 20;
+    G = clearPrompts(act(G, { type: 'buy', card: sort.id }));
+    expect(G.magician).toHaveLength(2);
+    G = act(G, { type: 'endMarket' });
+    G = clearPrompts(act(G, { type: 'endTurn' }));
+    if (G.prompts[0]?.kind === 'discard') G = clearPrompts(act(G, { type: 'discard', cards: G.players[a].hand.slice(0, G.prompts[0].n).map(c => c.id) }, a));
+    expect(G.current).not.toBe(a);
+    expect(G.magician).toHaveLength(3);
+    // pile des sorts vide : la défausse des sorts est remélangée
+    G.sortDiscard.push(...G.sorts.splice(0));
+    const n = G.sortDiscard.length;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    expect(G.sorts.length + 1).toBe(n);
+    expect(G.sortDiscard).toHaveLength(0);
   });
 
   // ----- textes des cartes du 19/11 -----

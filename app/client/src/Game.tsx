@@ -47,7 +47,7 @@ export function GameScreen(props: Props) {
         <strong>Phase {V.phase}/8 · {PHASE_NAME[V.phase]}{isFullMoon(G) ? ' 🌕' : ''}</strong>
         <span>Tour de <b>{V.players[V.current].name}</b> ({STEP_NAME[V.step]})</span>
         {prompt && <span className="warn">En attente : {V.players[prompt.seat].name} ({prompt.kind})</span>}
-        <span className="muted">Pioche Items {V.itemsCount} · Sorts {V.sortsCount} · Commandes {V.cmdDeckCount} · Défausse {V.discard.length}</span>
+        <span className="muted">Pioche Items {V.itemsCount} · Sorts {V.sortsCount} · Commandes {V.cmdDeckCount} · Défausse {V.discard.length} · Défausse des sorts {V.sortDiscard.length}</span>
         <span className="spacer" />
         <label>Voir en tant que{' '}
           <select value={viewer} onChange={e => props.onViewer(+e.target.value)}>
@@ -151,6 +151,10 @@ export function GameScreen(props: Props) {
             <h2>Défausse ({V.discard.length})</h2>
             <div className="small">{V.discard.map(c => cardLabel(c)).join(', ') || '—'}</div>
           </section>
+          <section className="panel">
+            <h2>Défausse des sorts ({V.sortDiscard.length})</h2>
+            <div className="small">{V.sortDiscard.map(c => cardLabel(c)).join(', ') || '—'}</div>
+          </section>
           <section className="panel journal">
             <h2>Journal</h2>
             {V.events.slice().reverse().slice(0, 200).map((e, i) => (
@@ -168,7 +172,7 @@ export function GameScreen(props: Props) {
 function Board({ V }: { V: GameView }) {
   return (
     <section className="panel">
-      <h2>Tableau des commandes <span className="muted">(gauche = la plus récente, droite = sort en fin de tour de table)</span></h2>
+      <h2>Tableau des commandes <span className="muted">(gauche = la plus récente, droite = retourne sous la pile en fin de tour de table)</span></h2>
       <div className="board">
         {V.board.map((e, i) => (
           <div key={i} className={'entry ' + e.kind}>

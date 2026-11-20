@@ -115,6 +115,8 @@ export type GameState = {
   items: Card[];
   sorts: SortCard[];
   discard: Card[];
+  /** défausse des sorts (face visible), remélangée quand la pile des sorts est vide */
+  sortDiscard: SortCard[];
   cmdDeck: Command[];
   board: BoardEntry[];
   merchant: Card[];
@@ -147,6 +149,10 @@ export type Config = {
   sorts: Record<SortKind, [number, number]>;
   /** V2.1 : une commande prise laisse sa place réservée (false = règle V2 : la place se libère, tableau complété en fin de tour de table) */
   reservePlaces: boolean;
+  /** 20/11 : une commande prise est remplacée tout de suite (nouvelle à gauche) ; la plus ancienne retourne sous la pile en fin de tour de table */
+  instantBoard: boolean;
+  /** 20/11 : les étals sont complétés après le tour de chaque joueur */
+  marketTopUp: boolean;
   cmdGold: number;
   cmdGoldLeg: number;
   geniePts: number;

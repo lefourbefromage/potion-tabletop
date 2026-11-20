@@ -40,6 +40,12 @@ Textes des cartes du 19/11 (codés le 20/11, `RULES_VERSION = 'V2.1-cartes'`) :
 9. **Souffle glacé** : retarde d'un tour, sans effet de pleine lune.
 10. **Radine** : le coffre (3 Items au plus, pas de sorts) reste devant elle. Action `chest` (`store` ou `take`), 1 fois par tour, à tout moment pendant son tour. Intérêts au début de son tour : +1 pièce par Item au coffre. `endTurn` ne prend plus de coffre.
 
+Règles du 20/11 (`RULES_VERSION = 'V2.2'`, choix de Vincent) :
+
+11. **Tableau des commandes** : une commande prise est remplacée tout de suite par une nouvelle, à gauche (`instantBoard`, plus de places réservées : `reservePlaces: false`). En fin de tour de table, la plus ancienne (à droite) retourne sous la pile des commandes. Une commande en attente abandonnée revient à gauche du tableau, qui peut alors compter plus de 5 commandes jusqu'à la fin du tour de table.
+12. **Défausse des sorts** : les sorts joués ou défaussés vont dans leur propre défausse, face visible, remélangée quand la pile des sorts est vide.
+13. **Étals complétés** après le tour de chaque joueur (`marketTopUp`), en plus du renouvellement de fin de tour de table.
+
 Choix d'interprétation (à valider) :
 
 - Validation avant les pouvoirs de début de tour (ordre du doc V2 ; le simulateur fait l'inverse).
@@ -64,4 +70,4 @@ Avec l'ancienne règle du tableau (`config.reservePlaces = false`), le nouveau m
 | 4 | 57,1 | 58,0 | 39,2 | 1,7 |
 | 5 | 50,9 | 51,9 | 31,8 | 1,5 |
 
-Les places réservées vident le tableau quand on est nombreux : à 5 joueurs, il ne reste en moyenne qu'une commande et demie à prendre. Le score chute d'un tiers, et la règle dépend en pratique du nombre de joueurs. **Décision de Vincent (18/11) : on garde le tableau V2.1** (`reservePlaces: true`, valeur par défaut). Les scores cibles (~50 à 4–5 joueurs) et les % des rôles sont à remesurer avec cette règle.
+Les places réservées vident le tableau quand on est nombreux : à 5 joueurs, il ne reste en moyenne qu'une commande et demie à prendre. Le score chute d'un tiers, et la règle dépend en pratique du nombre de joueurs. **Décision de Vincent (18/11) : on garde le tableau V2.1** (`reservePlaces: true`). Remplacée le 20/11 par le tableau rempli tout de suite (point 11). Les scores cibles (~50 à 4–5 joueurs) et les % des rôles sont à remesurer avec cette règle.
