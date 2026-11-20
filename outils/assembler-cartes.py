@@ -8,7 +8,8 @@ gauche, le prix d'achat en haut à droite, le ruban et le titre.
 Entrées, pour chaque série de SERIES :
 - docs/da/<série>/fonds/<carte>.png : l'illustration avec sa bordure, sans pastille ni
   bandeau (générée sur OpenArt). Les cartes sans fond sont ignorées.
-- docs/da/pastilles/<pastille>.png (découpées par outils/pastilles.py).
+- docs/da/pastilles/<pastille>.png (découpées par outils/pastilles.py) et docs/da/pieces/<prix>.png
+  (pièces d'or du prix, découpées par outils/pieces.py).
 - docs/da/ruban/ruban.png et docs/da/polices/PirataOne-Regular.ttf (titres).
 - regles/donnees.json (généré depuis regles/regles.md) : prix d'achat, via la clé "cle" de
   chaque carte dans regles/cartes.json (price[cle], ou sorts[cle][1] pour les Sorts).
@@ -28,6 +29,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 RACINE = Path(__file__).resolve().parent.parent
 DA = RACINE / 'docs' / 'da'
 PASTILLES = DA / 'pastilles'
+PIECES = DA / 'pieces'  # pièces d'or du prix d'achat : 1.png … 7.png, vierge.png
 RUBAN = DA / 'ruban' / 'ruban.png'
 PLAQUE = DA / 'plaque'  # haut.png, milieu.png, bas.png
 POLICE_TITRE = DA / 'polices' / 'PirataOne-Regular.ttf'
@@ -258,14 +260,22 @@ def prix_carte(serie_nom, cle, D):
     return D['sorts'][cle][1] if serie_nom == 'sorts' else D['price'][cle]
 
 
-PRIX_COULEURS = ((250, 222, 140), ENCRE)  # anneau et chiffre de la pièce (comme {piece:N} dans les textes)
+def piece(prix, d):
+    """Pièce d'or au chiffre du prix (docs/da/pieces/<prix>.png, découpées par outils/pieces.py).
+    Un prix sans image se dessine en noir sur la pièce vierge."""
+    f = PIECES / f'{prix}.png'
+    p = Image.open(f if f.exists() else PIECES / 'vierge.png').convert('RGBA').resize((d, d), Image.LANCZOS)
+    if not f.exists():
+        police = TEXTE.police(TEXTE.GRAS, d * 0.5)
+        ImageDraw.Draw(p).text((d * 0.48, d * 0.49), str(prix), font=police, fill=(20, 20, 24), anchor='mm')
+    return p
 
 
 def poser_prix(fond, prix, ombre):
     """Prix d'achat : pièce d'or chiffrée de la taille de la pastille, symétrique à elle (haut droite)."""
     W = fond.width
     d, m = round(TAILLE * W), round(MARGE * W)
-    poser(fond, TEXTE.jeton(TEXTE.OR, *PRIX_COULEURS, str(prix), d, None), W - m - d, m, ombre)
+    poser(fond, piece(prix, d), W - m - d, m, ombre)
 
 
 def carte(chemin, nom_pastille, titre, ruban, zone_plaque=None, centre_bande=None, texte=None, langue='fr', textes=None,
