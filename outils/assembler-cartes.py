@@ -1,5 +1,5 @@
-"""Assemble les cartes Ingrédient et Objet : détoure les coins, pose la pastille en haut à
-gauche, le ruban et le titre.
+"""Assemble les cartes Ingrédient, Objet et Sort : détoure les coins, pose la pastille en haut à
+gauche, le prix d'achat en haut à droite, le ruban et le titre.
 
     python outils/assembler-cartes.py                     # toutes les séries, FR et EN
     python outils/assembler-cartes.py objets              # une seule série
@@ -10,6 +10,8 @@ Entrées, pour chaque série de SERIES :
   bandeau (générée sur OpenArt). Les cartes sans fond sont ignorées.
 - docs/da/pastilles/<pastille>.png (découpées par outils/pastilles.py).
 - docs/da/ruban/ruban.png et docs/da/polices/PirataOne-Regular.ttf (titres).
+- regles/donnees.json (généré depuis regles/regles.md) : prix d'achat, via la clé "cle" de
+  chaque carte dans regles/cartes.json (price[cle], ou sorts[cle][1] pour les Sorts).
 - regles/cartes.json, section <série> : titre et texte de plaque ("effet") FR/EN ; le texte
   est posé avec le moteur de outils/maquette-roles.py (serif 7 pt, icônes).
 
@@ -251,12 +253,30 @@ def plaque_ajustee(W, H, zone_plaque, textes):
     return (largeur, haut, bas), haut - ECART_RUBAN
 
 
-def carte(chemin, nom_pastille, titre, ruban, zone_plaque=None, centre_bande=None, texte=None, langue='fr', textes=None):
+def prix_carte(serie_nom, cle, D):
+    """Prix d'achat lu dans regles/donnees.json (généré depuis regles.md) : aucun chiffre ici."""
+    return D['sorts'][cle][1] if serie_nom == 'sorts' else D['price'][cle]
+
+
+PRIX_COULEURS = ((250, 222, 140), ENCRE)  # anneau et chiffre de la pièce (comme {piece:N} dans les textes)
+
+
+def poser_prix(fond, prix, ombre):
+    """Prix d'achat : pièce d'or chiffrée de la taille de la pastille, symétrique à elle (haut droite)."""
+    W = fond.width
+    d, m = round(TAILLE * W), round(MARGE * W)
+    poser(fond, TEXTE.jeton(TEXTE.OR, *PRIX_COULEURS, str(prix), d, None), W - m - d, m, ombre)
+
+
+def carte(chemin, nom_pastille, titre, ruban, zone_plaque=None, centre_bande=None, texte=None, langue='fr', textes=None,
+          prix=None):
     fond, t, rayons = detourer(Image.open(chemin))
     print(f'{chemin.stem} : contour {t} px, coins ' + ' '.join(f'{k} {round(r)}' for k, r in rayons.items()))
     W = fond.width
     m, ombre, d = round(MARGE * W), round(OMBRE * W), round(TAILLE * W)
     poser(fond, pastille(nom_pastille, d), m, m, ombre)
+    if prix is not None:
+        poser_prix(fond, prix, ombre)
     if zone_plaque and textes:
         zone_plaque, centre_ruban = plaque_ajustee(W, fond.height, zone_plaque, textes)
         ruban = (ruban[0], centre_ruban)
@@ -276,6 +296,7 @@ def serie(nom, cartes=None):
     rendu.mkdir(parents=True, exist_ok=True)
     faites = {l: [] for l in LANGUES}
     textes = json.loads((RACINE / 'regles' / 'cartes.json').read_text(encoding='utf-8')).get(nom, {})
+    D = json.loads((RACINE / 'regles' / 'donnees.json').read_text(encoding='utf-8'))
     for c_nom, (p_nom, titres) in SERIES[nom].items():
         if cartes and c_nom not in cartes:
             continue
@@ -288,7 +309,7 @@ def serie(nom, cartes=None):
                 return {'pouvoir': t['effet'], 'lune': t.get('lune')} if t.get('effet') else None
             effets = {l: bloc(textes[c_nom][l]) for l in LANGUES if bloc(textes.get(c_nom, {}).get(l, {}))}
             c = carte(fonds / f'{c_nom}.png', p_nom, tx.get('titre', titres[langue]), RUBANS[nom], PLAQUES.get(nom),
-                      CENTRE_RUBAN.get(c_nom), bloc(tx), langue, effets or None)
+                      CENTRE_RUBAN.get(c_nom), bloc(tx), langue, effets or None, prix_carte(nom, textes[c_nom]['cle'], D))
             c.save(rendu / f'{c_nom}-{langue}.png')
             faites[langue].append(c)
     if cartes:

@@ -1,4 +1,4 @@
-// Réexporte les cartes dont le texte a changé dans regles/cartes.json (ou les commandes, si leur tableau a changé dans regles.md).
+// Réexporte les cartes dont le texte a changé dans regles/cartes.json, ou le prix dans regles.md (ou les commandes, si leur tableau a changé).
 //
 //   node outils/cartes.js          → seulement les cartes modifiées depuis le dernier export
 //   node outils/cartes.js --tout   → toutes les cartes
@@ -40,17 +40,20 @@ function python(args, quiet) {
 // empreintes actuelles : { série: { carte: hash } }
 function empreintes() {
   const cartes = JSON.parse(fs.readFileSync(path.join(RACINE, 'regles', 'cartes.json'), 'utf8'));
+  require('./regles.js').ecrireDonnees();
+  const D = JSON.parse(fs.readFileSync(path.join(RACINE, 'regles', 'donnees.json'), 'utf8'));
+  // prix d'achat imprimé sur la carte (Ingrédients, Objets, Sorts) : un changement de prix dans regles.md la réexporte
+  const prix = (s, c) => s === 'sorts' ? (D.sorts[c.cle] || [])[1] : s === 'roles' ? undefined : D.price[c.cle];
   const out = {};
   for (const s of Object.keys(SERIES)) {
     if (s === 'commandes') continue;
     out[s] = {};
     for (const [k, c] of Object.entries(cartes[s] || {})) {
       if (k.startsWith('_')) continue;
-      out[s][k] = hash({ fr: c.fr, en: c.en });
+      const p = prix(s, c);
+      out[s][k] = hash(p === undefined ? { fr: c.fr, en: c.en } : { fr: c.fr, en: c.en, prix: p });
     }
   }
-  require('./regles.js').ecrireDonnees();
-  const D = JSON.parse(fs.readFileSync(path.join(RACINE, 'regles', 'donnees.json'), 'utf8'));
   out.commandes = { tout: hash({ c: D.commandes, v: D.value, t: D.sizeBonus }) };
   return out;
 }
