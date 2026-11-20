@@ -8,6 +8,21 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 - **Liste des cartes** (sheet Claude) : https://claude.ai/artifact/T2Dvnu9UvU8vsPRndrrssJ — onglets Ingrédients, Commandes (ancien set de 25, le moteur utilise 35 commandes « expo »), Sorts, Spécialités, Réglages & Lune.
 - **Simulateur en ligne** : https://claude.ai/artifact/Gm2gXMBAgyG4dRmr41ZbUb
 
+## Où on en est (20/11)
+
+À mettre à jour à chaque fusion sur `main` ou à chaque changement de chantier. En cas de doute, `git log` et `git worktree list` font foi.
+
+- **Équilibrage des rôles** : terminé pour les règles V2. Les 7 rôles sont fusionnés sur `main` et proches de la part équitable (tableau « Rôles » ci-dessous).
+- **Base commune (20/11)** : tout est sur `main` (fusion de `regles/cartes`, `app/web` et `da/cartes`) ; worktrees `app-web` et `regles-cartes` supprimés.
+- **Règles du 20/11** : rôles renommés partout comme sur les cartes (Ingénieuse, Glaneuse, Chapardeuse, Radine) ; moteur aligné sur les cartes (Génie sans dé, Bourse gardée, Souffle sans pleine lune, Surchauffe « en attente », Chapardeuse sans passe-défenses, nouveau coffre de la Radine) ; tableau rempli tout de suite (la plus ancienne retourne sous la pile), défausse des sorts à part, étals complétés après chaque joueur. Simulateur, appli (V2.2) et doc des règles V2 disent la même chose. Remesure : Radine trop faible (14 % à 4 j), Alchimiste trop fort (31 % à 4 j, lié à la Bourse gardée), score moyen 57/55 à 4/5 j.
+- **Application web** (`app/`) : moteur V2.2, IA v2, plateau design, accueil, statistiques. Étape suivante : le serveur Cloudflare (Worker + Durable Object), puis le multijoueur.
+- **Direction artistique** (branche `da/cartes`, fusionnée sur `main` le 20/11) : règles de la série, prompts, cartes Rôle, avatars, Ingrédients, Objets, Commandes, dos des cartes, en cours sur le plateau. Fichiers dans `docs/da/`.
+- **À faire** :
+  - pousser `main` (pas poussé depuis le 19/11) ;
+  - mettre à jour les artefacts (simulateur en ligne, liste des cartes) ; le doc des règles V2 est à jour depuis le 20/11 ;
+  - cartes encore incomplètes : prix d'achat absent des Ingrédients, Objets et Sorts ; noms des 35 Commandes provisoires (« Commande N ») et fond provisoire ;
+  - équilibrer la Radine (coffre) et l'Alchimiste (IA de la Bourse) avec les règles du 20/11.
+
 ## Fichiers
 
 - `engine.js` : moteur de simulation (module UMD `PotionSim`). `defaultConfig()`, `playGame(C, profils, seed, log)`, `summarize(parties, n)`.
@@ -15,7 +30,7 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 - Build : `node outils/build.js` (régénère `simulateur-potion.html`, fichier ignoré par git).
 - `test-role.js` : `node test-role.js <Rôle> [parties]` mesure le % de victoire du rôle avec les règles actuelles puis chaque variante de `variantes/<role>.js`. Profils dans `outils/profils.js` : tous au même niveau (réflexion 0,9), seuls les styles diffèrent ; les niveaux (Débutant/Stratège) reviendront une fois les rôles calés.
 - `outils/empreinte.js` : empreinte des résultats (seeds fixes), en IA v1 et v2. Doit rester identique après un changement censé ne rien modifier au jeu (refactor, mise en forme). Empreintes actuelles (règles du 20/11 : cartes, tableau, sorts, étals) : v1 `abac4d95…`, v2 `379366f2…`. Avec `genieWish: 'dice', bourseKeep: false, soufflePL: true, surchMode: 'refill', thiefIgnorePerm: true, chestMode: 'turn', chestIncome: 2, chestIncomeMax: 2, boardRefill: 'round', expireTo: 'out', sortDiscard: false, marketTopUp: false` on retrouve celles du 18/11 (v1 `2368299e…`, v2 `7cda20e0…`, rôles sous leurs anciens noms).
-- `app/` : application web (TypeScript). `app/rules` = moteur de règles jouable par des humains (état pur + actions + journal rejouable, règles V2.1), `app/client` = client brut sur un écran (React + Vite). `cd app && npm install && npm test` / `npm run dev`. Détails et écarts V2.1 : `app/README.md`.
+- `app/` : application web (TypeScript). `app/rules` = moteur de règles jouable par des humains (état pur + actions + journal rejouable, règles V2.2), `app/client` = plateau design sur un écran, accueil et statistiques (React + Vite). `cd app && npm install && npm test` / `npm run dev`. Détails des règles codées : `app/README.md`.
 - IA : `C.aiVersion` (2 par défaut, 1 = ancienne IA, ou `pr.ai` par profil). Outils : `outils/diagnostic-ia.js` (compteurs natifs), `outils/tournoi-ia.js` (v2 contre v1), `outils/roles-ia.js` (% de victoire des rôles en v1/v2), `outils/reglage-ia.js` (tester `C.aiTune`). Détails et mesures : `docs/diagnostic-ia.md`.
 
 ## Travail en parallèle (une session par rôle)
@@ -26,9 +41,9 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 - Ne pas committer `simulateur-potion.html` ; le build et la mise à jour des artefacts (simulateur en ligne, règles, liste des cartes) se font une fois les branches fusionnées sur `main`.
 - Les % de victoire dépendent de l'IA : après une amélioration de l'IA fusionnée sur `main`, remesurer les rôles avant de conclure.
 
-Le code, le doc des règles et les cartes utilisent les mêmes noms de rôles (20/11) : Ingénieuse (ex-Crafteur / Ingénieur), Glaneuse (ex-Aventurier), Chapardeuse (ex-Voleur), Radine (ex-Curieux / Radin / Collectionneur), Archimage, Alchimiste, Nécromancien. Les clés de config gardent leurs préfixes historiques (`craft…`, `adv…`, `thief…`, `coll…`/`chest…`). `test-role.js` accepte encore les anciens noms. L'appli (`app/`) utilise les mêmes noms et les mêmes règles des cartes depuis le 20/11 (`RULES_VERSION = 'V2.1-cartes'`, détails dans `app/README.md`).
+Le code, le doc des règles et les cartes utilisent les mêmes noms de rôles (20/11) : Ingénieuse (ex-Crafteur / Ingénieur), Glaneuse (ex-Aventurier), Chapardeuse (ex-Voleur), Radine (ex-Curieux / Radin / Collectionneur), Archimage, Alchimiste, Nécromancien. Les clés de config gardent leurs préfixes historiques (`craft…`, `adv…`, `thief…`, `coll…`/`chest…`). `test-role.js` accepte encore les anciens noms. L'appli (`app/`) utilise les mêmes noms et les mêmes règles des cartes depuis le 20/11 (`RULES_VERSION = 'V2.2'`, détails dans `app/README.md`).
 
-Textes des cartes : `docs/da/<série>/textes.json` (branche `da/cartes`). Ce sont eux qui portent les dernières décisions de Vincent ; le doc des règles et le moteur doivent les suivre.
+Textes des cartes : `docs/da/<série>/textes.json`. Le plateau de l'appli en reprend le texte dans `app/client/src/plateau/texts.ts`. Ce sont eux qui portent les dernières décisions de Vincent ; le doc des règles et le moteur doivent les suivre.
 
 ## Contraintes de design (à respecter)
 

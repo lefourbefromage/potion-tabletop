@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 1024" width="1536" height="1024">
+  <!-- Guide de composition à joindre au prompt : aucun texte, aplats seulement -->
+  <rect width="1536" height="1024" fill="#46552f"/>
+  <!-- terre battue : uniquement sous les zones de cartes (adversaires, ma zone) -->
+  <g fill="#6b5a45">
+    <path d="M196 112 Q190 98 214 96 L700 94 Q730 96 728 116 L726 186 Q724 204 698 202 L220 204 Q192 204 194 184 Z"/>
+    <path d="M812 112 Q806 98 830 96 L1316 94 Q1346 96 1344 116 L1342 186 Q1340 204 1314 202 L836 204 Q808 204 810 184 Z"/>
+    <path d="M30 238 Q20 222 44 222 L188 224 Q210 226 208 250 L206 650 Q204 680 180 678 L46 676 Q18 674 20 648 Z"/>
+    <path d="M1346 238 Q1336 222 1360 222 L1494 224 Q1516 226 1514 250 L1512 650 Q1510 680 1486 678 L1352 676 Q1324 674 1326 648 Z"/>
+    <path d="M0 800 Q120 780 260 790 Q420 776 600 788 Q768 778 940 790 Q1120 776 1290 788 Q1420 778 1536 796 L1536 1024 L0 1024 Z"/>
+  </g>
+  <!-- étal gauche : plateau de bois clair UNI (les emplacements sont ajoutés après) ; lanterne en haut à gauche -->
+  <rect x="236" y="220" width="200" height="504" rx="10" fill="#c79a5c" stroke="#1d1a2e" stroke-width="5"/>
+  <circle cx="264" cy="256" r="13" fill="#e8b94a" stroke="#1d1a2e" stroke-width="3"/>
+  <!-- tableau central : cadre bois foncé, planches unies -->
+  <rect x="460" y="220" width="616" height="420" rx="12" fill="#4e3018" stroke="#1d1a2e" stroke-width="6"/>
+  <rect x="480" y="240" width="576" height="380" rx="6" fill="#7a5130" stroke="#1d1a2e" stroke-width="3"/>
+  <!-- étal droit : nappe violette UNIE (emplacements ajoutés après) ; bougies sur les bords -->
+  <rect x="1100" y="220" width="200" height="504" rx="10" fill="#4b3560" stroke="#1d1a2e" stroke-width="5"/>
+  <g fill="#e8b94a" stroke="#1d1a2e" stroke-width="2">
+    <circle cx="1128" cy="300" r="7"/><circle cx="1272" cy="420" r="7"/><circle cx="1128" cy="560" r="7"/><circle cx="1272" cy="680" r="7"/>
+  </g>
+  <!-- tombe : terre remuée autour, deux fosses séparées par une bande de terre -->
+  <rect x="600" y="648" width="336" height="128" rx="40" fill="#8a6a45" stroke="#1d1a2e" stroke-width="3"/>
+  <rect x="626" y="660" width="136" height="104" rx="6" fill="#2a1d14" stroke="#1d1a2e" stroke-width="5"/>
+  <rect x="774" y="660" width="136" height="104" rx="6" fill="#2a1d14" stroke="#1d1a2e" stroke-width="5"/>
+</svg>

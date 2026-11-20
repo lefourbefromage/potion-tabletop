@@ -1,0 +1,387 @@
+[
+ {
+  "nom": "Commande 1",
+  "rarete": "Simple",
+  "prestige": 4,
+  "recette": {
+   "H": 2,
+   "O": 0,
+   "M": 0,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 2",
+  "rarete": "Simple",
+  "prestige": 4,
+  "recette": {
+   "H": 2,
+   "O": 0,
+   "M": 0,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 3",
+  "rarete": "Simple",
+  "prestige": 6,
+  "recette": {
+   "H": 0,
+   "O": 2,
+   "M": 0,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 4",
+  "rarete": "Simple",
+  "prestige": 6,
+  "recette": {
+   "H": 0,
+   "O": 2,
+   "M": 0,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 5",
+  "rarete": "Simple",
+  "prestige": 4,
+  "recette": {
+   "H": 0,
+   "O": 0,
+   "M": 2,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 6",
+  "rarete": "Simple",
+  "prestige": 4,
+  "recette": {
+   "H": 0,
+   "O": 0,
+   "M": 2,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 7",
+  "rarete": "Simple",
+  "prestige": 5,
+  "recette": {
+   "H": 1,
+   "O": 1,
+   "M": 0,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 8",
+  "rarete": "Simple",
+  "prestige": 5,
+  "recette": {
+   "H": 1,
+   "O": 1,
+   "M": 0,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 9",
+  "rarete": "Simple",
+  "prestige": 4,
+  "recette": {
+   "H": 1,
+   "O": 0,
+   "M": 1,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 10",
+  "rarete": "Simple",
+  "prestige": 4,
+  "recette": {
+   "H": 1,
+   "O": 0,
+   "M": 1,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 11",
+  "rarete": "Simple",
+  "prestige": 5,
+  "recette": {
+   "H": 0,
+   "O": 1,
+   "M": 1,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 12",
+  "rarete": "Simple",
+  "prestige": 7,
+  "recette": {
+   "H": 1,
+   "O": 0,
+   "M": 0,
+   "L": 1
+  }
+ },
+ {
+  "nom": "Commande 13",
+  "rarete": "Simple",
+  "prestige": 8,
+  "recette": {
+   "H": 0,
+   "O": 1,
+   "M": 0,
+   "L": 1
+  }
+ },
+ {
+  "nom": "Commande 14",
+  "rarete": "Simple",
+  "prestige": 7,
+  "recette": {
+   "H": 0,
+   "O": 0,
+   "M": 1,
+   "L": 1
+  }
+ },
+ {
+  "nom": "Commande 15",
+  "rarete": "Rare",
+  "prestige": 7,
+  "recette": {
+   "H": 3,
+   "O": 0,
+   "M": 0,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 16",
+  "rarete": "Rare",
+  "prestige": 10,
+  "recette": {
+   "H": 0,
+   "O": 3,
+   "M": 0,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 17",
+  "rarete": "Rare",
+  "prestige": 9,
+  "recette": {
+   "H": 1,
+   "O": 2,
+   "M": 0,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 18",
+  "rarete": "Rare",
+  "prestige": 8,
+  "recette": {
+   "H": 0,
+   "O": 1,
+   "M": 2,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 19",
+  "rarete": "Rare",
+  "prestige": 8,
+  "recette": {
+   "H": 1,
+   "O": 1,
+   "M": 1,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 20",
+  "rarete": "Rare",
+  "prestige": 8,
+  "recette": {
+   "H": 2,
+   "O": 1,
+   "M": 0,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 21",
+  "rarete": "Rare",
+  "prestige": 9,
+  "recette": {
+   "H": 0,
+   "O": 2,
+   "M": 1,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 22",
+  "rarete": "Rare",
+  "prestige": 7,
+  "recette": {
+   "H": 2,
+   "O": 0,
+   "M": 1,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 23",
+  "rarete": "Rare",
+  "prestige": 11,
+  "recette": {
+   "H": 0,
+   "O": 1,
+   "M": 1,
+   "L": 1
+  }
+ },
+ {
+  "nom": "Commande 24",
+  "rarete": "Rare",
+  "prestige": 10,
+  "recette": {
+   "H": 1,
+   "O": 0,
+   "M": 1,
+   "L": 1
+  }
+ },
+ {
+  "nom": "Commande 25",
+  "rarete": "Épique",
+  "prestige": 12,
+  "recette": {
+   "H": 2,
+   "O": 2,
+   "M": 0,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 26",
+  "rarete": "Épique",
+  "prestige": 13,
+  "recette": {
+   "H": 1,
+   "O": 3,
+   "M": 0,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 27",
+  "rarete": "Épique",
+  "prestige": 12,
+  "recette": {
+   "H": 1,
+   "O": 2,
+   "M": 1,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 28",
+  "rarete": "Épique",
+  "prestige": 10,
+  "recette": {
+   "H": 4,
+   "O": 0,
+   "M": 0,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 29",
+  "rarete": "Épique",
+  "prestige": 11,
+  "recette": {
+   "H": 1,
+   "O": 1,
+   "M": 2,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 30",
+  "rarete": "Épique",
+  "prestige": 10,
+  "recette": {
+   "H": 2,
+   "O": 0,
+   "M": 2,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 31",
+  "rarete": "Épique",
+  "prestige": 14,
+  "recette": {
+   "H": 1,
+   "O": 1,
+   "M": 1,
+   "L": 1
+  }
+ },
+ {
+  "nom": "Commande 32",
+  "rarete": "Légendaire",
+  "prestige": 16,
+  "recette": {
+   "H": 2,
+   "O": 2,
+   "M": 1,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 33",
+  "rarete": "Légendaire",
+  "prestige": 15,
+  "recette": {
+   "H": 2,
+   "O": 1,
+   "M": 2,
+   "L": 0
+  }
+ },
+ {
+  "nom": "Commande 34",
+  "rarete": "Légendaire",
+  "prestige": 18,
+  "recette": {
+   "H": 2,
+   "O": 1,
+   "M": 1,
+   "L": 1
+  }
+ },
+ {
+  "nom": "Commande 35",
+  "rarete": "Légendaire",
+  "prestige": 21,
+  "recette": {
+   "H": 1,
+   "O": 1,
+   "M": 1,
+   "L": 2
+  }
+ }
+]

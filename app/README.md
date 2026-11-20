@@ -32,7 +32,7 @@ Base : règles V2 telles que les code `engine.js` au 18/11 (rôles du tableau de
 4. **Cible des attaques** : avec 2 chaudrons, l'attaquant choisit le chaudron visé par Souffle glacé et Surchauffe.
 5. ~~Chapardeuse (ex-Voleur) : ses attaques passent outre les défenses permanentes~~ : retiré le 20/11 (absent de la carte).
 
-Textes des cartes du 19/11 (codés le 20/11, `RULES_VERSION = 'V2.1-cartes'`) :
+Textes des cartes du 19/11 (codés le 20/11) :
 
 6. **Noms des rôles** : ceux des cartes, dans le code comme à l'écran (`ingenieuse`, `glaneuse`, `chapardeuse`, `radine`).
 7. **Bourse de composants** : gardée en main (compte dans les 7 cartes) ; action `openBourse`, à tout moment pendant son tour. Une Bourse piochée par une Bourse reste en main.

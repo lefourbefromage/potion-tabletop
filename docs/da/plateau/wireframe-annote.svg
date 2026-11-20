@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 1024" width="1536" height="1024" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <pattern id="calme" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="14" height="14" fill="#ead7b8"/>
+      <line x1="0" y1="0" x2="0" y2="14" stroke="#d2b78c" stroke-width="5"/>
+    </pattern>
+  </defs>
+
+  <!-- Sol -->
+  <rect width="1536" height="1024" fill="#cfe0b4"/>
+
+  <!-- Cadrages -->
+  <rect x="2" y="32" width="1532" height="960" fill="none" stroke="#7a5a2a" stroke-width="2" stroke-dasharray="10 6"/>
+  <text x="12" y="50" font-size="15" fill="#7a5a2a">Cadrage 16:10 (1440×900) — y 32 à 992</text>
+  <rect x="6" y="80" width="1524" height="864" fill="none" stroke="#b03030" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="12" y="98" font-size="15" fill="#b03030">Cadrage 16:9 (1280×720, 1920×1080) — y 80 à 944 : tout le plateau doit tenir dedans</text>
+
+  <!-- Zones calmes (UI par-dessus) -->
+  <g fill="url(#calme)" stroke="#8a6a3a" stroke-width="2">
+    <rect x="0" y="0" width="1536" height="30" fill="#bcd29c" stroke="none"/>
+    <rect x="200" y="104" width="520" height="88" rx="8"/>
+    <rect x="816" y="104" width="520" height="88" rx="8"/>
+    <rect x="24" y="230" width="176" height="440" rx="8"/>
+    <rect x="1336" y="230" width="176" height="440" rx="8"/>
+    <rect x="0" y="790" width="1536" height="234"/>
+  </g>
+  <g font-size="16" fill="#5b3a14" text-anchor="middle">
+    <text x="768" y="22">Barre du haut (lune, journal, boutons)</text>
+    <text x="460" y="144" font-weight="bold">Adversaire haut-gauche</text>
+    <text x="460" y="166">main, chaudron, défenses</text>
+    <text x="1076" y="144" font-weight="bold">Adversaire haut-droite</text>
+    <text x="1076" y="166">main, chaudron, défenses</text>
+    <text x="112" y="440" font-weight="bold">Adversaire</text>
+    <text x="112" y="462" font-weight="bold">gauche</text>
+    <text x="1424" y="440" font-weight="bold">Adversaire</text>
+    <text x="1424" y="462" font-weight="bold">droite</text>
+    <text x="768" y="880" font-weight="bold" font-size="20">Ma zone : main (cartes qui débordent vers le haut), chaudrons, or, rôle, boutons</text>
+    <text x="768" y="908">terre battue calme et sombre, aucun objet</text>
+  </g>
+
+  <!-- Étal du Commerçant : pioche + 6 cartes (80×112, format 63×88) -->
+  <rect x="236" y="220" width="200" height="504" rx="10" fill="#d9b27c" stroke="#5b3a14" stroke-width="3"/>
+  <rect x="296" y="232" width="80" height="112" rx="5" fill="#f4e8d2" stroke="#5b3a14" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="336" y="285" font-size="13" text-anchor="middle" fill="#5b3a14">Pioche</text>
+  <text x="336" y="301" font-size="13" text-anchor="middle" fill="#5b3a14">Items</text>
+  <g fill="#f4e8d2" stroke="#5b3a14" stroke-width="2">
+    <rect x="252" y="352" width="80" height="112" rx="5"/>
+    <rect x="340" y="352" width="80" height="112" rx="5"/>
+    <rect x="252" y="472" width="80" height="112" rx="5"/>
+    <rect x="340" y="472" width="80" height="112" rx="5"/>
+    <rect x="252" y="592" width="80" height="112" rx="5"/>
+    <rect x="340" y="592" width="80" height="112" rx="5"/>
+  </g>
+  <g font-size="13" fill="#5b3a14" text-anchor="middle"><text x="292" y="413">item 1</text><text x="380" y="413">item 2</text><text x="292" y="533">item 3</text><text x="380" y="533">item 4</text><text x="292" y="653">item 5</text><text x="380" y="653">item 6</text></g>
+  <text x="336" y="212" font-size="17" font-weight="bold" text-anchor="middle" fill="#3b2408">Étal du Commerçant</text>
+
+  <!-- Tableau des commandes -->
+  <rect x="460" y="220" width="616" height="420" rx="12" fill="#8a5a2b" stroke="#3b2408" stroke-width="4"/>
+  <rect x="480" y="240" width="576" height="380" rx="6" fill="#a8743d" stroke="#3b2408" stroke-width="2"/>
+  <g fill="none" stroke="#f4e8d2" stroke-width="2" stroke-dasharray="6 4">
+    <rect x="512" y="262" width="120" height="168"/>
+    <rect x="652" y="262" width="120" height="168"/>
+    <rect x="792" y="262" width="120" height="168"/>
+    <rect x="582" y="440" width="120" height="168" />
+    <rect x="722" y="440" width="120" height="168"/>
+    <rect x="944" y="262" width="88" height="124"/>
+  </g>
+  <text x="768" y="212" font-size="17" font-weight="bold" text-anchor="middle" fill="#3b2408">Tableau des commandes (planches de bois, intérieur uni)</text>
+  <g font-size="13" fill="#fff4dd" text-anchor="middle">
+    <text x="988" y="320">Pioche</text><text x="988" y="336">Commandes</text>
+    <text x="940" y="520">5 commandes posées</text><text x="940" y="538">par l'interface :</text>
+    <text x="940" y="556">ne pas peindre</text><text x="940" y="574">d'emplacements</text>
+  </g>
+
+  <!-- Étal du Magicien : pioche + 3 cartes en colonne (80×112) -->
+  <rect x="1100" y="220" width="200" height="504" rx="10" fill="#b9a3d0" stroke="#3a2456" stroke-width="3"/>
+  <rect x="1160" y="232" width="80" height="112" rx="5" fill="#efe6f7" stroke="#3a2456" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="1200" y="285" font-size="13" text-anchor="middle" fill="#3a2456">Pioche</text>
+  <text x="1200" y="301" font-size="13" text-anchor="middle" fill="#3a2456">Sorts</text>
+  <g fill="#efe6f7" stroke="#3a2456" stroke-width="2">
+    <rect x="1160" y="352" width="80" height="112" rx="5"/>
+    <rect x="1160" y="472" width="80" height="112" rx="5"/>
+    <rect x="1160" y="592" width="80" height="112" rx="5"/>
+  </g>
+  <g font-size="13" fill="#3a2456" text-anchor="middle"><text x="1200" y="413">sort 1</text><text x="1200" y="533">sort 2</text><text x="1200" y="653">sort 3</text></g>
+  <g font-size="11" fill="#3a2456" text-anchor="middle"><text x="1130" y="470">bougies,</text><text x="1130" y="484">décor</text><text x="1270" y="470">bougies,</text><text x="1270" y="484">décor</text></g>
+  <text x="1200" y="212" font-size="17" font-weight="bold" text-anchor="middle" fill="#2a1840">Étal du Magicien</text>
+
+  <!-- Tombe des défausses -->
+  <rect x="600" y="648" width="336" height="128" rx="40" fill="#b08b5e" stroke="#4a3018" stroke-width="2"/>
+  <rect x="626" y="660" width="136" height="104" rx="6" fill="#4a3424" stroke="#1e130a" stroke-width="3"/>
+  <rect x="774" y="660" width="136" height="104" rx="6" fill="#4a3424" stroke="#1e130a" stroke-width="3"/>
+  <g fill="none" stroke="#e9dcc4" stroke-width="2" stroke-dasharray="5 4">
+    <rect x="640" y="672" width="112" height="80"/>
+    <rect x="784" y="672" width="112" height="80"/>
+  </g>
+  <g font-size="12" fill="#f4e8d2" text-anchor="middle">
+    <g transform="translate(696 712) rotate(90)"><text x="0" y="8">Défausse</text><text x="0" y="-6">Items</text></g>
+    <g transform="translate(840 712) rotate(-90)"><text x="0" y="8">Défausse</text><text x="0" y="-6">Sorts</text></g>
+  </g>
+  <text x="768" y="717" font-size="16" fill="#3b2408" text-anchor="middle">⇄</text>
+  <text x="960" y="712" font-size="15" font-weight="bold" fill="#3b2408">← Tombe creusée</text>
+  <text x="960" y="732" font-size="13" fill="#3b2408">(2 fosses, 1 par défausse)</text>
+
+  <!-- Légende -->
+  <g font-size="14" fill="#222">
+    <rect x="1130" y="738" width="22" height="22" fill="url(#calme)" stroke="#8a6a3a"/>
+    <text x="1160" y="755">Zone de cartes : terre battue unie, calme</text>
+    <rect x="1130" y="764" width="22" height="22" fill="#cfe0b4" stroke="#999"/>
+    <text x="1160" y="781">Reste du sol : herbe (touffes, cailloux, fleurs)</text>
+  </g>
+  <text x="1530" y="1016" font-size="12" fill="#555" text-anchor="end">Potion — wireframe du fond de plateau — 1536×1024 (3:2), coordonnées en px</text>
+</svg>

@@ -1,0 +1,114 @@
+{
+  "_aide": "Textes des cartes Objet, FR et EN. Même balisage que docs/da/roles/textes.json ({piece:N}, {pts:N}, {sort}, {leg}…, **gras**). \"effet\" = paragraphes de la plaque (pas de bonus de fin) ; \\\"lune\\\" = effet de pleine lune facultatif, sous un filet à pleine lune. \"valide\": true seulement après accord de Vincent. Un paragraphe \"{ou:mot}\" pose un séparateur avec ce mot au centre.",
+  "bourse": {
+    "valide": true,
+    "fr": {
+      "titre": "Bourse de composants",
+      "effet": [
+        "Peut être défaussée à tout moment pour piocher 4 cartes ingrédient."
+      ]
+    },
+    "en": {
+      "titre": "Component Pouch",
+      "effet": [
+        "Can be discarded at any time to draw 4 ingredient cards."
+      ]
+    },
+    "regle": "Changement de Vincent (19/11) : la Bourse ne s'ouvre plus dès qu'on l'obtient, on la garde en main et on l'ouvre quand on veut (évite de défausser main pleine). Moteur aligné le 20/11 (branche regles/cartes) ; appli à mettre à jour."
+  },
+  "chaudron": {
+    "valide": true,
+    "fr": {
+      "titre": "Chaudron",
+      "effet": [
+        "Ajoute un 2e chaudron permanent pour préparer 2 potions en même temps."
+      ]
+    },
+    "en": {
+      "titre": "Cauldron",
+      "effet": [
+        "Adds a permanent 2nd cauldron to brew 2 potions at the same time."
+      ]
+    }
+  },
+  "_ton": "Ton des Objets (Vincent, 19/11) : informatif, non familier. Phrase impersonnelle au présent (« Ajoute… », « Permet… »), pas de « tu peux ».",
+  "eaudelune": {
+    "valide": true,
+    "fr": {
+      "titre": "Eau de lune",
+      "effet": [
+        "**Ingrédient optionnel** : valide une potion dès que sa décoction est lancée."
+      ],
+      "lune": [
+        "Récupère aléatoirement 1 ingrédient de la potion validée."
+      ]
+    },
+    "en": {
+      "titre": "Moon Water",
+      "effet": [
+        "**Optional ingredient**: completes a potion as soon as its brewing starts."
+      ],
+      "lune": [
+        "Take back 1 random ingredient from the completed potion."
+      ]
+    }
+  },
+  "genie": {
+    "valide": true,
+    "fr": {
+      "titre": "Génie en bouteille",
+      "effet": [
+        "**Carte unique à jouer immédiatement, puis retirée du jeu.** Au choix :",
+        "**Fortune** : +{pts:8} prestige.",
+        "{ou:Ou}",
+        "**Vœu** : tirez la première commande de la pioche et validez-la gratuitement."
+      ]
+    },
+    "en": {
+      "titre": "Genie in a Bottle",
+      "effet": [
+        "**Unique card: play it at once, then remove it from the game.** Choose one:",
+        "**Fortune**: +{pts:8} prestige.",
+        "{ou:Or}",
+        "**Wish**: draw the top order of the deck and complete it for free."
+      ]
+    },
+    "regle": "Changement de Vincent (19/11) : plus de dé dans le jeu. Le Vœu valide la 1re commande de la pioche des commandes (au lieu du dé 1-5 / 6 au choix). Moteur aligné le 20/11 (branche regles/cartes) ; appli à mettre à jour."
+  },
+  "philosophal": {
+    "valide": true,
+    "fr": {
+      "titre": "Pierre philosophale",
+      "effet": [
+        "**Transmutation** : une fois par tour, utilisez 1 ingrédient comme un autre (sauf {leg})."
+      ],
+      "lune": [
+        "Validez une potion avec 1 ingrédient en moins."
+      ]
+    },
+    "en": {
+      "titre": "Philosopher's Stone",
+      "effet": [
+        "**Transmutation**: once per turn, use 1 ingredient as another (not as {leg})."
+      ],
+      "lune": [
+        "Complete a potion with 1 ingredient missing."
+      ]
+    }
+  },
+  "ticket": {
+    "valide": true,
+    "fr": {
+      "titre": "Ticket promo",
+      "effet": [
+        "Achetez gratuitement 1 {sort} chez le magicien, puis défaussez ce ticket."
+      ]
+    },
+    "en": {
+      "titre": "Discount Ticket",
+      "effet": [
+        "Buy 1 {sort} from the wizard for free, then discard this ticket."
+      ]
+    }
+  }
+}

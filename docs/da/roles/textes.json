@@ -1,0 +1,145 @@
+{
+  "_aide": "Textes des cartes Rôle, FR et EN. Balises : **gras**, {piece:N} pièce avec chiffre, {pts:N} sceau de prestige avec chiffre, {occ} {herbe} {mineral} {leg} {sort} {objet} pastilles. Espace insécable (U+00A0) avant : et ; en français. Seules les cartes validées par Vincent ont \"valide\": true.",
+  "necromancien": {
+    "valide": true,
+    "fr": {
+      "titre": "Nécromancien",
+      "pouvoir": [
+        "**Goule** : chaque tour, prends 1 carte au hasard dans la défausse. Garde-la ou revends-la {piece:1}.",
+        "**Joker** : dans chaque commande, 1 {occ} peut remplacer 1 ingrédient (sauf {leg})."
+      ],
+      "fin": "+{pts:6} dès 6 {occ} dans tes commandes validées."
+    },
+    "en": {
+      "titre": "Necromancer",
+      "pouvoir": [
+        "**Ghoul**: each turn, take 1 random card from the discard pile. Keep it or sell it for {piece:1}.",
+        "**Joker**: in each order, 1 {occ} can replace 1 ingredient (not {leg})."
+      ],
+      "fin": "+{pts:6} if your completed orders total 6+ {occ}."
+    },
+    "livret": {
+      "fr": "Si la défausse est vide, la goule prend la carte du dessus de la pioche.",
+      "en": "If the discard pile is empty, the ghoul takes the top card of the deck."
+    }
+  },
+  "_style": "Titre : Pirata One Regular (docs/da/polices), sans gras. Texte : serif Constantia, mots-clés en gras, 7 pt minimum. Validé par Vincent le 19/11.",
+  "archimage": {
+    "valide": true,
+    "fr": {
+      "titre": "Archimage",
+      "pouvoir": [
+        "Chaque tour, pioche 1 {sort} bonus : lance-le aussitôt (en plus de ton sort du tour) ou défausse-le."
+      ],
+      "fin": "+{pts:2} par {sort} différent dans ta main."
+    },
+    "en": {
+      "titre": "Archmage",
+      "pouvoir": [
+        "Each turn, draw 1 bonus {sort}: cast it at once (on top of your spell for the turn) or discard it."
+      ],
+      "fin": "+{pts:2} per different {sort} in your hand."
+    }
+  },
+  "alchimiste": {
+    "valide": true,
+    "fr": {
+      "titre": "Alchimiste",
+      "pouvoir": [
+        "**Transmutation** : 1 fois par tour, utilise 1 ingrédient comme un autre (pas comme {leg}).",
+        "**Feu vif** : un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt."
+      ],
+      "fin": "+{pts:1} par difficulté validée, +{pts:2} si les 4."
+    },
+    "en": {
+      "titre": "Alchemist",
+      "pouvoir": [
+        "**Transmutation**: once per turn, use 1 ingredient as another (not as {leg}).",
+        "**Quickfire**: reuse at once a cauldron emptied by Moon Water or the new moon."
+      ],
+      "fin": "+{pts:1} per difficulty completed, +{pts:2} if all 4."
+    },
+    "livret": {
+      "fr": "Les 4 difficultés : Simple, Rare, Épique, Légendaire. Avec les 4 : 4 + 2 = 6 points.",
+      "en": "The 4 difficulties: Common, Rare, Epic, Legendary. With all 4: 4 + 2 = 6 points."
+    }
+  },
+  "glaneuse": {
+    "valide": true,
+    "fr": {
+      "titre": "Glaneuse",
+      "pouvoir": [
+        "**Grand panier** : pioche 3 Items au lieu de 2.",
+        "**Brocante** : à tout moment, revends des cartes de ta main, {piece:1} chacune."
+      ],
+      "fin": "+{pts:1} par commande Épique ou Légendaire validée."
+    },
+    "en": {
+      "titre": "Gleaner",
+      "pouvoir": [
+        "**Big Basket**: draw 3 Items instead of 2.",
+        "**Peddler**: at any time, sell cards from your hand for {piece:1} each."
+      ],
+      "fin": "+{pts:1} per Epic or Legendary order completed."
+    }
+  },
+  "chapardeuse": {
+    "valide": true,
+    "fr": {
+      "titre": "Chapardeuse",
+      "pouvoir": [
+        "**Larcin** : chaque tour, en plus de ton action, prends gratuitement 1 carte du marché (sauf {leg})."
+      ],
+      "fin": "Pas de bonus de fin : seules tes commandes comptent."
+    },
+    "en": {
+      "titre": "Pilferer",
+      "pouvoir": [
+        "**Larceny**: each turn, on top of your action, take 1 card from the market for free (not {leg})."
+      ],
+      "fin": "No end bonus: only your orders count."
+    },
+    "a_revoir": "Vincent (19/11) : à voir plus tard, ajouter un 2e pouvoir ou un objectif bonus."
+  },
+  "ingenieuse": {
+    "valide": true,
+    "fr": {
+      "titre": "Ingénieuse",
+      "pouvoir": [
+        "**Récupération** : quand tu valides une commande, reprends en main 1 de ses ingrédients (sauf {leg})."
+      ],
+      "fin": "+{pts:1} pour 2 commandes validées."
+    },
+    "en": {
+      "titre": "Engineer",
+      "pouvoir": [
+        "**Salvage**: when you complete an order, take 1 of its ingredients back into your hand (not {leg})."
+      ],
+      "fin": "+{pts:1} per 2 completed orders."
+    }
+  },
+  "radine": {
+    "valide": true,
+    "fr": {
+      "titre": "Radine",
+      "pouvoir": [
+        "**Coffre** : jusqu'à 3 Items posés devant toi, intouchables. À ton tour, ranges-y 1 Item ou reprends-en 1.",
+        "**Intérêts** : +{piece:1} par Item au coffre, par tour."
+      ],
+      "fin": "+{pts:1} pour 2 pièces."
+    },
+    "en": {
+      "titre": "Miser",
+      "pouvoir": [
+        "**Strongbox**: up to 3 Items set in front of you, untouchable. On your turn, store 1 Item or take 1 back.",
+        "**Interest**: +{piece:1} per stored Item, each turn."
+      ],
+      "fin": "+{pts:1} per 2 coins."
+    },
+    "livret": {
+      "fr": "Les Intérêts se touchent au début du tour. Le coffre ne contient que des Items (pas de sorts).",
+      "en": "Interest is gained at the start of your turn. The strongbox holds Items only (no spells)."
+    },
+    "ecart_moteur": "Règle voulue par Vincent (19/11) : 1 Item rangé OU repris par tour, +1 pièce par Item au coffre au début du tour. Moteur aligné le 20/11 (branche regles/cartes) ; appli à mettre à jour."
+  }
+}
