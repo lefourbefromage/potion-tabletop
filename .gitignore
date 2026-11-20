@@ -13,3 +13,4 @@ docs/da/sorts/rendu/
 # Claude Code : worktrees et réglages personnels
 .claude/worktrees/
 .claude/settings.local.json
+outils/.cache/
