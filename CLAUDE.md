@@ -5,8 +5,8 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 ## Où est la vérité
 
 - **Règles V2** (doc Claude) : https://claude.ai/artifact/GMeaEbXixYrfDHfCSyLvg9 — c'est la référence.
-- **Liste des cartes** (sheet Claude) : https://claude.ai/artifact/T2Dvnu9UvU8vsPRndrrssJ — onglets Ingrédients, Commandes (ancien set de 25, le moteur utilise 35 commandes « expo »), Sorts, Spécialités, Réglages & Lune.
-- **Simulateur en ligne** : https://claude.ai/artifact/Gm2gXMBAgyG4dRmr41ZbUb
+- **Liste des cartes** (sheet Claude) : https://claude.ai/artifact/T2Dvnu9UvU8vsPRndrrssJ — onglets Ingrédients, Commandes (les 35 commandes du jeu), Sorts, Spécialités (les rôles), Réglages & Lune. À jour au 20/11.
+- **Simulateur en ligne** : https://claude.ai/artifact/Gm2gXMBAgyG4dRmr41ZbUb (republié le 20/11 : `node outils/build.js` puis publier `simulateur-potion.html`)
 
 ## Où on en est (20/11)
 
@@ -18,7 +18,6 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 - **Application web** (`app/`) : moteur V2.2, IA v2, plateau design, accueil, statistiques. Étape suivante : le serveur Cloudflare (Worker + Durable Object), puis le multijoueur.
 - **Direction artistique** (sur `main` depuis le 20/11 ; nouvelle branche `da/<sujet>` pour la suite) : règles de la série, prompts, cartes Rôle, avatars, Ingrédients, Objets, Commandes, dos des cartes, en cours sur le plateau. Fichiers dans `docs/da/`.
 - **À faire** :
-  - mettre à jour les artefacts (simulateur en ligne, liste des cartes) ; le doc des règles V2 est à jour depuis le 20/11 ;
   - cartes encore incomplètes : prix d'achat absent des Ingrédients, Objets et Sorts ; noms des 35 Commandes provisoires (« Commande N ») et fond provisoire ;
   - équilibrer la Radine (coffre) et l'Alchimiste (IA de la Bourse) avec les règles du 20/11.
 
