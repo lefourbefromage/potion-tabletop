@@ -26,7 +26,8 @@ export type ViewPlayer = {
   prestige: number;
   roles: RoleId[] | null;
 };
-export type ViewPrompt = Prompt | { kind: Prompt['kind']; seat: number; hidden: true };
+/** Invite d'un autre joueur : on sait seulement qui doit répondre (le type d'invite trahirait un rôle secret ou une défense en main). */
+export type ViewPrompt = Prompt | { kind: 'hidden'; seat: number; hidden: true };
 
 export type GameView = Omit<GameState, 'players' | 'items' | 'sorts' | 'cmdDeck' | 'rng' | 'seed' | 'events' | 'prompts'> & {
   viewer: number | null;
@@ -46,8 +47,11 @@ export function viewFor(G: GameState, viewer: number | null): GameView {
   const over = G.step === 'over';
   const me = (seat: number) => viewer == null || viewer === seat;
   const { players, items, sorts, cmdDeck, rng, seed, events, prompts, ...rest } = G;
+  const view = structuredClone(rest);
+  // alchiReuseLeft vaut 1 au tour d'un Alchimiste : seul le joueur actif peut le voir
+  if (!me(G.current)) view.alchiReuseLeft = 0;
   return {
-    ...structuredClone(rest),
+    ...view,
     viewer,
     seed: over || viewer == null ? seed : null,
     itemsCount: items.length,
@@ -65,7 +69,7 @@ export function viewFor(G: GameState, viewer: number | null): GameView {
       done: structuredClone(p.done),
       roles: me(p.seat) || over ? [...p.roles] : null,
     })),
-    prompts: prompts.map(pr => (me(pr.seat) ? structuredClone(pr) : { kind: pr.kind, seat: pr.seat, hidden: true as const })),
+    prompts: prompts.map(pr => (me(pr.seat) ? structuredClone(pr) : { kind: 'hidden' as const, seat: pr.seat, hidden: true as const })),
     events: events.filter(e => canSee(e, viewer)),
   };
 }
