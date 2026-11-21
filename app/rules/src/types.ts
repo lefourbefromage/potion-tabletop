@@ -108,7 +108,7 @@ export type GameState = {
   step: Step;
   spellUsed: boolean;
   transmuteUsed: boolean;
-  /** Radine : a déjà rangé ou repris un Item de son coffre ce tour-ci */
+  /** Radine : a repris au moins un Item de son coffre ce tour-ci (information ; ne limite plus rien depuis la V2.3) */
   chestMoved: boolean;
   alchiReuseLeft: number;
   prompts: Prompt[];
@@ -159,7 +159,8 @@ export type Config = {
   /** nombre de rôles par joueur selon le nombre de joueurs (index = nombre de joueurs) */
   rolesPerPlayer: number[];
   roles: {
-    ingenieuseDiv: number;
+    /** points par commande validée */
+    ingenieusePts: number;
     glaneuseExtraDraw: number;
     glaneuseEpicLeg: number;
     voleurIgnoresPerm: boolean;

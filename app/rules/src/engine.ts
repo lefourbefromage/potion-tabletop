@@ -100,10 +100,9 @@ function openBourse(G: GameState, p: Player, id: string) {
   for (let i = 0; i < 4; i++) { const x = drawItem(G); if (!x) break; gainCard(G, p, x); }
 }
 
-/** Radine (cartes du 19/11) : pendant son tour, range 1 Item de sa main dans le coffre OU en reprend 1, une fois par tour. */
+/** Radine (V2.3) : pendant son tour, range ou reprend autant d'Items qu'elle veut. */
 function chestMove(G: GameState, p: Player, id: string, dir: 'store' | 'take') {
   if (!hasRole(p, 'radine')) fail('Seule la Radine a un coffre.');
-  if (G.chestMoved) fail('Vous avez déjà rangé ou repris un Item ce tour-ci.');
   if (dir === 'store') {
     if (p.chest.length >= G.config.roles.radineChest) fail(`Le coffre contient au plus ${G.config.roles.radineChest} Items.`);
     const c = p.hand.find(x => x.id === id) ?? fail('Cette carte n\'est pas dans votre main.');
@@ -115,8 +114,8 @@ function chestMove(G: GameState, p: Player, id: string, dir: 'store' | 'take') {
     if (i < 0) fail('Cette carte n\'est pas dans votre coffre.');
     p.hand.push(p.chest.splice(i, 1)[0]);
     ev(G, `${p.name} reprend un Item de son coffre.`, 'radine');
+    G.chestMoved = true;
   }
-  G.chestMoved = true;
 }
 
 // ---------- tableau des commandes ----------
@@ -323,7 +322,7 @@ function dealRoles(G: GameState) {
 export function roleBonus(C: Config, p: Player): number {
   const R = C.roles;
   let b = 0;
-  if (hasRole(p, 'ingenieuse')) b += Math.floor(p.done.length / R.ingenieuseDiv);
+  if (hasRole(p, 'ingenieuse')) b += R.ingenieusePts * p.done.length;
   if (hasRole(p, 'glaneuse')) b += R.glaneuseEpicLeg * p.done.filter(c => c.rarity === 'Épique' || c.rarity === 'Légendaire').length;
   if (hasRole(p, 'radine')) b += Math.floor(p.gold / R.radineDiv);
   if (hasRole(p, 'voleur')) b += R.voleurHandPts * p.hand.length;

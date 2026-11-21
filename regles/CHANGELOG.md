@@ -13,17 +13,19 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 **Changements par rapport à la V2.2**
 - Voleur : bonus de fin de 2 points par carte dans sa main, sorts compris (avant : aucun bonus).
 - Bonus de fin relevés pour rejoindre le Voleur :
-  - Ingénieuse : 1 point par commande validée (avant : 1 pour 2) ;
-  - Glaneuse : 2 points par commande Épique ou Légendaire (avant : 1) ;
+  - Ingénieuse : 2 points par commande validée (avant : 1 pour 2) ;
+  - Glaneuse : 3 points par commande Épique ou Légendaire (avant : 1) ;
   - Radine : 1 point par pièce (avant : 1 pour 2) ;
   - Archimage : 3 points par sort différent en main (avant : 2) ;
-  - Alchimiste : 3 points par difficulté validée, +4 avec les 4 (avant : 1 et +2) ;
-  - Nécromancien : 2 points par Occulte demandé par ses commandes validées (avant : +6 dès 6 Occultes).
+  - Alchimiste : 2 points par difficulté validée, +2 avec les 4 (avant : 1 et +2) ;
+  - Nécromancien : 1 point par Occulte demandé par ses commandes validées (avant : +6 dès 6 Occultes).
+- Radine : à son tour, elle range et reprend autant d'Items qu'elle veut dans son coffre (avant : 1 Item rangé ou repris par tour).
 - Carte Voleur : le Larcin se fait « chez le commerçant » (la carte disait « du marché »), comme dans les règles.
 
 **Essayé, non retenu** (2 000 parties, % de victoire du Voleur à 2/3/4/5 j ; sans bonus : 46/28/20/15)
 - Voleur, 1 point pour 2 pièces : 51/34/25/21 (pile sur la part équitable, mais même objectif que la Radine).
 - Voleur, 1 point pour 3 / 4 / 5 pièces : 50/32/22/18, 49/31/22/17, 48/30/21/16.
+- 1re passe des bonus relevés (3 000 parties, 2/3/4/5 j) — Ingénieuse 1 pt par commande : 43/27/18/15 ; Glaneuse 2 pts par Épique ou Légendaire : 45/27/18/13 ; Alchimiste 3 pts par difficulté, +4 : 57/41/34/28 ; Nécromancien 2 pts par Occulte : 60/45/39/30 ; Radine (1 mouvement par tour) : 45/27/18/13 ; Archimage : 45/30/18/14 ; Voleur : 54/36/29/26.
 
 ## V2.2 — 2026-11-20
 

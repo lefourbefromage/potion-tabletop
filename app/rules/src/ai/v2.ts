@@ -454,7 +454,7 @@ function anytimeDecision(x: X): Action | null {
   const { G, C, p } = x;
   const bourse = p.hand.find(c => c.t === 'bonus' && c.k === 'bourse');
   if (bourse && (p.hand.length + 3 <= C.handLimit || isLastPhase(G))) return { type: 'openBourse', card: bourse.id };
-  if (hasRole(p, 'radine') && !G.chestMoved && p.chest.length && p.cauldrons.some(c => c.state === 'empty')) {
+  if (hasRole(p, 'radine') && p.chest.length && p.cauldrons.some(c => c.state === 'empty')) {
     const count = (extra: Card | null) => { const h: Need = { H: 0, O: 0, M: 0, L: 0 }; for (const c of p.hand) if (c.t === 'ing') h[c.f]++; if (extra && extra.t === 'ing') h[extra.f]++; return h; };
     const ready = (h: Need) => visibleCmds(G).some(({ cmd }) => FAMS.every(f => cmd.need[f] <= h[f]));
     if (!ready(count(null))) { const c = p.chest.find(y => y.t === 'ing' && ready(count(y))); if (c) return { type: 'chest', card: c.id, dir: 'take' }; }
@@ -465,7 +465,8 @@ function anytimeDecision(x: X): Action | null {
 function endTurnDecision(x: X): Action {
   const { G, C, p } = x;
   if (!hasRole(p, 'radine') || G.chestMoved || p.chest.length >= C.roles.radineChest) return { type: 'endTurn' };
-  // la Radine range l'Item le moins utile (jamais un sort) : +1 pièce par Item au coffre à chaque tour
+  // la Radine range les Items les moins utiles (jamais un sort) jusqu'à remplir le coffre : +1 pièce par Item au coffre à chaque tour.
+  // Elle ne range rien le tour où elle a repris un Item (sinon elle pourrait le reprendre et le ranger sans fin).
   const nd = totalNeeds(x);
   const items = p.hand.filter(c => c.t !== 'sort').sort((a, b) => cardUse(x, a, nd) - cardUse(x, b, nd));
   return items.length ? { type: 'chest', card: items[0].id, dir: 'store' } : { type: 'endTurn' };

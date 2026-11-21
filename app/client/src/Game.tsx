@@ -87,7 +87,7 @@ export function GameScreen(props: Props) {
             {me.chest && me.chest.length > 0 && (
               <p className="muted">Coffre ({me.chest.length}/{G.config.roles.radineChest}, +{G.config.roles.radineIncome} pièce par Item à chaque tour) :{' '}
                 {me.chest.map(c => (
-                  <button key={c.id} className={cardClass(c)} disabled={!myTurn || !!myPrompt || V.chestMoved} title="Reprendre en main (compte comme le mouvement du tour)"
+                  <button key={c.id} className={cardClass(c)} disabled={!myTurn || !!myPrompt} title="Reprendre en main"
                     onClick={() => act({ type: 'chest', card: c.id, dir: 'take' })}>{cardLabel(c)}</button>
                 ))}
               </p>
@@ -99,9 +99,9 @@ export function GameScreen(props: Props) {
                   <button key={c.id} onClick={() => act({ type: 'openBourse', card: c.id })}>Ouvrir la Bourse (4 Items)</button>
                 ))}
                 {me.roles?.includes('radine') && (
-                  <button disabled={V.chestMoved || sel.length !== 1 || (me.chest?.length ?? 0) >= G.config.roles.radineChest}
+                  <button disabled={sel.length !== 1 || (me.chest?.length ?? 0) >= G.config.roles.radineChest}
                     onClick={() => act({ type: 'chest', card: sel[0], dir: 'store' })}>
-                    Ranger la carte sélectionnée dans le coffre{V.chestMoved ? ' (déjà fait ce tour)' : ''}
+                    Ranger la carte sélectionnée dans le coffre
                   </button>
                 )}
               </div>

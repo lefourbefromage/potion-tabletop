@@ -492,7 +492,7 @@ export function Plateau(props: PlateauProps) {
             {market && (basket.length
               ? <button type="button" className="bouton" disabled={basketCost > me.gold} onClick={() => props.onActions([...basket.map(b => ({ type: 'buy', card: b.id, ticket: b.ticket || undefined }) as Action), { type: 'endMarket' }])}>Acheter · {basketCost}</button>
               : <button type="button" className="bouton" onClick={() => act({ type: 'endMarket' })}>Terminer les achats</button>)}
-            {free && radine && !V.chestMoved && selCards.length === 1 && selCards[0].t !== 'sort' && (me.chest?.length ?? 0) < C.roles.radineChest && <button type="button" className="bouton" onClick={() => act({ type: 'chest', card: sel[0], dir: 'store' })}>Ranger au coffre <small>+{C.roles.radineIncome} or/tour</small></button>}
+            {free && radine && selCards.length === 1 && selCards[0].t !== 'sort' && (me.chest?.length ?? 0) < C.roles.radineChest && <button type="button" className="bouton" onClick={() => act({ type: 'chest', card: sel[0], dir: 'store' })}>Ranger au coffre <small>+{C.roles.radineIncome} or/tour</small></button>}
             {free && selCards.length === 1 && selCards[0].t === 'bonus' && selCards[0].k === 'bourse' && <button type="button" className="bouton" onClick={() => act({ type: 'openBourse', card: sel[0] })}>Ouvrir la Bourse <small>4 Items</small></button>}
             {myTurn && glaneuse && selCards.length === 1 && <button type="button" className="bouton" onClick={() => act({ type: 'sell', card: sel[0] })}>Revendre <small>+{C.sellPrice} or</small></button>}
             {!myTurn && !over && <>
@@ -563,9 +563,9 @@ export function Plateau(props: PlateauProps) {
           )}
           {showChest && me.chest && (
             <div className="popover coffre-vue">
-              <div className="popover-tete"><b>Coffre de la Radine</b>{V.chestMoved ? <small> · déjà utilisé ce tour</small> : <small> · 1 Item rangé ou repris par tour</small>}<button type="button" className="btn" onClick={() => setShowChest(false)}>Fermer</button></div>
+              <div className="popover-tete"><b>Coffre de la Radine</b><small> · ranger ou reprendre autant d'Items que voulu</small><button type="button" className="btn" onClick={() => setShowChest(false)}>Fermer</button></div>
               <div className="cartes-liste">
-                {me.chest.map(c => <Carte key={c.id} face={c} w={70} title="Reprendre en main" onClick={myTurn && !myPrompt && !V.chestMoved ? () => act({ type: 'chest', card: c.id, dir: 'take' }) : undefined} />)}
+                {me.chest.map(c => <Carte key={c.id} face={c} w={70} title="Reprendre en main" onClick={myTurn && !myPrompt ? () => act({ type: 'chest', card: c.id, dir: 'take' }) : undefined} />)}
                 {!me.chest.length && <span>Coffre vide. Sélectionnez une carte puis « Ranger au coffre ».</span>}
               </div>
             </div>
