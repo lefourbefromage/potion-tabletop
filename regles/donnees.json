@@ -504,19 +504,18 @@
   }
  ],
  "roles": {
-  "ingenieuseDiv": 2,
+  "ingenieuseDiv": 1,
   "glaneuseExtraDraw": 1,
-  "glaneuseEpicLeg": 1,
+  "glaneuseEpicLeg": 2,
   "voleurHandPts": 2,
   "radineChest": 3,
   "radineIncome": 1,
-  "radineDiv": 2,
-  "archimagePerSort": 2,
-  "alchimisteDistinct": 1,
-  "alchimisteAll": 2,
+  "radineDiv": 1,
+  "archimagePerSort": 3,
+  "alchimisteDistinct": 3,
+  "alchimisteAll": 4,
   "necroGhoul": 1,
   "necroJoker": 1,
-  "necroOccThr": 6,
-  "necroOccPts": 6
+  "necroOccPer": 2
  }
 }

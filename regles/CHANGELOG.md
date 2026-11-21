@@ -12,6 +12,13 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 
 **Changements par rapport à la V2.2**
 - Voleur : bonus de fin de 2 points par carte dans sa main, sorts compris (avant : aucun bonus).
+- Bonus de fin relevés pour rejoindre le Voleur :
+  - Ingénieuse : 1 point par commande validée (avant : 1 pour 2) ;
+  - Glaneuse : 2 points par commande Épique ou Légendaire (avant : 1) ;
+  - Radine : 1 point par pièce (avant : 1 pour 2) ;
+  - Archimage : 3 points par sort différent en main (avant : 2) ;
+  - Alchimiste : 3 points par difficulté validée, +4 avec les 4 (avant : 1 et +2) ;
+  - Nécromancien : 2 points par Occulte demandé par ses commandes validées (avant : +6 dès 6 Occultes).
 - Carte Voleur : le Larcin se fait « chez le commerçant » (la carte disait « du marché »), comme dans les règles.
 
 **Essayé, non retenu** (2 000 parties, % de victoire du Voleur à 2/3/4/5 j ; sans bonus : 46/28/20/15)

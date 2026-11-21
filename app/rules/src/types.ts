@@ -175,8 +175,8 @@ export type Config = {
     alchimisteAll: number;
     necroGhoul: number;
     necroJoker: number;
-    necroOccThr: number;
-    necroOccPts: number;
+    /** points par Occulte demandé par ses commandes validées */
+    necroOccPer: number;
   };
 };
 

@@ -78,7 +78,7 @@ function endWeight(x: X) {
   return x.pr.objectif * (tl === 0 ? 1 : tl === 1 ? 0.75 : tl === 2 ? 0.4 : 0.15) + (tl === 0 ? 0.3 * x.pr.reflexion : 0);
 }
 const roleDelta = (x: X, c: Card) => x.p.roles.length ? (roleBonus(x, [...x.p.hand, c], x.p.gold) - roleBonus(x, x.p.hand, x.p.gold)) * endWeight(x) : 0;
-const necroEnd = (x: X, done: Command[]) => done.reduce((s, c) => s + c.need.O, 0) >= x.C.roles.necroOccThr ? x.C.roles.necroOccPts : 0;
+const necroEnd = (x: X, done: Command[]) => x.C.roles.necroOccPer * done.reduce((s, c) => s + c.need.O, 0);
 
 // ---------- commandes visées ----------
 function occJoker(x: X, nd: Need, h: Need) {
