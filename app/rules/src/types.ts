@@ -46,7 +46,7 @@ export type Player = {
   name: string;
   hand: Card[];
   chest: Card[];
-  /** Archimage (essai V2.3) : livre de sorts inscrits, hors de la main (un sort inscrit y reste) */
+  /** Archimage : livre de sorts inscrits, hors de la main (un sort inscrit y reste) */
   book: Card[];
   gold: number;
   cauldrons: Cauldron[];
@@ -112,8 +112,6 @@ export type GameState = {
   transmuteUsed: boolean;
   /** Radine : a repris au moins un Item de son coffre ce tour-ci (information ; ne limite plus rien depuis la V2.3) */
   chestMoved: boolean;
-  /** Archimage (essai V2.3) : sorts inscrits dans son livre ce tour-ci */
-  bookUsed: number;
   alchiReuseLeft: number;
   prompts: Prompt[];
   items: Card[];
@@ -175,13 +173,10 @@ export type Config = {
     radineIncome: number;
     radineDiv: number;
     archimageFixed: number;
+    /** ancien bonus : points par sort différent en main (0 depuis la V2.3) */
     archimagePerSort: number;
-    /** essai V2.3 : garder le sort gratuit en main au lieu de le défausser */
-    archimageKeep?: boolean;
-    /** essai V2.3 : livre de sorts (un exemplaire de chaque sort), points de fin par sort inscrit (absent ou 0 = pas de livre) */
-    archimageBookPts?: number;
-    /** essai V2.3 : sorts inscrits au plus par tour (absent ou 0 = sans limite) */
-    archimageBookPerTurn?: number;
+    /** livre de sorts (un exemplaire de chaque sort) : points de fin par sort inscrit (0 = pas de livre) */
+    archimageBookPts: number;
     alchimisteDistinct: number;
     alchimisteAll: number;
     necroGhoul: number;
@@ -231,7 +226,7 @@ export type Action =
   // réponses aux invites
   /** Fortune (prestige) ou Vœu (1re commande de la pioche des commandes, validée gratuitement) */
   | { type: 'genie'; choice: 'prestige' | 'wish' }
-  /** book : inscrire le sort gratuit dans le livre au lieu de le lancer (essai V2.3) */
+  /** book : inscrire le sort gratuit dans le livre au lieu de le lancer */
   | { type: 'archimage'; cast: boolean; book?: boolean } & CastParams
   | { type: 'ghoul'; keep: boolean }
   | { type: 'larcin'; card?: string }

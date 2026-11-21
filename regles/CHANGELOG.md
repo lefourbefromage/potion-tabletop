@@ -16,9 +16,9 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
   - Ingénieuse : 2 points par commande validée (avant : 1 pour 2) ;
   - Glaneuse : 3 points par commande Épique ou Légendaire (avant : 1) ;
   - Radine : 1 point par pièce (avant : 1 pour 2) ;
-  - Archimage : 3 points par sort différent en main (avant : 2) ;
   - Alchimiste : 2 points par difficulté validée, +2 avec les 4 (avant : 1 et +2) ;
   - Nécromancien : 1 point par Occulte demandé par ses commandes validées (avant : +6 dès 6 Occultes).
+- Archimage : livre de sorts. Il peut inscrire son sort gratuit dans son livre au lieu de le lancer, et à son tour il y inscrit autant de sorts de sa main qu'il veut (un seul exemplaire de chaque sort, un sort inscrit y reste). Bonus de fin : 3 points par sort inscrit (avant : 3 points par sort différent en main).
 - Radine : à son tour, elle range et reprend autant d'Items qu'elle veut dans son coffre (avant : 1 Item rangé ou repris par tour).
 - Carte Voleur : le Larcin se fait « chez le commerçant » (la carte disait « du marché »), comme dans les règles.
 
@@ -26,6 +26,7 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 - Voleur, 1 point pour 2 pièces : 51/34/25/21 (pile sur la part équitable, mais même objectif que la Radine).
 - Voleur, 1 point pour 3 / 4 / 5 pièces : 50/32/22/18, 49/31/22/17, 48/30/21/16.
 - 1re passe des bonus relevés (3 000 parties, 2/3/4/5 j) — Ingénieuse 1 pt par commande : 43/27/18/15 ; Glaneuse 2 pts par Épique ou Légendaire : 45/27/18/13 ; Alchimiste 3 pts par difficulté, +4 : 57/41/34/28 ; Nécromancien 2 pts par Occulte : 60/45/39/30 ; Radine (1 mouvement par tour) : 45/27/18/13 ; Archimage : 45/30/18/14 ; Voleur : 54/36/29/26.
+- Archimage (3 000 parties, 2/3/4/5 j ; 3 pts par sort différent en main : 46/28/18/15) — garder son sort gratuit en main : 48/30/21/16 ; livre à places limitées et barème croissant (3 places 3/7/12 : 48/31/20/17 ; 4 places 2/5/9/14 : 52/34/26/22 ; 5 places 1/3/6/10/15 : 53/36/27/22) ; livre sans limite à 4 pts par sort : 56/41/37/33 ; livre limité à 1 sort inscrit par tour : 40/25/19/15 à 3 pts, 43/30/26/21 à 4 pts. Retenu : livre sans limite à 3 pts par sort, 49/33/26/21.
 
 ## V2.2 — 2026-11-20
 

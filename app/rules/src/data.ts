@@ -62,6 +62,7 @@ export function defaultConfig(): Config {
       ...D.roles,
       voleurIgnoresPerm: false,
       archimageFixed: 0,
+      archimagePerSort: 0, // ancien bonus (sorts différents en main), remplacé par le livre en V2.3
     },
   };
 }

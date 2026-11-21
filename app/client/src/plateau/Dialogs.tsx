@@ -146,6 +146,7 @@ function Archimage({ V, viewer, card, castWith, spellParams, act, take, pick, se
 }) {
   const others = V.players.filter(p => p.seat !== viewer);
   const k = card.k;
+  const canBook = V.config.roles.archimageBookPts > 0 && !V.players[viewer].book?.some(b => b.t === 'sort' && b.k === k);
   const attack = ['souffle', 'surchauffe', 'invisibilite', 'gobelin'].includes(k);
   const needCau = k === 'souffle' || k === 'surchauffe';
   // les défenses (et Distraction) ne servent qu'en réaction : le moteur refuse de les lancer
@@ -162,6 +163,7 @@ function Archimage({ V, viewer, card, castWith, spellParams, act, take, pick, se
             <button key={o.seat + ':' + i} type="button" className="btn rouge" onClick={() => castWith({ target: o.seat, cauldron: i })}>Chaudron de {o.name}{o.cauldrons.length > 1 ? ` (${i + 1})` : ''}</button>
           )))}
           {!attack && !reactOnly && <button type="button" className="btn rouge" disabled={k === 'fouille' && !pick.length} onClick={() => castWith(spellParams())}>Lancer</button>}
+          {canBook && <button type="button" className="btn" onClick={() => act({ type: 'archimage', cast: false, book: true })}>Inscrire au livre (+{V.config.roles.archimageBookPts} pts)</button>}
           <button type="button" className="btn" onClick={() => act({ type: 'archimage', cast: false })}>Laisser passer</button>
         </div>
       </div>
