@@ -24,21 +24,22 @@ Une version = une session (un worktree, branche `regles/vX.Y`) où l'on change l
 
 ## Pendant la version
 
-- Chaque règle validée par Vincent : regles.md d'abord, puis le moteur (`app/rules`) si le comportement change, puis la carte (`regles/cartes.json`) — méthode habituelle de CLAUDE.md.
+- Chaque règle validée par Vincent : regles.md d'abord, puis le moteur (`app/rules`) si le comportement change. **Pas les cartes** : ne toucher ni à `regles/cartes.json` ni aux images tant que Vincent n'a pas fini de décider (une règle peut encore changer plusieurs fois, réécrire et réexporter les cartes à chaque fois coûte pour rien). La vérification liste les écarts de cartes « en attente » sans bloquer ; le hook ne réexporte rien et ne lance pas `verif-cartes`.
 - Noter aussitôt le changement dans l'entrée « en cours » du changelog, en une ligne du point de vue du joueur (« Voleur : +4 pts s'il finit avec 3 Objets volés »). Les essais abandonnés n'y vont pas ; une variante mesurée puis rejetée peut y figurer en une ligne sous « Essayé, non retenu » si le chiffre sert plus tard.
 
 ## Enregistrer la version (Vincent dit qu'elle est terminée)
 
-1. `node outils/regles.js --verifier` : tout doit concorder. Lancer le skill `verif-cartes` si des cartes ont changé.
+1. Mettre les cartes à jour, en une fois : textes FR et EN dans `regles/cartes.json` pour chaque règle de la version (la liste « Cartes en attente » de `node outils/regles.js --verifier` aide, mais ne voit que les chiffres), puis le skill `verif-cartes`.
 2. Mesurer : `node outils/roles.js 3000` (en arrière-plan, c'est long) et `node outils/empreinte.js`.
 3. Compléter l'entrée du changelog :
-   - titre `## VX.Y — <date du jour>` (remplace « en cours ») ; même date dans la ligne `version` de regles.md ;
+   - titre `## VX.Y — <date du jour>` (remplace « en cours ») ; même date dans la ligne `version` de regles.md. Dès lors, `node outils/regles.js --verifier` bloque sur tout écart de cartes ;
+   - réexporter les images des cartes touchées : `node outils/cartes.js` ;
    - relire la liste des changements contre `git diff main -- regles/regles.md` : rien d'oublié, rien de trop ;
    - tableau d'équilibre (même format que la V2.2), score moyen et bonus, avec l'écart à la version précédente quand il est parlant ;
    - empreinte complète.
 4. Dans CLAUDE.md : tableau « Rôles : équilibre mesuré », empreinte actuelle, « Où on en est ».
 5. Commiter sur la branche, puis — avec l'accord de Vincent — fusionner sur `main` et poser le tag `regles-vX.Y` sur le commit de fusion (`git tag -a regles-vX.Y -m "Règles VX.Y"`). Ne pas pousser sans qu'il le demande.
-6. Une fois sur `main` : republier le doc des règles et la liste des cartes (liens dans CLAUDE.md, section « En ligne »), réexporter les cartes touchées (`node outils/cartes.js`).
+6. Une fois sur `main` : republier le doc des règles et la liste des cartes (liens dans CLAUDE.md, section « En ligne »).
 
 ## Comparer deux versions
 
