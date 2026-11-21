@@ -6,6 +6,12 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 
 <!-- Le titre de la version de regles.md (ligne « version: ») doit exister ici : « ## V2.3 — 2026-11-25 » ou « ## V2.3 — en cours ». node outils/regles.js --verifier le contrôle. -->
 
+## V2.3 — en cours
+
+**Objectif** : à définir avec Vincent.
+
+**Changements par rapport à la V2.2**
+
 ## V2.2 — 2026-11-20
 
 Point de départ de l'historique. Règles du livret `regles/regles.md` à cette date.
