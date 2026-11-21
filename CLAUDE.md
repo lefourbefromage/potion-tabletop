@@ -9,11 +9,19 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 - **Changer une règle** : écrire d'abord dans `regles/regles.md`, nulle part ailleurs. Les chiffres (pioches, prix, valeurs, sorts, 35 commandes, réglages des rôles) sont dans ses tableaux marqués `<!-- donnees: … -->` ; changer la ligne `<!-- version: … -->` quand la version change.
 - **`regles/donnees.json`** est généré depuis regles.md par `node outils/regles.js` : ne jamais le modifier à la main (le hook le refuse). Le moteur du jeu (`app/rules/src/data.ts`) lit ce fichier : aucun chiffre de règle n'est recopié dans le code.
 - **`regles/cartes.json`** : textes de toutes les cartes (FR/EN), lus par les scripts d'images et par l'appli (`app/client/src/plateau/texts.ts`). Ils suivent regles.md. Après une modification, `node outils/cartes.js` réexporte les cartes modifiées (images dans `docs/da/<série>/rendu/`, ignorées par git).
-- **Vérification** : `node outils/regles.js --verifier` contrôle que tout concorde (donnees.json à jour, prestige des commandes, Matériel, noms et chiffres des cartes, appli branchée sur regles/). Elle tourne :
+- **Vérification** : `node outils/regles.js --verifier` contrôle que tout concorde (donnees.json à jour, prestige des commandes, Matériel, noms et chiffres des cartes, appli branchée sur regles/, entrée de la version dans `regles/CHANGELOG.md`). Elle tourne :
   - après chaque modification par Claude (hook dans `.claude/settings.json`) : régénère donnees.json, vérifie, réexporte les cartes touchées, puis demande à Claude de comparer **le sens** des cartes avec regles.md (skill `verif-cartes`) ;
   - avant chaque commit (`outils/hooks/pre-commit`, activé par `git config core.hooksPath outils/hooks`).
 - Le comportement codé (ordre du tour, effets des sorts…) est écrit dans le moteur (`app/rules`). S'il fait autrement que regles.md, c'est le moteur qui a tort : le corriger, ou demander à Vincent de trancher puis changer regles.md d'abord.
 - Ailleurs, seulement des liens vers regles.md : le doc en ligne en est une copie republiée (jamais modifiée à la main) ; `app/README.md` ne décrit que les choix d'interprétation de l'appli.
+
+## Versions des règles
+
+Les règles avancent par versions (V2.2 actuelle, puis V2.25, V2.3… ; V3 pour un gros changement), qui portent aussi l'équilibrage. **Une session par version** : worktree sur la branche `regles/vX.Y`. Quand Vincent la juge terminée, on l'enregistre dans `regles/CHANGELOG.md` (changements pour les joueurs, équilibre mesuré, empreinte), on fusionne sur `main` et on pose le tag `regles-vX.Y`. Marche à suivre : skill `version-regles`.
+
+- La ligne `<!-- version: … -->` de regles.md change à l'ouverture de la version ; le changelog a alors une entrée « en cours » (la vérification l'exige).
+- Chaque règle validée pendant la session s'ajoute aussitôt à cette entrée.
+- Comparer deux versions : `git diff regles-v2.2 regles-v2.3 -- regles/regles.md`.
 
 ## Un seul moteur : `app/rules`
 
@@ -52,9 +60,9 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 
 ## Travail en parallèle (une session par chantier)
 
-- Chaque session travaille dans son propre worktree git (branche `role/<rôle>`, `ia/<sujet>`, `regles/<sujet>`, `da/<sujet>`), jamais directement sur `main`.
-- Une session d'équilibrage teste ses variantes avec `node outils/roles.js … '<variante JSON>'`. Une variante qui n'existe pas encore en réglage s'ajoute comme option de `Config` dans `app/rules` (valeur par défaut = la règle actuelle, empreinte inchangée). Une variante validée par Vincent devient une règle : elle s'écrit dans `regles/regles.md` (tableaux et texte), puis dans le code et la carte.
-- Ne pas toucher au code d'IA commun (évaluation, achats, sorts, brassage) dans une session de rôle : c'est le chantier IA. Si un défaut d'IA fausse les mesures du rôle, le noter dans le rapport plutôt que le corriger.
+- Chaque session travaille dans son propre worktree git (branche `regles/vX.Y` pour une version des règles, `ia/<sujet>`, `da/<sujet>`), jamais directement sur `main`.
+- Une session de version teste ses variantes d'équilibrage avec `node outils/roles.js … '<variante JSON>'`. Une variante qui n'existe pas encore en réglage s'ajoute comme option de `Config` dans `app/rules` (valeur par défaut = la règle actuelle, empreinte inchangée). Une variante validée par Vincent devient une règle : elle s'écrit dans `regles/regles.md` (tableaux et texte), puis dans le code et la carte.
+- Ne pas toucher au code d'IA commun (évaluation, achats, sorts, brassage) dans une session de version : c'est le chantier IA. Si un défaut d'IA fausse les mesures du rôle, le noter dans le rapport plutôt que le corriger.
 - La mise à jour des artefacts en ligne se fait une fois les branches fusionnées sur `main`.
 - Les % de victoire dépendent de l'IA : après une amélioration de l'IA fusionnée sur `main`, remesurer les rôles avant de conclure.
 
@@ -91,5 +99,5 @@ Ces chiffres remplacent ceux de l'ancien simulateur. Les règles y étaient les 
 ## Méthode
 
 - Tester une variante : 2 000 à 3 000 parties par nombre de joueurs (2, 3, 4, 5), seeds fixes, comparer le % de victoire du rôle à la part équitable (marge ±3 points environ).
-- Après un changement validé : `regles/regles.md` d'abord (le hook régénère les chiffres et vérifie), puis le code du moteur (`app/rules`) si le comportement change, la carte dans `regles/cartes.json`, et republier le doc en ligne et la liste des cartes.
+- Après un changement validé : `regles/regles.md` d'abord, une ligne dans l'entrée « en cours » de `regles/CHANGELOG.md` (le hook régénère les chiffres et vérifie), puis le code du moteur (`app/rules`) si le comportement change, la carte dans `regles/cartes.json`, et republier le doc en ligne et la liste des cartes.
 - Vincent écrit en français ; réponses en français.

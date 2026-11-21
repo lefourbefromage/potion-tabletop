@@ -215,6 +215,14 @@ function verifier({ quiet } = {}) {
   const textsTs = lire(path.join(RACINE, 'app/client/src/plateau/texts.ts'));
   if (!/regles\/cartes\.json/.test(textsTs)) A('app/client/src/plateau/texts.ts ne lit pas regles/cartes.json');
 
+  // 5. la version de regles.md a son entrée dans le changelog
+  const F_LOG = path.join(RACINE, 'regles/CHANGELOG.md');
+  const log = fs.existsSync(F_LOG) ? lire(F_LOG) : '';
+  const vEsc = D.version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const titre = log.match(new RegExp(`^## ${vEsc} — (.+)$`, 'm'));
+  if (!titre) A(`regles/CHANGELOG.md : pas de titre « ## ${D.version} — ${D.date} » (ou « — en cours ») pour la version de regles.md`);
+  else if (titre[1].trim() !== 'en cours' && titre[1].trim() !== D.date) A(`regles/CHANGELOG.md : ${D.version} datée du ${titre[1].trim()}, regles.md dit ${D.date}`);
+
   if (!quiet) {
     if (alertes.length) { console.log(`Règles : ${alertes.length} écart(s)`); for (const a of alertes) console.log(' - ' + a); }
     else console.log(`Règles ${D.version} du ${D.date} : tout concorde (regles.md, donnees.json, cartes.json, appli).`);

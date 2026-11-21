@@ -1,0 +1,38 @@
+# Potion — Historique des versions des règles
+
+Une version = une session de travail (règles et équilibrage), enregistrée ici quand Vincent la juge terminée. La plus récente en haut. Méthode : skill `version-regles` (`.claude/skills/version-regles/SKILL.md`).
+
+Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`node outils/roles.js 3000`, moteur de l'appli + IA v2), l'empreinte du moteur (`node outils/empreinte.js`) et le tag git `regles-vX.Y` posé sur `main`.
+
+<!-- Le titre de la version de regles.md (ligne « version: ») doit exister ici : « ## V2.3 — 2026-11-25 » ou « ## V2.3 — en cours ». node outils/regles.js --verifier le contrôle. -->
+
+## V2.2 — 2026-11-20
+
+Point de départ de l'historique. Règles du livret `regles/regles.md` à cette date.
+
+**Changements par rapport à la V2.1**
+- Tableau des commandes rempli tout de suite (fin des places réservées de la V2.1, qui vidaient le tableau à 4–5 joueurs).
+- Défausse des sorts, étals du marché complétés.
+- Textes des cartes du 19/11 : Ingénieuse, Glaneuse, Voleur (ex-Chapardeuse), Radine (l'or compte à la fin), Archimage (2 pts par sort différent, sans points fixes).
+- Bourse de l'Alchimiste jouée après le brassage, plus de duel aux dés.
+
+**Équilibre mesuré** (3 000 parties, 7 rôles ensemble, % de victoire à 2/3/4/5 joueurs ; part équitable 50/33/25/20)
+
+| Rôle | 2 j | 3 j | 4 j | 5 j | État |
+|---|---|---|---|---|---|
+| Ingénieuse | 47 | 32 | 23 | 19 | OK |
+| Glaneuse | 51 | 32 | 25 | 19 | OK |
+| Voleur | 47 | 29 | 19 | 15 | Trop faible (pas de bonus de fin) |
+| Radine | 42 | 25 | 18 | 13 | Un peu faible |
+| Archimage | 50 | 35 | 25 | 21 | OK |
+| Alchimiste | 56 | 40 | 32 | 25 | Trop fort (Bourse gardée en main) |
+| Nécromancien | 57 | 41 | 33 | 28 | Fort à 4–5 j (choix de Vincent) |
+
+Score moyen 74/71/60/57 (bonus 7,5/7,3/3,2/3,1).
+
+**Empreinte** : `4d0380f402330959844cdf1b1e071601a9fa9d57`
+
+## Avant le 20/11 (reconstitué depuis git, sans mesures)
+
+- **V2.1 — 2026-11-18** : places réservées sur le tableau des commandes ; Archimage à 2 pts par sort différent sans points fixes ; première version de l'appli.
+- **V2 — 2026-11-17** : rôles fusionnés et réglés un par un (Voleur au larcin sans dé ni bonus de fin, Collectionneur devenu Radin, Nécromancien avec la goule et l'Occulte joker, Alchimiste, Aventurier, Ingénieur) ; 1 potion posée par tour.
