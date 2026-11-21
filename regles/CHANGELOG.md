@@ -8,7 +8,7 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 
 ## V2.3 — en cours
 
-**Objectif** : à définir avec Vincent.
+**Objectif** : équilibrer les rôles et affiner le gameplay.
 
 **Changements par rapport à la V2.2**
 
