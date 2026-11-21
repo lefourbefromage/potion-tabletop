@@ -11,7 +11,8 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 **Objectif** : équilibrer les rôles et affiner le gameplay.
 
 **Changements par rapport à la V2.2**
-- Voleur : bonus de fin de 2 points par carte dans sa main (sorts compris), 14 points au plus (avant : aucun bonus).
+- Voleur : bonus de fin de 2 points par carte dans sa main, sorts compris (avant : aucun bonus).
+- Carte Voleur : le Larcin se fait « chez le commerçant » (la carte disait « du marché »), comme dans les règles.
 
 **Essayé, non retenu** (2 000 parties, % de victoire du Voleur à 2/3/4/5 j ; sans bonus : 46/28/20/15)
 - Voleur, 1 point pour 2 pièces : 51/34/25/21 (pile sur la part équitable, mais même objectif que la Radine).

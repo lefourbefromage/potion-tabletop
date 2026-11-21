@@ -137,18 +137,17 @@
       "fr": {
         "titre": "Voleur",
         "pouvoir": [
-          "**Larcin** : chaque tour, en plus de ton action, prends gratuitement 1 carte du marché (sauf {leg})."
+          "**Larcin** : chaque tour, en plus de ton action, prends gratuitement 1 carte chez le commerçant (sauf {leg})."
         ],
-        "fin": "+{pts:2} par carte dans ta main (14 au plus)."
+        "fin": "+{pts:2} par carte dans ta main."
       },
       "en": {
         "titre": "Thief",
         "pouvoir": [
-          "**Larceny**: each turn, on top of your action, take 1 card from the market for free (not {leg})."
+          "**Larceny**: each turn, on top of your action, take 1 card from the merchant for free (not {leg})."
         ],
-        "fin": "+{pts:2} per card in your hand (14 max)."
-      },
-      "a_revoir": "Vincent (19/11) : à voir plus tard, ajouter un 2e pouvoir ou un objectif bonus."
+        "fin": "+{pts:2} per card in your hand."
+      }
     },
     "ingenieuse": {
       "cle": "ingenieuse",

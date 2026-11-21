@@ -163,9 +163,8 @@ export type Config = {
     glaneuseExtraDraw: number;
     glaneuseEpicLeg: number;
     voleurIgnoresPerm: boolean;
-    /** Voleur : points par carte en main à la fin, bonus plafonné à voleurMaxPts */
+    /** Voleur : points par carte en main à la fin */
     voleurHandPts: number;
-    voleurMaxPts: number;
     radineChest: number;
     /** Intérêts : pièces par Item au coffre, au début de son tour */
     radineIncome: number;
