@@ -77,7 +77,7 @@ Les noms de rôles sont ceux de regles.md partout (Ingénieuse, Glaneuse, Voleur
 - Pas de mécanique de rattrapage, pas de règle qui dépend du nombre de joueurs (sauf 2 rôles par joueur à 2 et 3 joueurs).
 - Chaque rôle : un pouvoir qui change la façon de jouer + un objectif de fin qui peut renverser la partie. On doit pouvoir ignorer son rôle et jouer normalement.
 - Éviter les bonus qui poussent à garder des cartes au lieu de fabriquer (fin de partie monotone).
-- Cible d'équilibre : chaque rôle proche de la part équitable (50 / 33 / 25 / 20 % de victoires à 2 / 3 / 4 / 5 joueurs), score moyen ~50 à 4–5 joueurs (plus de cible pour les points de bonus : Vincent, 21/11).
+- Cible d'équilibre : chaque rôle proche de la part équitable (50 / 33 / 25 / 20 % de victoires à 2 / 3 / 4 / 5 joueurs). Plus de cible de score moyen ni de points de bonus (Vincent, 21/11).
 
 ## Rôles : équilibre mesuré (règles du 20/11, 7 rôles ensemble, moteur de l'appli + IA v2, 3 000 parties, 2/3/4/5 j)
 
