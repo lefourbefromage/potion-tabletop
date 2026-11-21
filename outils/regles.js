@@ -140,6 +140,14 @@ function verifier({ quiet } = {}) {
   try { md = lire(F_REGLES); cartes = JSON.parse(lire(F_CARTES)); D = genererDonnees(md, cartes); }
   catch (e) { return [String(e.message || e)]; }
   const T = tableaux(md);
+  // version en cours (« ## VX.Y — en cours » dans le changelog) : les cartes attendent l'enregistrement de la version
+  const F_LOG = path.join(RACINE, 'regles/CHANGELOG.md');
+  const log = fs.existsSync(F_LOG) ? lire(F_LOG) : '';
+  const vEsc = D.version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const titre = log.match(new RegExp(`^## ${vEsc} — (.+)$`, 'm'));
+  const enCours = !!titre && titre[1].trim() === 'en cours';
+  const attente = [];
+  const AC = enCours ? (s) => attente.push(s) : A;
 
   // 1. donnees.json à jour
   const actuel = fs.existsSync(F_DONNEES) ? lire(F_DONNEES) : '';
@@ -173,26 +181,26 @@ function verifier({ quiet } = {}) {
     for (const r of rows) {
       const nom = lignesRegle[s](r);
       const c = Object.entries(cartes[s] || {}).find(([k, x]) => !k.startsWith('_') && sansAccents(x.fr.titre) === sansAccents(nom));
-      if (!c) { A(`${s} : « ${nom} » est dans regles.md mais n'a pas de carte dans cartes.json`); continue; }
+      if (!c) { AC(`${s} : « ${nom} » est dans regles.md mais n'a pas de carte dans cartes.json`); continue; }
       vus.add(c[0]);
       regleDe[c[1].cle] = texteRegle[s](r);
       const carte = c[1], fr = texteCarte(carte, 'fr'), en = texteCarte(carte, 'en');
       if (!fr) continue;
       const cf = chiffres(fr), ce = chiffres(en), cr = chiffres(regleDe[carte.cle]);
       const manque = (a, b) => [...a].filter(n => !b.has(n));
-      if (manque(cf, ce).length || manque(ce, cf).length) A(`Carte ${carte.fr.titre} : chiffres différents entre FR (${[...cf]}) et EN (${[...ce]})`);
+      if (manque(cf, ce).length || manque(ce, cf).length) AC(`Carte ${carte.fr.titre} : chiffres différents entre FR (${[...cf]}) et EN (${[...ce]})`);
       // chiffres à icône : {piece:N} doit correspondre à « N pièce(s) » dans la règle, {pts:N} à « N point(s) » ou « +N »
       const tags = (txt, t) => (String(txt).match(new RegExp(`\\{${t}:(\\d+)\\}`, 'g')) || []).map(x => +x.match(/\d+/)[0]);
       const rr = regleDe[carte.cle];
       const piecesRegle = new Set((rr.match(/(\d+)\s*pièces?/g) || []).map(x => parseInt(x, 10)));
       const ptsRegle = new Set([...(rr.match(/(\d+)\s*points?/g) || []), ...(rr.match(/\+\s*(\d+)/g) || [])].map(x => +x.match(/\d+/)[0]));
-      for (const n of tags(fr, 'piece')) if (!piecesRegle.has(n)) A(`Carte ${carte.fr.titre} : {piece:${n}} sur la carte, mais regles.md ne parle pas de ${n} pièce(s) (« ${rr} »)`);
-      for (const n of tags(fr, 'pts')) if (!ptsRegle.has(n)) A(`Carte ${carte.fr.titre} : {pts:${n}} sur la carte, mais regles.md ne parle pas de ${n} point(s) (« ${rr} »)`);
-      for (const t of ['piece', 'pts']) if (tags(fr, t).sort().join() !== tags(en, t).sort().join()) A(`Carte ${carte.fr.titre} : {${t}:…} différents entre FR (${tags(fr, t)}) et EN (${tags(en, t)})`);
+      for (const n of tags(fr, 'piece')) if (!piecesRegle.has(n)) AC(`Carte ${carte.fr.titre} : {piece:${n}} sur la carte, mais regles.md ne parle pas de ${n} pièce(s) (« ${rr} »)`);
+      for (const n of tags(fr, 'pts')) if (!ptsRegle.has(n)) AC(`Carte ${carte.fr.titre} : {pts:${n}} sur la carte, mais regles.md ne parle pas de ${n} point(s) (« ${rr} »)`);
+      for (const t of ['piece', 'pts']) if (tags(fr, t).sort().join() !== tags(en, t).sort().join()) AC(`Carte ${carte.fr.titre} : {${t}:…} différents entre FR (${tags(fr, t)}) et EN (${tags(en, t)})`);
       const hors = manque(cf, cr);
-      if (hors.length) A(`Carte ${carte.fr.titre} : ${hors.join(', ')} sur la carte mais pas dans la règle (regles.md : « ${regleDe[carte.cle]} »)`);
+      if (hors.length) AC(`Carte ${carte.fr.titre} : ${hors.join(', ')} sur la carte mais pas dans la règle (regles.md : « ${regleDe[carte.cle]} »)`);
     }
-    for (const [k, x] of Object.entries(cartes[s] || {})) if (!k.startsWith('_') && !vus.has(k)) A(`${s} : la carte « ${x.fr.titre} » de cartes.json n'est pas dans regles.md`);
+    for (const [k, x] of Object.entries(cartes[s] || {})) if (!k.startsWith('_') && !vus.has(k)) AC(`${s} : la carte « ${x.fr.titre} » de cartes.json n'est pas dans regles.md`);
   }
   // réglages reliés à une carte : le chiffre doit être dans la règle et sur la carte
   const parCle = {};
@@ -201,12 +209,12 @@ function verifier({ quiet } = {}) {
     const k = r['Carte'];
     if (!k) continue;
     const c = parCle[k];
-    if (!c) { A(`Réglage ${r['Clé']} : carte « ${k} » inconnue (clé de cartes.json attendue)`); continue; }
+    if (!c) { AC(`Réglage ${r['Clé']} : carte « ${k} » inconnue (clé de cartes.json attendue)`); continue; }
     const n = String(r['Valeur']);
     const a = (txt) => new RegExp(`(^|\\D)${n}(\\D|$)`).test(txt);
-    if (!a(regleDe[k] || '')) A(`Réglage « ${r['Réglage']} » = ${n}, absent de la règle de ${c.fr.titre} dans regles.md`);
-    if (!a(texteCarte(c, 'fr'))) A(`Réglage « ${r['Réglage']} » = ${n}, absent de la carte ${c.fr.titre} (FR)`);
-    if (!a(texteCarte(c, 'en'))) A(`Réglage « ${r['Réglage']} » = ${n}, absent de la carte ${c.fr.titre} (EN)`);
+    if (!a(regleDe[k] || '')) AC(`Réglage « ${r['Réglage']} » = ${n}, absent de la règle de ${c.fr.titre} dans regles.md`);
+    if (!a(texteCarte(c, 'fr'))) AC(`Réglage « ${r['Réglage']} » = ${n}, absent de la carte ${c.fr.titre} (FR)`);
+    if (!a(texteCarte(c, 'en'))) AC(`Réglage « ${r['Réglage']} » = ${n}, absent de la carte ${c.fr.titre} (EN)`);
   }
 
   // 4. l'appli lit les fichiers de regles/ (pas de copie)
@@ -216,17 +224,18 @@ function verifier({ quiet } = {}) {
   if (!/regles\/cartes\.json/.test(textsTs)) A('app/client/src/plateau/texts.ts ne lit pas regles/cartes.json');
 
   // 5. la version de regles.md a son entrée dans le changelog
-  const F_LOG = path.join(RACINE, 'regles/CHANGELOG.md');
-  const log = fs.existsSync(F_LOG) ? lire(F_LOG) : '';
-  const vEsc = D.version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const titre = log.match(new RegExp(`^## ${vEsc} — (.+)$`, 'm'));
   if (!titre) A(`regles/CHANGELOG.md : pas de titre « ## ${D.version} — ${D.date} » (ou « — en cours ») pour la version de regles.md`);
   else if (titre[1].trim() !== 'en cours' && titre[1].trim() !== D.date) A(`regles/CHANGELOG.md : ${D.version} datée du ${titre[1].trim()}, regles.md dit ${D.date}`);
 
   if (!quiet) {
     if (alertes.length) { console.log(`Règles : ${alertes.length} écart(s)`); for (const a of alertes) console.log(' - ' + a); }
-    else console.log(`Règles ${D.version} du ${D.date} : tout concorde (regles.md, donnees.json, cartes.json, appli).`);
+    else console.log(`Règles ${D.version} du ${D.date} : tout concorde (regles.md, donnees.json${enCours ? '' : ', cartes.json'}, appli).`);
+    if (enCours) console.log(attente.length
+      ? `Cartes en attente (${D.version} en cours, mises à jour à l'enregistrement de la version) : ${attente.length} écart(s)\n - ${attente.join('\n - ')}`
+      : `${D.version} en cours : les cartes concordent déjà avec regles.md.`);
   }
+  alertes.enCours = enCours;
+  alertes.attente = attente;
   return alertes;
 }
 
@@ -262,6 +271,11 @@ function hook() {
   try { if (ecrireDonnees()) msg.push('regles/donnees.json régénéré.'); } catch (e) { msg.push('Impossible de régénérer donnees.json : ' + e.message); }
   const al = verifier({ quiet: true });
   msg.push(al.length ? `Vérification : ${al.length} écart(s) :\n- ${al.join('\n- ')}` : 'Vérification des chiffres : tout concorde.');
+  if (al.enCours) {
+    // version en cours : on réfléchit encore, les cartes (texte et images) attendent l'enregistrement de la version
+    msg.push(`Version en cours : ne pas modifier regles/cartes.json ni réexporter les images tant que Vincent n'a pas fini de décider. Les cartes se mettent à jour à l'enregistrement de la version (skill version-regles), avec le changelog.${al.attente.length ? ` Écarts de cartes en attente : ${al.attente.length}.` : ''}`);
+    sortie({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: msg.join('\n') } });
+  }
   try {
     const { reexporter } = require('./cartes.js');
     const r = reexporter({ quiet: true });

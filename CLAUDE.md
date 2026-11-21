@@ -10,7 +10,7 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 - **`regles/donnees.json`** est généré depuis regles.md par `node outils/regles.js` : ne jamais le modifier à la main (le hook le refuse). Le moteur du jeu (`app/rules/src/data.ts`) lit ce fichier : aucun chiffre de règle n'est recopié dans le code.
 - **`regles/cartes.json`** : textes de toutes les cartes (FR/EN), lus par les scripts d'images et par l'appli (`app/client/src/plateau/texts.ts`). Ils suivent regles.md. Après une modification, `node outils/cartes.js` réexporte les cartes modifiées (images dans `docs/da/<série>/rendu/`, ignorées par git).
 - **Vérification** : `node outils/regles.js --verifier` contrôle que tout concorde (donnees.json à jour, prestige des commandes, Matériel, noms et chiffres des cartes, appli branchée sur regles/, entrée de la version dans `regles/CHANGELOG.md`). Elle tourne :
-  - après chaque modification par Claude (hook dans `.claude/settings.json`) : régénère donnees.json, vérifie, réexporte les cartes touchées, puis demande à Claude de comparer **le sens** des cartes avec regles.md (skill `verif-cartes`) ;
+  - après chaque modification par Claude (hook dans `.claude/settings.json`) : régénère donnees.json, vérifie, réexporte les cartes touchées, puis demande à Claude de comparer **le sens** des cartes avec regles.md (skill `verif-cartes`). Pendant une version en cours, les cartes attendent (voir « Versions des règles ») ;
   - avant chaque commit (`outils/hooks/pre-commit`, activé par `git config core.hooksPath outils/hooks`).
 - Le comportement codé (ordre du tour, effets des sorts…) est écrit dans le moteur (`app/rules`). S'il fait autrement que regles.md, c'est le moteur qui a tort : le corriger, ou demander à Vincent de trancher puis changer regles.md d'abord.
 - Ailleurs, seulement des liens vers regles.md : le doc en ligne en est une copie republiée (jamais modifiée à la main) ; `app/README.md` ne décrit que les choix d'interprétation de l'appli.
@@ -21,6 +21,7 @@ Les règles avancent par versions (V2.2 actuelle, puis V2.25, V2.3… ; V3 pour 
 
 - La ligne `<!-- version: … -->` de regles.md change à l'ouverture de la version ; le changelog a alors une entrée « en cours » (la vérification l'exige).
 - Chaque règle validée pendant la session s'ajoute aussitôt à cette entrée.
+- **Cartes en dernier** : pendant une version en cours, on ne touche ni au texte des cartes (`regles/cartes.json`) ni aux images. Elles se mettent à jour une seule fois, à l'enregistrement de la version, avec le changelog (Vincent, 21/11 : une règle peut changer plusieurs fois pendant la réflexion). La vérification signale alors les écarts de cartes sans bloquer, et le hook ne réexporte rien.
 - Comparer deux versions : `git diff regles-v2.2 regles-v2.3 -- regles/regles.md`.
 
 ## Un seul moteur : `app/rules`
@@ -99,5 +100,5 @@ Ces chiffres remplacent ceux de l'ancien simulateur. Les règles y étaient les 
 ## Méthode
 
 - Tester une variante : 2 000 à 3 000 parties par nombre de joueurs (2, 3, 4, 5), seeds fixes, comparer le % de victoire du rôle à la part équitable (marge ±3 points environ).
-- Après un changement validé : `regles/regles.md` d'abord, une ligne dans l'entrée « en cours » de `regles/CHANGELOG.md` (le hook régénère les chiffres et vérifie), puis le code du moteur (`app/rules`) si le comportement change, la carte dans `regles/cartes.json`, et republier le doc en ligne et la liste des cartes.
+- Après un changement validé : `regles/regles.md` d'abord, une ligne dans l'entrée « en cours » de `regles/CHANGELOG.md` (le hook régénère les chiffres et vérifie), puis le code du moteur (`app/rules`) si le comportement change. Les cartes (`regles/cartes.json`, images), le doc en ligne et la liste des cartes suivent à l'enregistrement de la version.
 - Vincent écrit en français ; réponses en français.
