@@ -326,6 +326,7 @@ export function roleBonus(C: Config, p: Player): number {
   if (hasRole(p, 'ingenieuse')) b += Math.floor(p.done.length / R.ingenieuseDiv);
   if (hasRole(p, 'glaneuse')) b += R.glaneuseEpicLeg * p.done.filter(c => c.rarity === 'Épique' || c.rarity === 'Légendaire').length;
   if (hasRole(p, 'radine')) b += Math.floor(p.gold / R.radineDiv);
+  if (hasRole(p, 'voleur')) b += Math.min(R.voleurHandPts * p.hand.length, R.voleurMaxPts);
   if (hasRole(p, 'archimage')) b += R.archimageFixed + R.archimagePerSort * new Set(p.hand.filter(c => c.t === 'sort').map(c => (c as SortCard).k)).size;
   if (hasRole(p, 'alchimiste')) { const d = new Set(p.done.map(c => c.rarity)).size; b += d * R.alchimisteDistinct + (d >= 4 ? R.alchimisteAll : 0); }
   if (hasRole(p, 'necromancien') && p.done.reduce((s, c) => s + c.need.O, 0) >= R.necroOccThr) b += R.necroOccPts;

@@ -69,6 +69,7 @@ function roleBonus(x: X, hand: Card[], gold: number) {
   if (!p.roles.length) return 0;
   if (hasRole(p, 'glaneuse')) b += ADV_BONUS * new Set(hand.filter(c => c.t === 'ing').map(c => (c as { f: Fam }).f)).size;
   if (hasRole(p, 'radine')) b += Math.floor(gold / x.C.roles.radineDiv);
+  if (hasRole(p, 'voleur')) b += Math.min(x.C.roles.voleurHandPts * hand.length, x.C.roles.voleurMaxPts);
   if (hasRole(p, 'archimage')) b += x.C.roles.archimagePerSort * new Set(sortsIn(hand).map(c => c.k)).size;
   return b;
 }
