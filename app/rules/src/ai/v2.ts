@@ -29,6 +29,7 @@ const TU = { coinStep: 0.3, coinCap: 0.7, tgt: 1.3, junk: 0.7, thrAtk: 1, compl:
 const OFFENSIVE: SortKind[] = ['souffle', 'surchauffe', 'invisibilite', 'gobelin'];
 const DEFS: SortKind[] = ['parefeu', 'parchemin', 'detection', 'corneille', 'flamme'];
 const PERMS: SortKind[] = ['corneille', 'flamme'];
+const CONSUMABLE_DEFS: SortKind[] = ['parefeu', 'parchemin', 'detection'];
 const ADV_BONUS = 4; // ancien bonus de la Glaneuse, encore utilisé par l'évaluation du simulateur
 
 type Rnd = () => number;
@@ -481,9 +482,12 @@ function anytimeDecision(x: X): Action | null {
 
 function endTurnDecision(x: X): Action {
   const { G, C, p } = x;
-  // essai V2.3 : l'Archimage inscrit dans son livre chaque sort de sa main qui n'y est pas encore
+  // essai V2.3 : l'Archimage inscrit dans son livre chaque sort de sa main qui n'y est pas encore,
+  // sauf une défense consommable seule en main, gardée pour réagir (il n'inscrit que la 2e)
   if (bookOn(x)) {
-    const pick = sortsIn(p.hand).find(c => bookCheck(G, p, c) === null);
+    const sorts = sortsIn(p.hand);
+    const keepDef = (c: typeof sorts[number]) => CONSUMABLE_DEFS.includes(c.k) && sorts.filter(y => y.k === c.k).length < 2;
+    const pick = sorts.find(c => bookCheck(G, p, c) === null && !keepDef(c));
     if (pick) return { type: 'book', card: pick.id };
   }
   if (!hasRole(p, 'radine') || G.chestMoved || p.chest.length >= C.roles.radineChest) return { type: 'endTurn' };
@@ -507,9 +511,8 @@ function promptDecision(x: X): Action {
       return { type: 'genie', choice: gamble ? 'wish' : 'prestige' };
     }
     case 'archimage': {
-      // essai V2.3 : livre de sorts — un sort nouveau s'inscrit, sauf si le lancer empêche un adversaire de gagner beaucoup ;
-      // un sort déjà inscrit sert à attaquer dès qu'un adversaire est ciblable
-      if (bookOn(x) && bookCheck(G, p, pr.card) === null && attackBest(x, pr.card) < bookThreat(x)) return { type: 'archimage', cast: false, book: true };
+      // essai V2.3 : livre de sorts — le sort gratuit attaque dès qu'un adversaire est ciblable ; sans cible, il s'inscrit s'il est nouveau
+      if (bookOn(x) && bookCheck(G, p, pr.card) === null && attackBest(x, pr.card) <= 0) return { type: 'archimage', cast: false, book: true };
       return spellDecision(x, pr.card) ?? { type: 'archimage', cast: false };
     }
     case 'ghoul': {
