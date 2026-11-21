@@ -100,17 +100,21 @@ function openBourse(G: GameState, p: Player, id: string) {
   for (let i = 0; i < 4; i++) { const x = drawItem(G); if (!x) break; gainCard(G, p, x); }
 }
 
-/** Places du livre de l'Archimage (essai V2.3) : archimageBook[n] = points avec n sorts, donc length - 1 places. */
-export const bookSize = (C: Config) => Math.max(0, (C.roles.archimageBook?.length ?? 0) - 1);
+/** Archimage (essai V2.3) : peut-il inscrire ce sort dans son livre ? (un exemplaire de chaque sort, limite par tour éventuelle) */
+export function bookCheck(G: GameState, p: Player, c: Card): string | null {
+  const R = G.config.roles;
+  if (!hasRole(p, 'archimage') || !R.archimageBookPts) return 'Seul l\'Archimage a un livre de sorts.';
+  if (c.t !== 'sort') return 'Le livre ne contient que des sorts.';
+  if (p.book.some(b => b.t === 'sort' && b.k === c.k)) return 'Ce sort est déjà inscrit dans votre livre.';
+  if (R.archimageBookPerTurn && G.bookUsed >= R.archimageBookPerTurn) return `Au plus ${R.archimageBookPerTurn} sort(s) inscrit(s) par tour.`;
+  return null;
+}
 
-/** Archimage (essai V2.3) : pendant son tour, inscrit autant de sorts de sa main qu'il veut dans son livre. Un sort inscrit y reste. */
+/** Archimage (essai V2.3) : pendant son tour, inscrit un sort de sa main dans son livre. Un sort inscrit y reste. */
 function bookStore(G: GameState, p: Player, id: string) {
-  const max = bookSize(G.config);
-  if (!hasRole(p, 'archimage') || !max) fail('Seul l\'Archimage a un livre de sorts.');
-  if (p.book.length >= max) fail(`Le livre contient au plus ${max} sorts.`);
   const c = p.hand.find(x => x.id === id) ?? fail('Cette carte n\'est pas dans votre main.');
-  if (c.t !== 'sort') fail('Le livre ne contient que des sorts.');
-  p.book.push(takeFromHand(p, id));
+  const err = bookCheck(G, p, c); if (err) fail(err);
+  p.book.push(takeFromHand(p, id)); G.bookUsed++;
   ev(G, `${p.name} inscrit un sort dans son livre.`, 'archimage');
 }
 
@@ -191,7 +195,7 @@ export function createGame(players: PlayerSetup[], seed: number, config: Config 
   const C = config;
   const G: GameState = {
     rulesVersion: RULES_VERSION, config: C, seed, rng: (seed >>> 0) || 1, phase: 1, first: 0, turnInRound: 0, current: 0,
-    turnNo: 0, step: 'main', spellUsed: false, transmuteUsed: false, chestMoved: false, alchiReuseLeft: 0, prompts: [],
+    turnNo: 0, step: 'main', spellUsed: false, transmuteUsed: false, chestMoved: false, bookUsed: 0, alchiReuseLeft: 0, prompts: [],
     items: [], sorts: [], discard: [], sortDiscard: [], cmdDeck: [], board: [], merchant: [], magician: [],
     removed: { cards: [], commands: [] }, players: [], events: [], result: null, idSeq: 0,
   };
@@ -242,7 +246,7 @@ function beginTurn(G: GameState) {
   const p = G.players[G.current];
   const R = G.config.roles;
   G.turnNo++;
-  G.step = 'main'; G.spellUsed = false; G.transmuteUsed = false; G.chestMoved = false;
+  G.step = 'main'; G.spellUsed = false; G.transmuteUsed = false; G.chestMoved = false; G.bookUsed = 0;
   G.alchiReuseLeft = hasRole(p, 'alchimiste') ? 1 : 0;
   for (const c of p.cauldrons) { c.usedThisTurn = false; c.emptiedThisTurn = false; c.pendingFresh = false; }
   ev(G, `Tour de ${p.name}.`, 'turn', 'all', p.seat);
@@ -342,7 +346,7 @@ export function roleBonus(C: Config, p: Player): number {
   if (hasRole(p, 'voleur')) b += R.voleurHandPts * p.hand.length;
   if (hasRole(p, 'archimage')) {
     b += R.archimageFixed + R.archimagePerSort * new Set(p.hand.filter(c => c.t === 'sort').map(c => (c as SortCard).k)).size;
-    if (R.archimageBook?.length) b += R.archimageBook[Math.min(p.book.length, R.archimageBook.length - 1)];
+    b += (R.archimageBookPts || 0) * p.book.length;
   }
   if (hasRole(p, 'alchimiste')) { const d = new Set(p.done.map(c => c.rarity)).size; b += d * R.alchimisteDistinct + (d >= 4 ? R.alchimisteAll : 0); }
   if (hasRole(p, 'necromancien')) b += R.necroOccPer * p.done.reduce((s, c) => s + c.need.O, 0);
@@ -674,8 +678,8 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
     case 'archimage': {
       const x = a as Extract<Action, { type: 'archimage' }>;
       if (!x.cast && x.book) {
-        if (p.book.length >= bookSize(G.config)) fail('Votre livre est plein.');
-        p.book.push(pr.card); ev(G, `${p.name} inscrit son sort gratuit dans son livre.`, 'archimage', [p.seat]); return;
+        const err = bookCheck(G, p, pr.card); if (err) fail(err);
+        p.book.push(pr.card); G.bookUsed++; ev(G, `${p.name} inscrit son sort gratuit dans son livre.`, 'archimage', [p.seat]); return;
       }
       if (!x.cast && G.config.roles.archimageKeep) { p.hand.push(pr.card); ev(G, `${p.name} garde son sort gratuit.`, 'archimage', [p.seat]); return; }
       if (!x.cast) { toDiscard(G, pr.card); ev(G, `${p.name} laisse passer son sort gratuit.`, 'archimage', [p.seat]); return; }

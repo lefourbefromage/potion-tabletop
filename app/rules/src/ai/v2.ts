@@ -13,7 +13,7 @@
 //  - les besoins d'une commande visée ne déduisent pas les cartes déjà en main (totalNeeds) ;
 //  - la Glaneuse valorise encore la variété des familles en main (reste de son ancien objectif).
 import { DEF_FOR, FAMS, PERM_FOR } from '../data';
-import { bookSize, cmdSize, cmdValue, hasRole, isFullMoon, isLastPhase, shopsOpen } from '../engine';
+import { bookCheck, cmdSize, cmdValue, hasRole, isFullMoon, isLastPhase, shopsOpen } from '../engine';
 import type { Action, AttackKind, Card, Command, Config, Fam, GameState, Need, Player, SortKind } from '../types';
 
 export type AiProfile = { name: string; reflexion: number; agressivite: number; objectif: number };
@@ -299,12 +299,27 @@ function buyDecision(x: X): Action {
   return o.a;
 }
 
+// ---------- Archimage, essai V2.3 : livre de sorts ----------
+const bookOn = (x: X) => hasRole(x.p, 'archimage') && !!x.C.roles.archimageBookPts;
+/** sort dont l'Archimage n'a pas encore d'exemplaire dans son livre */
+const newForBook = (x: X, c: Card) => bookOn(x) && c.t === 'sort' && !x.p.book.some(b => b.t === 'sort' && b.k === c.k);
+/** une attaque « qui vaut beaucoup » : au moins 2 sorts inscrits, et jamais moins de 6 points */
+const bookThreat = (x: X) => Math.max(6, 2 * (x.C.roles.archimageBookPts || 0));
+/** meilleure valeur d'attaque de ce sort contre un adversaire (0 si ce n'est pas une attaque) */
+function attackBest(x: X, c: Extract<Card, { t: 'sort' }>) {
+  if (!OFFENSIVE.includes(c.k)) return 0;
+  let best = 0;
+  for (const q of others(x)) { const v = attackValue(x, q, c.k as AttackKind); if (v > 0) best = Math.max(best, v * (1 - blockChance(x, q, c.k as AttackKind))); }
+  return best;
+}
+
 /** Choix d'un sort : attaque (sort, cible), défense permanente, puis utilitaires. free = sort gratuit de l'Archimage. */
 function spellDecision(x: X, free?: Extract<Card, { t: 'sort' }>): Action | null {
   const { G, C, p } = x;
   const pl = isFullMoon(G);
   const tl = turnsLeft(x);
-  const sorts = free ? [free] : sortsIn(p.hand);
+  // essai V2.3 : l'Archimage garde pour son livre les sorts qu'il n'y a pas encore inscrits (sauf attaque qui vaut beaucoup, plus bas)
+  const sorts = free ? [free] : sortsIn(p.hand).filter(c => !newForBook(x, c) || OFFENSIVE.includes(c.k));
   if (!sorts.length) return null;
   const archiKeep = !free && hasRole(p, 'archimage') && C.roles.archimagePerSort > 0 && (tl === 0 || (tl === 1 && x.r() < x.pr.objectif));
   const wrap = (card: string, params: object): Action => (free ? { type: 'archimage', cast: true, ...params } : { type: 'cast', card, ...params }) as Action;
@@ -314,7 +329,9 @@ function spellDecision(x: X, free?: Extract<Card, { t: 'sort' }>): Action | null
     const cands: { c: typeof offs[number]; q: Player; ev: number }[] = [];
     for (const c of offs) for (const q of others(x)) {
       const v = attackValue(x, q, c.k as AttackKind); if (v <= 0) continue;
-      cands.push({ c, q, ev: v * (1 - blockChance(x, q, c.k as AttackKind)) });
+      const e = v * (1 - blockChance(x, q, c.k as AttackKind));
+      if (!free && newForBook(x, c) && e < bookThreat(x)) continue;
+      cands.push({ c, q, ev: e });
     }
     if (cands.length) {
       let best = cands.reduce((a, b) => (b.ev > a.ev ? b : a));
@@ -464,11 +481,9 @@ function anytimeDecision(x: X): Action | null {
 
 function endTurnDecision(x: X): Action {
   const { G, C, p } = x;
-  // essai V2.3 : l'Archimage inscrit dans son livre les sorts en double, tous ses sorts aux deux derniers tours, ou un sort quand sa main est pleine
-  if (hasRole(p, 'archimage') && C.roles.archimageBook && p.book.length < bookSize(C)) {
-    const sorts = sortsIn(p.hand);
-    const dup = sorts.find(c => sorts.some(y => y !== c && y.k === c.k));
-    const pick = dup ?? (sorts.length && (turnsLeft(x) <= 1 || p.hand.length > C.handLimit) ? sorts[0] : undefined);
+  // essai V2.3 : l'Archimage inscrit dans son livre chaque sort de sa main qui n'y est pas encore
+  if (bookOn(x)) {
+    const pick = sortsIn(p.hand).find(c => bookCheck(G, p, c) === null);
     if (pick) return { type: 'book', card: pick.id };
   }
   if (!hasRole(p, 'radine') || G.chestMoved || p.chest.length >= C.roles.radineChest) return { type: 'endTurn' };
@@ -492,14 +507,10 @@ function promptDecision(x: X): Action {
       return { type: 'genie', choice: gamble ? 'wish' : 'prestige' };
     }
     case 'archimage': {
-      const d = spellDecision(x, pr.card);
-      // essai V2.3 : livre de sorts — inscrire le sort gratuit s'il rapporte assez, ou s'il ne vaut pas d'être lancé
-      const bk = C.roles.archimageBook;
-      if (bk && p.book.length < bookSize(C)) {
-        const gain = bk[p.book.length + 1] - bk[p.book.length];
-        if (!d || gain >= 3) return { type: 'archimage', cast: false, book: true };
-      }
-      return d ?? { type: 'archimage', cast: false };
+      // essai V2.3 : livre de sorts — un sort nouveau s'inscrit, sauf si le lancer empêche un adversaire de gagner beaucoup ;
+      // un sort déjà inscrit sert à attaquer dès qu'un adversaire est ciblable
+      if (bookOn(x) && bookCheck(G, p, pr.card) === null && attackBest(x, pr.card) < bookThreat(x)) return { type: 'archimage', cast: false, book: true };
+      return spellDecision(x, pr.card) ?? { type: 'archimage', cast: false };
     }
     case 'ghoul': {
       const nd = totalNeeds(x); const c = pr.card; const u = cardUse(x, c, nd);

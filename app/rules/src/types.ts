@@ -112,6 +112,8 @@ export type GameState = {
   transmuteUsed: boolean;
   /** Radine : a repris au moins un Item de son coffre ce tour-ci (information ; ne limite plus rien depuis la V2.3) */
   chestMoved: boolean;
+  /** Archimage (essai V2.3) : sorts inscrits dans son livre ce tour-ci */
+  bookUsed: number;
   alchiReuseLeft: number;
   prompts: Prompt[];
   items: Card[];
@@ -176,8 +178,10 @@ export type Config = {
     archimagePerSort: number;
     /** essai V2.3 : garder le sort gratuit en main au lieu de le défausser */
     archimageKeep?: boolean;
-    /** essai V2.3 : livre de sorts, points de fin selon le nombre de sorts inscrits (index = nombre ; places = length - 1 ; absent = pas de livre) */
-    archimageBook?: number[];
+    /** essai V2.3 : livre de sorts (un exemplaire de chaque sort), points de fin par sort inscrit (absent ou 0 = pas de livre) */
+    archimageBookPts?: number;
+    /** essai V2.3 : sorts inscrits au plus par tour (absent ou 0 = sans limite) */
+    archimageBookPerTurn?: number;
     alchimisteDistinct: number;
     alchimisteAll: number;
     necroGhoul: number;
