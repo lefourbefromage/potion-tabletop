@@ -13,7 +13,7 @@
 //  - les besoins d'une commande visée ne déduisent pas les cartes déjà en main (totalNeeds) ;
 //  - la Glaneuse valorise encore la variété des familles en main (reste de son ancien objectif).
 import { DEF_FOR, FAMS, PERM_FOR } from '../data';
-import { cmdSize, cmdValue, hasRole, isFullMoon, isLastPhase, shopsOpen } from '../engine';
+import { bookSize, cmdSize, cmdValue, hasRole, isFullMoon, isLastPhase, shopsOpen } from '../engine';
 import type { Action, AttackKind, Card, Command, Config, Fam, GameState, Need, Player, SortKind } from '../types';
 
 export type AiProfile = { name: string; reflexion: number; agressivite: number; objectif: number };
@@ -464,6 +464,13 @@ function anytimeDecision(x: X): Action | null {
 
 function endTurnDecision(x: X): Action {
   const { G, C, p } = x;
+  // essai V2.3 : l'Archimage inscrit dans son livre les sorts en double, tous ses sorts aux deux derniers tours, ou un sort quand sa main est pleine
+  if (hasRole(p, 'archimage') && C.roles.archimageBook && p.book.length < bookSize(C)) {
+    const sorts = sortsIn(p.hand);
+    const dup = sorts.find(c => sorts.some(y => y !== c && y.k === c.k));
+    const pick = dup ?? (sorts.length && (turnsLeft(x) <= 1 || p.hand.length > C.handLimit) ? sorts[0] : undefined);
+    if (pick) return { type: 'book', card: pick.id };
+  }
   if (!hasRole(p, 'radine') || G.chestMoved || p.chest.length >= C.roles.radineChest) return { type: 'endTurn' };
   // la Radine range les Items les moins utiles (jamais un sort) jusqu'à remplir le coffre : +1 pièce par Item au coffre à chaque tour.
   // Elle ne range rien le tour où elle a repris un Item (sinon elle pourrait le reprendre et le ranger sans fin).
@@ -484,7 +491,16 @@ function promptDecision(x: X): Action {
       const gamble = ev * (0.5 + x.pr.agressivite) * (1 + (1 - x.pr.reflexion) * (x.r() - 0.5)) > C.geniePts;
       return { type: 'genie', choice: gamble ? 'wish' : 'prestige' };
     }
-    case 'archimage': return spellDecision(x, pr.card) ?? { type: 'archimage', cast: false };
+    case 'archimage': {
+      const d = spellDecision(x, pr.card);
+      // essai V2.3 : livre de sorts — inscrire le sort gratuit s'il rapporte assez, ou s'il ne vaut pas d'être lancé
+      const bk = C.roles.archimageBook;
+      if (bk && p.book.length < bookSize(C)) {
+        const gain = bk[p.book.length + 1] - bk[p.book.length];
+        if (!d || gain >= 3) return { type: 'archimage', cast: false, book: true };
+      }
+      return d ?? { type: 'archimage', cast: false };
+    }
     case 'ghoul': {
       const nd = totalNeeds(x); const c = pr.card; const u = cardUse(x, c, nd);
       if (c.t !== 'ing') return { type: 'ghoul', keep: (c.t === 'bonus' && (c.k === 'chaudron' || c.k === 'bourse' || c.k === 'genie')) || u >= 6 || p.hand.length < C.handLimit - 1 };

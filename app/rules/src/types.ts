@@ -46,6 +46,8 @@ export type Player = {
   name: string;
   hand: Card[];
   chest: Card[];
+  /** Archimage (essai V2.3) : livre de sorts inscrits, hors de la main (un sort inscrit y reste) */
+  book: Card[];
   gold: number;
   cauldrons: Cauldron[];
   perms: SortCard[];
@@ -172,6 +174,10 @@ export type Config = {
     radineDiv: number;
     archimageFixed: number;
     archimagePerSort: number;
+    /** essai V2.3 : garder le sort gratuit en main au lieu de le défausser */
+    archimageKeep?: boolean;
+    /** essai V2.3 : livre de sorts, points de fin selon le nombre de sorts inscrits (index = nombre ; places = length - 1 ; absent = pas de livre) */
+    archimageBook?: number[];
     alchimisteDistinct: number;
     alchimisteAll: number;
     necroGhoul: number;
@@ -216,11 +222,13 @@ export type Action =
   | { type: 'openBourse'; card: string }
   /** Radine : ranger 1 Item de la main dans le coffre, ou en reprendre 1 (1 fois par tour) */
   | { type: 'chest'; card: string; dir: 'store' | 'take' }
+  | { type: 'book'; card: string }
   | { type: 'endTurn' }
   // réponses aux invites
   /** Fortune (prestige) ou Vœu (1re commande de la pioche des commandes, validée gratuitement) */
   | { type: 'genie'; choice: 'prestige' | 'wish' }
-  | { type: 'archimage'; cast: boolean } & CastParams
+  /** book : inscrire le sort gratuit dans le livre au lieu de le lancer (essai V2.3) */
+  | { type: 'archimage'; cast: boolean; book?: boolean } & CastParams
   | { type: 'ghoul'; keep: boolean }
   | { type: 'larcin'; card?: string }
   | { type: 'keep'; card: string }

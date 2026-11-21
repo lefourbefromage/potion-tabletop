@@ -100,6 +100,20 @@ function openBourse(G: GameState, p: Player, id: string) {
   for (let i = 0; i < 4; i++) { const x = drawItem(G); if (!x) break; gainCard(G, p, x); }
 }
 
+/** Places du livre de l'Archimage (essai V2.3) : archimageBook[n] = points avec n sorts, donc length - 1 places. */
+export const bookSize = (C: Config) => Math.max(0, (C.roles.archimageBook?.length ?? 0) - 1);
+
+/** Archimage (essai V2.3) : pendant son tour, inscrit autant de sorts de sa main qu'il veut dans son livre. Un sort inscrit y reste. */
+function bookStore(G: GameState, p: Player, id: string) {
+  const max = bookSize(G.config);
+  if (!hasRole(p, 'archimage') || !max) fail('Seul l\'Archimage a un livre de sorts.');
+  if (p.book.length >= max) fail(`Le livre contient au plus ${max} sorts.`);
+  const c = p.hand.find(x => x.id === id) ?? fail('Cette carte n\'est pas dans votre main.');
+  if (c.t !== 'sort') fail('Le livre ne contient que des sorts.');
+  p.book.push(takeFromHand(p, id));
+  ev(G, `${p.name} inscrit un sort dans son livre.`, 'archimage');
+}
+
 /** Radine (V2.3) : pendant son tour, range ou reprend autant d'Items qu'elle veut. */
 function chestMove(G: GameState, p: Player, id: string, dir: 'store' | 'take') {
   if (!hasRole(p, 'radine')) fail('Seule la Radine a un coffre.');
@@ -191,7 +205,7 @@ export function createGame(players: PlayerSetup[], seed: number, config: Config 
   G.cmdDeck = COMMANDES.map(([rarity, H, O, M, L], i) => ({ id: `c${i + 1}`, rarity, need: { H, O, M, L } }));
   shuffle(G, G.items); shuffle(G, G.sorts); shuffle(G, G.cmdDeck);
   G.players = players.map((pl, seat) => ({
-    seat, name: pl.name || `Joueur ${seat + 1}`, hand: [], chest: [], gold: C.startGold, cauldrons: [newCauldron()],
+    seat, name: pl.name || `Joueur ${seat + 1}`, hand: [], chest: [], book: [], gold: C.startGold, cauldrons: [newCauldron()],
     perms: [], done: [], prestige: 0, roles: [],
   }));
   fillBoard(G);
@@ -326,7 +340,10 @@ export function roleBonus(C: Config, p: Player): number {
   if (hasRole(p, 'glaneuse')) b += R.glaneuseEpicLeg * p.done.filter(c => c.rarity === 'Épique' || c.rarity === 'Légendaire').length;
   if (hasRole(p, 'radine')) b += Math.floor(p.gold / R.radineDiv);
   if (hasRole(p, 'voleur')) b += R.voleurHandPts * p.hand.length;
-  if (hasRole(p, 'archimage')) b += R.archimageFixed + R.archimagePerSort * new Set(p.hand.filter(c => c.t === 'sort').map(c => (c as SortCard).k)).size;
+  if (hasRole(p, 'archimage')) {
+    b += R.archimageFixed + R.archimagePerSort * new Set(p.hand.filter(c => c.t === 'sort').map(c => (c as SortCard).k)).size;
+    if (R.archimageBook?.length) b += R.archimageBook[Math.min(p.book.length, R.archimageBook.length - 1)];
+  }
   if (hasRole(p, 'alchimiste')) { const d = new Set(p.done.map(c => c.rarity)).size; b += d * R.alchimisteDistinct + (d >= 4 ? R.alchimisteAll : 0); }
   if (hasRole(p, 'necromancien')) b += R.necroOccPer * p.done.reduce((s, c) => s + c.need.O, 0);
   return b;
@@ -611,6 +628,7 @@ function act(G: GameState, seat: number, a: Action) {
   if (seat !== G.current) fail(`C'est au tour de ${nm(G, G.current)}.`);
   if (a.type === 'openBourse') return openBourse(G, p, a.card);
   if (a.type === 'chest') return chestMove(G, p, a.card, a.dir);
+  if (a.type === 'book') return bookStore(G, p, a.card);
   if (a.type === 'sell') {
     if (!hasRole(p, 'glaneuse')) fail('Seule la Glaneuse peut revendre.');
     const c = takeFromHand(p, a.card);
@@ -655,6 +673,11 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
     }
     case 'archimage': {
       const x = a as Extract<Action, { type: 'archimage' }>;
+      if (!x.cast && x.book) {
+        if (p.book.length >= bookSize(G.config)) fail('Votre livre est plein.');
+        p.book.push(pr.card); ev(G, `${p.name} inscrit son sort gratuit dans son livre.`, 'archimage', [p.seat]); return;
+      }
+      if (!x.cast && G.config.roles.archimageKeep) { p.hand.push(pr.card); ev(G, `${p.name} garde son sort gratuit.`, 'archimage', [p.seat]); return; }
       if (!x.cast) { toDiscard(G, pr.card); ev(G, `${p.name} laisse passer son sort gratuit.`, 'archimage', [p.seat]); return; }
       p.hand.push(pr.card);
       castSpell(G, p, pr.card, x, true);

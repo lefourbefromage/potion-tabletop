@@ -20,6 +20,8 @@ export type ViewPlayer = {
   hand: Card[] | null;
   chestCount: number;
   chest: Card[] | null;
+  bookCount: number;
+  book: Card[] | null;
   cauldrons: ViewCauldron[];
   perms: GameState['players'][number]['perms'];
   done: GameState['players'][number]['done'];
@@ -61,6 +63,7 @@ export function viewFor(G: GameState, viewer: number | null): GameView {
       seat: p.seat, name: p.name, gold: p.gold, prestige: p.prestige,
       handCount: p.hand.length, hand: me(p.seat) ? structuredClone(p.hand) : null,
       chestCount: p.chest.length, chest: me(p.seat) ? structuredClone(p.chest) : null,
+      bookCount: p.book.length, book: me(p.seat) ? structuredClone(p.book) : null,
       cauldrons: p.cauldrons.map(c => ({
         state: c.state, cmd: structuredClone(c.cmd), delay: c.delay, usedThisTurn: c.usedThisTurn, emptiedThisTurn: c.emptiedThisTurn,
         slots: me(p.seat) ? structuredClone(c.slots) : c.slots.map(s => ({ id: s.id, t: 'hidden' as const })),
