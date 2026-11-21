@@ -30,16 +30,16 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 - **Liste des cartes** (sheet Claude) : https://claude.ai/artifact/T2Dvnu9UvU8vsPRndrrssJ — à régénérer depuis `regles/donnees.json` et `regles/cartes.json`.
 - Ancien simulateur en ligne (https://claude.ai/artifact/Gm2gXMBAgyG4dRmr41ZbUb) : abandonné le 20/11 avec `engine.js`, ne plus le republier.
 
-## Où on en est (20/11)
+## Où on en est (21/11)
 
 À mettre à jour à chaque fusion sur `main` ou à chaque changement de chantier. En cas de doute, `git log` et `git worktree list` font foi.
 
 - **Source unique des règles et un seul moteur (20/11)** : `regles/` (regles.md, donnees.json, cartes.json), vérification et hooks ; le moteur de l'appli remplace le simulateur.
 - **Règles du 20/11** : appli (V2.2) et regles.md disent la même chose. Mesure avec le moteur de l'appli : Voleur trop faible (19 % à 4 j), Alchimiste et Nécromancien forts (32–33 % à 4 j), score moyen 60/57 à 4/5 j (tableau « Rôles » ci-dessous).
 - **Application web** (`app/`) : moteur V2.2, IA v2, plateau design, accueil, statistiques. Étape suivante : le serveur Cloudflare (Worker + Durable Object), puis le multijoueur.
-- **Direction artistique** (nouvelle branche `da/<sujet>` pour la suite) : règles de la série, prompts, cartes Rôle, avatars, Ingrédients, Objets, Commandes, dos des cartes, en cours sur le plateau. Fichiers dans `docs/da/`.
+- **Direction artistique** (nouvelle branche `da/<sujet>` pour la suite) : règles de la série, prompts, cartes Rôle, avatars, Ingrédients, Objets, Commandes, dos des cartes, prix d'achat sur les Ingrédients, Objets et Sorts (pièces d'or dans `docs/da/pieces/`, lues par `outils/assembler-cartes.py`, chiffres pris dans `regles/donnees.json`), en cours sur le plateau. Fichiers dans `docs/da/`.
 - **À faire** :
-  - cartes encore incomplètes : noms des 35 Commandes provisoires (« Commande N », à changer dans regles.md) et fond provisoire (prix d'achat des Ingrédients, Objets et Sorts : fait le 20/11, pièces dans `docs/da/pieces/`, branche `claude/da-prix-cartes-2e284b`) ;
+  - cartes encore incomplètes : noms des 35 Commandes provisoires (« Commande N », à changer dans regles.md) et fond provisoire ;
   - équilibrer le Voleur (pas de bonus de fin), l'Alchimiste (IA de la Bourse) et la Radine avec les règles du 20/11.
 
 ## Fichiers
