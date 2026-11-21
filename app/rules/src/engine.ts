@@ -585,11 +585,17 @@ function drawAction(G: GameState, p: Player) {
   G.step = 'free';
 }
 
+/** Prix payé au marché : la Radine (essai V2.3, radineDiscount) paie moins cher, jamais moins de 1 pièce. */
+export function buyPrice(C: Config, p: Player, base: number) {
+  const d = hasRole(p, 'radine') ? C.roles.radineDiscount || 0 : 0;
+  return d ? Math.max(1, base - d) : base;
+}
+
 function buy(G: GameState, p: Player, id: string, ticket?: boolean) {
   const mi = G.merchant.findIndex(c => c.id === id);
   if (mi >= 0) {
     const c = G.merchant[mi];
-    const cost = cardPrice(G.config, c);
+    const cost = buyPrice(G.config, p, cardPrice(G.config, c));
     if (p.gold < cost) fail('Pas assez d\'or.');
     p.gold -= cost; G.merchant.splice(mi, 1);
     ev(G, `${p.name} achète ${cardName(c)} (${cost} or).`, 'buy', 'all', p.seat);
@@ -599,7 +605,7 @@ function buy(G: GameState, p: Player, id: string, ticket?: boolean) {
   const si = G.magician.findIndex(c => c.id === id);
   if (si < 0) fail('Cette carte n\'est pas au marché.');
   const c = G.magician[si];
-  let cost = G.config.sorts[c.k][1];
+  let cost = buyPrice(G.config, p, G.config.sorts[c.k][1]);
   if (ticket) {
     const t = p.hand.find(x => x.t === 'bonus' && x.k === 'ticket') ?? fail('Vous n\'avez pas de Ticket promo.');
     toDiscard(G, takeFromHand(p, t.id)); cost = 0;
