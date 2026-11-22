@@ -498,7 +498,8 @@ function anytimeDecision(x: X): Action | null {
     const nd = totalNeeds(x);
     let best: { give: string; take: string; gain: number } | null = null;
     for (const g of p.hand) {
-      if (g.t === 'sort' || keepForMission(x, g)) continue;
+      // elle ne donne qu'un ingrédient ordinaire (jamais un objet ni un Légendaire, qui valent bien plus que leur score d'usage)
+      if (g.t !== 'ing' || g.f === 'L' || keepForMission(x, g)) continue;
       const ug = cardUse(x, g, nd), pg = swapPrice(C, g);
       for (const m of G.merchant) {
         if (m.t === 'sort' || swapPrice(C, m) > pg) continue;
