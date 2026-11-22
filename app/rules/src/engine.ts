@@ -279,16 +279,18 @@ function beginTurn(G: GameState) {
   if (hasRole(p, 'voleur') && shopsOpen(G) && G.merchant.some(c => !(c.t === 'ing' && c.f === 'L'))) G.prompts.push({ kind: 'larcin', seat: p.seat });
 }
 
-/** Glaneuse, essai V2.3 (Échange) : null si l'échange est permis, sinon la raison. */
+/** Glaneuse, essai V2.3 (Troc) : prix compté pour le troc. */
+export const swapPrice = (C: Config, c: Card) => Math.max(cardPrice(C, c), C.roles.glaneuseSwapTier || 0);
+/** Glaneuse, essai V2.3 (Troc) : null si le troc est permis, sinon la raison. */
 export function swapCheck(G: GameState, p: Player, giveId: string, takeId: string): string | null {
-  if (!hasRole(p, 'glaneuse') || !G.config.roles.glaneuseSwap) return 'Seule la Glaneuse peut échanger.';
-  if (G.swapUsed) return 'Un seul échange par tour.';
+  if (!hasRole(p, 'glaneuse') || !G.config.roles.glaneuseSwap) return 'Seule la Glaneuse peut troquer.';
+  if (G.swapUsed) return 'Un seul troc par tour.';
   if (!shopsOpen(G)) return 'Le commerçant est fermé à la nouvelle lune.';
   const give = p.hand.find(c => c.id === giveId);
   if (!give || give.t === 'sort') return 'Donnez un Item de votre main.';
   const take = G.merchant.find(c => c.id === takeId);
   if (!take) return 'Choisissez un Item chez le commerçant.';
-  if (cardPrice(G.config, take) > cardPrice(G.config, give)) return "L'Item pris doit coûter au plus le prix de celui que vous donnez.";
+  if (swapPrice(G.config, take) > swapPrice(G.config, give)) return "L'Item pris doit coûter au plus le prix de celui que vous donnez.";
   return null;
 }
 /** Limite de main du joueur (essai V2.3 : la Glaneuse peut en avoir une plus grande). */
@@ -670,7 +672,7 @@ function act(G: GameState, seat: number, a: Action) {
     const take = G.merchant.find(c => c.id === a.take)!;
     G.merchant.splice(G.merchant.indexOf(take), 1, give);
     G.swapUsed = true;
-    ev(G, `${p.name} échange ${cardName(give)} contre ${cardName(take)} chez le commerçant.`, 'swap', 'all', p.seat);
+    ev(G, `${p.name} troque ${cardName(give)} contre ${cardName(take)} chez le commerçant.`, 'swap', 'all', p.seat);
     gainCard(G, p, take);
     return;
   }
