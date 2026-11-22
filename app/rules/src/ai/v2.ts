@@ -270,9 +270,21 @@ function mainDecision(x: X): Action {
   cands.map(o => ({ ...o, net: o.val - o.cost * v })).filter(o => o.net > 0).sort((a, b) => b.net - a.net)
     .forEach(o => { if (o.cost <= budget) { budget -= o.cost; gainBuy += o.net; } });
   const nItems = C.draw + (hasRole(p, 'glaneuse') ? C.roles.glaneuseExtraDraw : 0);
-  const gainDraw = (nItems * drawItemValue(x, nd) + avgSortDraw(x)) * TU.drawMul;
+  const itemV = drawItemValue(x, nd);
+  // Glanage (essai V2.3) : la Glaneuse prend les cartes du dessus de la défausse qui valent mieux qu'un Item pioché
+  let glean = 0, gleanBonus = 0;
+  if (hasRole(p, 'glaneuse') && C.roles.glaneuseGlean) {
+    const max = Math.min(C.roles.glaneuseGlean, nItems, G.discard.length);
+    for (let i = 0; i < max; i++) {
+      const c = G.discard[G.discard.length - 1 - i];
+      const v = c.t === 'ing' ? ingValue(x, c.f, nd) : c.t === 'bonus' ? bonusValue(x, c.k, nd) : 0;
+      if (v <= itemV) break;
+      glean++; gleanBonus += v - itemV;
+    }
+  }
+  const gainDraw = (nItems * itemV + gleanBonus + avgSortDraw(x)) * TU.drawMul;
   const market = shopTurnsAfter(x) === 0 ? gainBuy > gainDraw : pickSoft(x, [gainDraw, gainBuy]) === 1;
-  return market ? { type: 'market' } : { type: 'draw' };
+  return market ? { type: 'market' } : glean ? { type: 'draw', glean } : { type: 'draw' };
 }
 
 function buyDecision(x: X): Action {

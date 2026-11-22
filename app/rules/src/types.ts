@@ -165,6 +165,8 @@ export type Config = {
     ingenieusePts: number;
     glaneuseExtraDraw: number;
     glaneuseEpicLeg: number;
+    /** essai V2.3, Glanage : cartes de la défausse qu'elle peut prendre à la place d'Items quand elle pioche (0 = aucune) */
+    glaneuseGlean?: number;
     voleurIgnoresPerm: boolean;
     /** Voleur : points par carte en main à la fin */
     voleurHandPts: number;
@@ -202,7 +204,8 @@ export type CastParams = {
 };
 
 export type Action =
-  | { type: 'draw' }
+  /** glean : Glaneuse (essai V2.3), cartes prises sur le dessus de la défausse à la place d'Items */
+  | { type: 'draw'; glean?: number }
   | { type: 'market' }
   | { type: 'buy'; card: string; ticket?: boolean }
   | { type: 'endMarket' }

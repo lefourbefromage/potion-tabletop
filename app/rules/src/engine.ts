@@ -577,9 +577,17 @@ function emptyCauldron(G: GameState, p: Player, idx: number) {
 }
 
 // ---------- action principale ----------
-function drawAction(G: GameState, p: Player) {
+function drawAction(G: GameState, p: Player, glean = 0) {
   const n = G.config.draw + (hasRole(p, 'glaneuse') ? G.config.roles.glaneuseExtraDraw : 0);
-  for (let i = 0; i < n; i++) { const c = drawItem(G); if (c) gainCard(G, p, c); }
+  // Glanage (essai V2.3) : la Glaneuse peut prendre des cartes du dessus de la défausse à la place d'Items
+  if (glean) {
+    const max = hasRole(p, 'glaneuse') ? Math.min(G.config.roles.glaneuseGlean || 0, n) : 0;
+    if (glean > max) fail(max ? `Au plus ${max} carte(s) prise(s) dans la défausse.` : 'Seule la Glaneuse glane dans la défausse.');
+    if (glean > G.discard.length) fail('La défausse n\'a pas assez de cartes.');
+    for (let i = 0; i < glean; i++) gainCard(G, p, G.discard.pop()!);
+    ev(G, `${p.name} glane ${glean} carte(s) sur la défausse.`, 'draw', 'all', p.seat);
+  }
+  for (let i = glean; i < n; i++) { const c = drawItem(G); if (c) gainCard(G, p, c); }
   const s = drawSort(G); if (s) p.hand.push(s);
   ev(G, `${p.name} pioche ${n} Items et 1 sort.`, 'draw', 'all', p.seat);
   G.step = 'free';
@@ -646,7 +654,7 @@ function act(G: GameState, seat: number, a: Action) {
   }
   switch (G.step) {
     case 'main':
-      if (a.type === 'draw') return drawAction(G, p);
+      if (a.type === 'draw') return drawAction(G, p, a.glean ?? 0);
       if (a.type === 'market') { if (!shopsOpen(G)) fail('Les boutiques sont fermées à la nouvelle lune.'); G.step = 'market'; ev(G, `${p.name} va au marché.`, 'market', 'all', p.seat); return; }
       return fail('Choisissez d\'abord votre action : piocher ou aller au marché.');
     case 'market':
