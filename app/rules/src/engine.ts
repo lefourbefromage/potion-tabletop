@@ -245,6 +245,7 @@ function beginTurn(G: GameState) {
   const R = G.config.roles;
   G.turnNo++;
   G.step = 'main'; G.spellUsed = false; G.transmuteUsed = false; G.chestMoved = false;
+  if (G.swapUsed) G.swapUsed = false;
   G.alchiReuseLeft = hasRole(p, 'alchimiste') ? 1 : 0;
   for (const c of p.cauldrons) { c.usedThisTurn = false; c.emptiedThisTurn = false; c.pendingFresh = false; }
   ev(G, `Tour de ${p.name}.`, 'turn', 'all', p.seat);
@@ -278,6 +279,18 @@ function beginTurn(G: GameState) {
   if (hasRole(p, 'voleur') && shopsOpen(G) && G.merchant.some(c => !(c.t === 'ing' && c.f === 'L'))) G.prompts.push({ kind: 'larcin', seat: p.seat });
 }
 
+/** Glaneuse, essai V2.3 (Échange) : null si l'échange est permis, sinon la raison. */
+export function swapCheck(G: GameState, p: Player, giveId: string, takeId: string): string | null {
+  if (!hasRole(p, 'glaneuse') || !G.config.roles.glaneuseSwap) return 'Seule la Glaneuse peut échanger.';
+  if (G.swapUsed) return 'Un seul échange par tour.';
+  if (!shopsOpen(G)) return 'Le commerçant est fermé à la nouvelle lune.';
+  const give = p.hand.find(c => c.id === giveId);
+  if (!give || give.t === 'sort') return 'Donnez un Item de votre main.';
+  const take = G.merchant.find(c => c.id === takeId);
+  if (!take) return 'Choisissez un Item chez le commerçant.';
+  if (cardPrice(G.config, take) > cardPrice(G.config, give)) return "L'Item pris doit coûter au plus le prix de celui que vous donnez.";
+  return null;
+}
 /** Limite de main du joueur (essai V2.3 : la Glaneuse peut en avoir une plus grande). */
 export const handLimitOf = (C: Config, p: Player) => (hasRole(p, 'glaneuse') && C.roles.glaneuseHandLimit) || C.handLimit;
 /** Prix de revente d'une carte par la Glaneuse (essai V2.3 : un Item se revend à son prix d'achat). */
@@ -650,6 +663,17 @@ function act(G: GameState, seat: number, a: Action) {
   if (a.type === 'openBourse') return openBourse(G, p, a.card);
   if (a.type === 'chest') return chestMove(G, p, a.card, a.dir);
   if (a.type === 'book') return bookStore(G, p, a.card);
+  if (a.type === 'swap') {
+    const err = swapCheck(G, p, a.give, a.take);
+    if (err) fail(err);
+    const give = takeFromHand(p, a.give);
+    const take = G.merchant.find(c => c.id === a.take)!;
+    G.merchant.splice(G.merchant.indexOf(take), 1, give);
+    G.swapUsed = true;
+    ev(G, `${p.name} échange ${cardName(give)} contre ${cardName(take)} chez le commerçant.`, 'swap', 'all', p.seat);
+    gainCard(G, p, take);
+    return;
+  }
   if (a.type === 'sell') {
     if (!hasRole(p, 'glaneuse')) fail('Seule la Glaneuse peut revendre.');
     const c = takeFromHand(p, a.card);
