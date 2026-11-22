@@ -167,6 +167,9 @@ export type Config = {
     glaneuseEpicLeg: number;
     /** essai V2.3, Glanage : cartes de la défausse qu'elle peut prendre à la place d'Items quand elle pioche (0 = aucune) */
     glaneuseGlean?: number;
+    /** essais V2.3 : limite de main de la Glaneuse (0 = la limite normale) ; Brocante au prix d'achat des Items */
+    glaneuseHandLimit?: number;
+    glaneuseSellAtPrice?: boolean;
     voleurIgnoresPerm: boolean;
     /** Voleur : points par carte en main à la fin */
     voleurHandPts: number;

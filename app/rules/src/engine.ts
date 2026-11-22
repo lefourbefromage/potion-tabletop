@@ -278,8 +278,13 @@ function beginTurn(G: GameState) {
   if (hasRole(p, 'voleur') && shopsOpen(G) && G.merchant.some(c => !(c.t === 'ing' && c.f === 'L'))) G.prompts.push({ kind: 'larcin', seat: p.seat });
 }
 
+/** Limite de main du joueur (essai V2.3 : la Glaneuse peut en avoir une plus grande). */
+export const handLimitOf = (C: Config, p: Player) => (hasRole(p, 'glaneuse') && C.roles.glaneuseHandLimit) || C.handLimit;
+/** Prix de revente d'une carte par la Glaneuse (essai V2.3 : un Item se revend à son prix d'achat). */
+export const salePrice = (C: Config, c: Card) => (C.roles.glaneuseSellAtPrice && c.t !== 'sort' ? cardPrice(C, c) : C.sellPrice);
+
 function endTurn(G: GameState, p: Player) {
-  const excess = p.hand.length - G.config.handLimit;
+  const excess = p.hand.length - handLimitOf(G.config, p);
   if (excess > 0) { G.prompts.unshift({ kind: 'discard', seat: p.seat, n: excess }); return; }
   finishTurn(G);
 }
@@ -648,8 +653,9 @@ function act(G: GameState, seat: number, a: Action) {
   if (a.type === 'sell') {
     if (!hasRole(p, 'glaneuse')) fail('Seule la Glaneuse peut revendre.');
     const c = takeFromHand(p, a.card);
-    p.gold += G.config.sellPrice; toDiscard(G, c);
-    ev(G, `${p.name} revend ${cardName(c)} (+${G.config.sellPrice} or).`, 'sell', 'all', p.seat);
+    const gain = salePrice(G.config, c);
+    p.gold += gain; toDiscard(G, c);
+    ev(G, `${p.name} revend ${cardName(c)} (+${gain} or).`, 'sell', 'all', p.seat);
     return;
   }
   switch (G.step) {
@@ -759,8 +765,9 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
     case 'discard': {
       const x = a as Extract<Action, { type: 'discard' }>;
       if (x.cards.length !== pr.n || new Set(x.cards).size !== x.cards.length) { G.prompts.unshift(pr); fail(`Défaussez exactement ${pr.n} carte(s).`); }
-      for (const id of x.cards) toDiscard(G, takeFromHand(p, id));
-      if (hasRole(p, 'glaneuse')) { p.gold += pr.n * G.config.sellPrice; ev(G, `${p.name} revend ses ${pr.n} carte(s) en trop (+${pr.n * G.config.sellPrice} or).`, 'discard'); }
+      let gain = 0;
+      for (const id of x.cards) { const c = takeFromHand(p, id); gain += salePrice(G.config, c); toDiscard(G, c); }
+      if (hasRole(p, 'glaneuse')) { p.gold += gain; ev(G, `${p.name} revend ses ${pr.n} carte(s) en trop (+${gain} or).`, 'discard'); }
       else ev(G, `${p.name} défausse ${pr.n} carte(s) (limite de main).`, 'discard');
       finishTurn(G);
       return;
