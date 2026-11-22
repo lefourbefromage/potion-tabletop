@@ -1,7 +1,7 @@
 // Fenêtres du plateau : invites du moteur (réaction, contre, Génie, goule…), panier du marché, pleine lune, fin de partie.
 import { useState } from 'react';
 import {
-  DEF_FOR, ROLE_NAME, SORT_NAME, cardName, cardPrice,
+  DEF_FOR, ROLE_NAME, SORT_NAME, buyPrice, cardName, cardPrice,
   type Action, type GameState, type GameView, type Prompt,
 } from '@potion/rules';
 import { Carte } from './Carte';
@@ -189,7 +189,7 @@ function Panier(p: Props) {
             {spell && (p.hasTicket || b.ticket) && (
               <label className="ticket"><input type="checkbox" checked={b.ticket} onChange={e => setBasket(basket.map(x => (x.id === b.id ? { ...x, ticket: e.target.checked } : x)))} /> ticket</label>
             )}
-            <b>{b.ticket ? 0 : cardPrice(V.config, c)}</b>
+            <b>{b.ticket ? 0 : buyPrice(V.config, me.roles, cardPrice(V.config, c))}</b>
           </div>
         );
       })}

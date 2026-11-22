@@ -172,8 +172,8 @@ export type Config = {
     /** Intérêts : pièces par Item au coffre, au début de son tour */
     radineIncome: number;
     radineDiv: number;
-    /** essai V2.3 : pièces de remise sur chaque achat de la Radine (prix minimum 1) */
-    radineDiscount?: number;
+    /** Marchandage : pièces de remise sur chaque achat de la Radine (prix minimum 1) */
+    radineDiscount: number;
     archimageFixed: number;
     /** ancien bonus : points par sort différent en main (0 depuis la V2.3) */
     archimagePerSort: number;

@@ -265,8 +265,8 @@ function mainDecision(x: X): Action {
   const v = coinValue(x);
   let budget = p.gold, gainBuy = 0;
   const cands: { cost: number; val: number }[] = [];
-  for (const c of G.merchant) cands.push(c.t === 'ing' ? { cost: buyPrice(C, p, C.price[c.f]), val: ingValue(x, c.f, nd) } : c.t === 'bonus' ? { cost: buyPrice(C, p, C.price[c.k]), val: bonusValue(x, c.k, nd) } : { cost: 99, val: 0 });
-  for (const c of G.magician) cands.push({ cost: buyPrice(C, p, C.sorts[c.k][1]), val: sortValue(x, c.k) });
+  for (const c of G.merchant) cands.push(c.t === 'ing' ? { cost: buyPrice(C, p.roles, C.price[c.f]), val: ingValue(x, c.f, nd) } : c.t === 'bonus' ? { cost: buyPrice(C, p.roles, C.price[c.k]), val: bonusValue(x, c.k, nd) } : { cost: 99, val: 0 });
+  for (const c of G.magician) cands.push({ cost: buyPrice(C, p.roles, C.sorts[c.k][1]), val: sortValue(x, c.k) });
   cands.map(o => ({ ...o, net: o.val - o.cost * v })).filter(o => o.net > 0).sort((a, b) => b.net - a.net)
     .forEach(o => { if (o.cost <= budget) { budget -= o.cost; gainBuy += o.net; } });
   const nItems = C.draw + (hasRole(p, 'glaneuse') ? C.roles.glaneuseExtraDraw : 0);
@@ -283,13 +283,13 @@ function buyDecision(x: X): Action {
   const opts: { a: Action; s: number; f?: Fam }[] = [];
   for (const c of G.merchant) {
     if (c.t === 'sort') continue;
-    const cost = buyPrice(C, p, c.t === 'ing' ? C.price[c.f] : C.price[c.k]);
+    const cost = buyPrice(C, p.roles, c.t === 'ing' ? C.price[c.f] : C.price[c.k]);
     if (p.gold < cost) continue;
     const s = (c.t === 'ing' ? ingValue(x, c.f, nd) : bonusValue(x, c.k, nd)) - cost * cv;
     if (s > 0.05) opts.push({ a: { type: 'buy', card: c.id }, s, f: c.t === 'ing' ? c.f : undefined });
   }
   for (const c of G.magician) {
-    const cost = ticket ? 0 : buyPrice(C, p, C.sorts[c.k][1]);
+    const cost = ticket ? 0 : buyPrice(C, p.roles, C.sorts[c.k][1]);
     if (p.gold < cost) continue;
     const s = sortValue(x, c.k) - cost * cv;
     if (s > 0.05) opts.push({ a: { type: 'buy', card: c.id, ticket: ticket || undefined }, s });

@@ -2,7 +2,7 @@
 // Scène fixe de 1440 × 900 mise à l'échelle de la fenêtre. Le moteur ne change pas : tout passe par viewFor / Action.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  ATTACKS, DEF_FOR, FAMS, PHASE_NAME, ROLE_NAME, SORT_NAME, cardPrice, isFullMoon, shopsOpen, viewFor,
+  ATTACKS, DEF_FOR, FAMS, PHASE_NAME, ROLE_NAME, SORT_NAME, buyPrice, cardPrice, isFullMoon, shopsOpen, viewFor,
   type Action, type AttackKind, type Card, type Command, type Fam, type GameState, type GameView, type SortCard, type SortKind,
 } from '@potion/rules';
 import { SeatSelect, type SeatKind } from '../seats';
@@ -188,9 +188,11 @@ export function Plateau(props: PlateauProps) {
 
   const tickets = hand.filter(c => c.t === 'bonus' && c.k === 'ticket').length;
   const hasTicket = tickets > basket.filter(b => b.ticket).length;
+  /** prix que je paie (Marchandage de la Radine) */
+  const myPrice = (c: Card) => buyPrice(C, me.roles, cardPrice(C, c));
   const basketCost = basket.reduce((s, b) => {
     const c = [...V.merchant, ...V.magician].find(x => x.id === b.id);
-    return s + (c && !b.ticket ? cardPrice(C, c) : 0);
+    return s + (c && !b.ticket ? myPrice(c) : 0);
   }, 0);
   const toggleBasket = (id: string) => setBasket(b => (b.some(x => x.id === id) ? b.filter(x => x.id !== id) : [...b, { id, ticket: false }]));
 
@@ -364,7 +366,7 @@ export function Plateau(props: PlateauProps) {
             {!shopsOpen(G) ? <p className="ferme">Fermée à la nouvelle lune</p> : (
               <div className="etal-grille">
                 {V.merchant.map(c => {
-                  const price = cardPrice(C, c);
+                  const price = myPrice(c);
                   const inBasket = basket.some(b => b.id === c.id);
                   let state: CardState = '';
                   let click: (() => void) | undefined;
@@ -383,7 +385,7 @@ export function Plateau(props: PlateauProps) {
             {!shopsOpen(G) ? <p className="ferme">Fermé à la nouvelle lune</p> : (
               <div className="etal-colonne">
                 {V.magician.map((c, i) => {
-                  const price = cardPrice(C, c);
+                  const price = myPrice(c);
                   const b = basket.find(x => x.id === c.id);
                   const tooMuch = !b && basketCost + price > me.gold && !hasTicket;
                   const state: CardState = market ? (b ? 'sel' : tooMuch ? 'dim' : '') : '';

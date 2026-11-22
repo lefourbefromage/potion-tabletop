@@ -158,7 +158,7 @@ Au début de la pleine lune, chaque joueur tire un rôle au hasard et le garde s
 | Ingénieuse | Récupération : quand elle valide une commande, elle reprend en main 1 de ses ingrédients (jamais un Légendaire). | 2 points par commande validée. |
 | Glaneuse | Grand panier : quand elle pioche, elle prend 3 cartes Items au lieu de 2. Brocante : à tout moment, elle peut revendre des cartes de sa main 1 pièce chacune, y compris celles qu'elle devrait défausser (c'est la seule à pouvoir revendre). | 3 points par commande Épique ou Légendaire validée. |
 | Voleur | Larcin : chaque tour, en plus de son action, il prend gratuitement 1 carte de son choix chez le commerçant (jamais un Légendaire ; rien pendant la nouvelle lune, quand le marché est fermé). | 2 points par carte dans sa main (sorts compris). |
-| Radine | Coffre : jusqu'à 3 Items posés devant elle, intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range et en reprend autant d'Items qu'elle veut. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Item au coffre. | 1 point par pièce gardée. |
+| Radine | Coffre : jusqu'à 4 Items posés devant elle, intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range et en reprend autant d'Items qu'elle veut. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Item au coffre. Marchandage : chaque carte qu'elle achète au marché lui coûte 1 pièce de moins (jamais moins de 1 pièce). | 1 point par pièce gardée. |
 | Archimage | Chaque tour, pioche 1 sort gratuit et peut le lancer tout de suite, en plus de son sort du tour, ou l'inscrire dans son livre. Sinon, il le défausse. Livre : à son tour, il inscrit autant de sorts de sa main qu'il veut dans son livre, posé face cachée devant lui ; un seul exemplaire de chaque sort, et un sort inscrit y reste jusqu'à la fin. | 3 points par sort inscrit dans son livre. |
 | Alchimiste | Transmutation : une fois par tour, il utilise 1 ingrédient comme un autre, comme la Pierre philosophale (jamais comme un Légendaire). Feu vif : un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt. | 2 points par difficulté différente validée (Simple, Rare, Épique, Légendaire) ; +2 points en plus s'il a validé les 4. |
 | Nécromancien | Goule : au début de chacun de ses tours, elle lui ramène 1 carte au hasard de la défausse, Légendaires compris (le dessus de la pioche Items si la défausse est vide). Il peut la garder ou la revendre 1 pièce. Joker : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire. | 1 point par Occulte demandé par ses commandes validées. |
@@ -244,9 +244,10 @@ Les autres chiffres des règles, sous la forme que lit le moteur du jeu. La colo
 | Glaneuse : cartes Items piochées en plus | 1 | roles.glaneuseExtraDraw | glaneuse |
 | Glaneuse : points par commande Épique ou Légendaire | 3 | roles.glaneuseEpicLeg | glaneuse |
 | Voleur : points par carte en main à la fin | 2 | roles.voleurHandPts | voleur |
-| Radine : Items au coffre au plus | 3 | roles.radineChest | radine |
+| Radine : Items au coffre au plus | 4 | roles.radineChest | radine |
 | Radine : pièces d'intérêts par Item au coffre | 1 | roles.radineIncome | radine |
 | Radine : pièces par point | 1 | roles.radineDiv | radine |
+| Radine : pièces de remise par carte achetée | 1 | roles.radineDiscount | radine |
 | Archimage : points par sort inscrit dans son livre | 3 | roles.archimageBookPts | archimage |
 | Alchimiste : points par difficulté différente | 2 | roles.alchimisteDistinct | alchimiste |
 | Alchimiste : points en plus avec les 4 difficultés | 2 | roles.alchimisteAll | alchimiste |

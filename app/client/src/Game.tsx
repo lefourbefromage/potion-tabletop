@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  DEF_FOR, PHASE_NAME, ROLE_NAME, SORT_NAME, cardPrice, isFullMoon, shopsOpen, viewFor,
+  DEF_FOR, PHASE_NAME, ROLE_NAME, SORT_NAME, buyPrice, cardPrice, isFullMoon, shopsOpen, viewFor,
   type Action, type Card, type Fam, type GameState, type GameView, type SortKind,
 } from '@potion/rules';
 import { cardClass, cardLabel, cmdLabel } from './format';
@@ -188,6 +188,7 @@ function Board({ V }: { V: GameView }) {
 }
 
 function Market({ V, myTurn, gold, hasTicket, act }: { V: GameView; myTurn: boolean; gold: number; hasTicket: boolean; act: (a: Action) => void }) {
+  const price = (c: Card) => buyPrice(V.config, V.viewer != null ? V.players[V.viewer].roles : null, cardPrice(V.config, c));
   const buying = myTurn && V.step === 'market';
   return (
     <section className="panel">
@@ -197,8 +198,8 @@ function Market({ V, myTurn, gold, hasTicket, act }: { V: GameView; myTurn: bool
           <h3>Commerçant</h3>
           {V.merchant.map(c => (
             <div key={c.id} className="row">
-              <span className={cardClass(c)}>{cardLabel(c)}</span> {cardPrice(V.config, c)} or
-              {buying && <button disabled={gold < cardPrice(V.config, c)} onClick={() => act({ type: 'buy', card: c.id })}>Acheter</button>}
+              <span className={cardClass(c)}>{cardLabel(c)}</span> {price(c)} or
+              {buying && <button disabled={gold < price(c)} onClick={() => act({ type: 'buy', card: c.id })}>Acheter</button>}
             </div>
           ))}
         </div>
@@ -206,8 +207,8 @@ function Market({ V, myTurn, gold, hasTicket, act }: { V: GameView; myTurn: bool
           <h3>Magicien</h3>
           {V.magician.map(c => (
             <div key={c.id} className="row">
-              <span className={cardClass(c)}>{cardLabel(c)}</span> {cardPrice(V.config, c)} or
-              {buying && <button disabled={gold < cardPrice(V.config, c)} onClick={() => act({ type: 'buy', card: c.id })}>Acheter</button>}
+              <span className={cardClass(c)}>{cardLabel(c)}</span> {price(c)} or
+              {buying && <button disabled={gold < price(c)} onClick={() => act({ type: 'buy', card: c.id })}>Acheter</button>}
               {buying && hasTicket && <button onClick={() => act({ type: 'buy', card: c.id, ticket: true })}>Avec le ticket</button>}
             </div>
           ))}
