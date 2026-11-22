@@ -112,8 +112,8 @@ export type GameState = {
   transmuteUsed: boolean;
   /** Radine : a repris au moins un Item de son coffre ce tour-ci (information ; ne limite plus rien depuis la V2.3) */
   chestMoved: boolean;
-  /** Glaneuse (essai V2.3) : a fait son Troc ce tour-ci */
-  swapUsed?: boolean;
+  /** Glaneuse (essai V2.3) : trocs faits ce tour-ci */
+  swapUsed?: number;
   alchiReuseLeft: number;
   prompts: Prompt[];
   items: Card[];
@@ -176,6 +176,8 @@ export type Config = {
     glaneuseSwap?: boolean;
     /** essai V2.3, Troc : les cartes qui coûtent moins que ce prix comptent pour ce prix (2 = Occulte au prix du Minéral) */
     glaneuseSwapTier?: number;
+    /** essai V2.3, Troc : trocs permis par tour (1 par défaut) */
+    glaneuseSwapPerTurn?: number;
     voleurIgnoresPerm: boolean;
     /** Voleur : points par carte en main à la fin */
     voleurHandPts: number;

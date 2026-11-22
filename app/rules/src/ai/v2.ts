@@ -13,7 +13,7 @@
 //  - les besoins d'une commande visée ne déduisent pas les cartes déjà en main (totalNeeds) ;
 //  - la Glaneuse valorise encore la variété des familles en main (reste de son ancien objectif).
 import { DEF_FOR, FAMS, PERM_FOR } from '../data';
-import { bookCheck, buyPrice, swapPrice, cmdSize, handLimitOf, salePrice, cmdValue, hasRole, isFullMoon, isLastPhase, shopsOpen } from '../engine';
+import { bookCheck, buyPrice, swapPrice, swapsPerTurn, cmdSize, handLimitOf, salePrice, cmdValue, hasRole, isFullMoon, isLastPhase, shopsOpen } from '../engine';
 import type { Action, AttackKind, Card, Command, Config, Fam, GameState, Need, Player, SortKind } from '../types';
 
 export type AiProfile = { name: string; reflexion: number; agressivite: number; objectif: number };
@@ -494,7 +494,7 @@ function anytimeDecision(x: X): Action | null {
   const bourse = p.hand.find(c => c.t === 'bonus' && c.k === 'bourse');
   if (bourse && (p.hand.length + 3 <= handLimitOf(C, p) || isLastPhase(G))) return { type: 'openBourse', card: bourse.id };
   // essai V2.3, Troc : la Glaneuse donne l'Item qui lui sert le moins contre un Item du commerçant qui lui sert nettement plus
-  if (hasRole(p, 'glaneuse') && C.roles.glaneuseSwap && !G.swapUsed && shopsOpen(G)) {
+  if (hasRole(p, 'glaneuse') && C.roles.glaneuseSwap && (G.swapUsed || 0) < swapsPerTurn(C) && shopsOpen(G)) {
     const nd = totalNeeds(x);
     let best: { give: string; take: string; gain: number } | null = null;
     for (const g of p.hand) {

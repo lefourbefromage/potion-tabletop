@@ -245,7 +245,7 @@ function beginTurn(G: GameState) {
   const R = G.config.roles;
   G.turnNo++;
   G.step = 'main'; G.spellUsed = false; G.transmuteUsed = false; G.chestMoved = false;
-  if (G.swapUsed) G.swapUsed = false;
+  if (G.swapUsed) G.swapUsed = 0;
   G.alchiReuseLeft = hasRole(p, 'alchimiste') ? 1 : 0;
   for (const c of p.cauldrons) { c.usedThisTurn = false; c.emptiedThisTurn = false; c.pendingFresh = false; }
   ev(G, `Tour de ${p.name}.`, 'turn', 'all', p.seat);
@@ -279,12 +279,14 @@ function beginTurn(G: GameState) {
   if (hasRole(p, 'voleur') && shopsOpen(G) && G.merchant.some(c => !(c.t === 'ing' && c.f === 'L'))) G.prompts.push({ kind: 'larcin', seat: p.seat });
 }
 
+/** Glaneuse, essai V2.3 (Troc) : trocs permis par tour. */
+export const swapsPerTurn = (C: Config) => C.roles.glaneuseSwapPerTurn || 1;
 /** Glaneuse, essai V2.3 (Troc) : prix compté pour le troc. */
 export const swapPrice = (C: Config, c: Card) => Math.max(cardPrice(C, c), C.roles.glaneuseSwapTier || 0);
 /** Glaneuse, essai V2.3 (Troc) : null si le troc est permis, sinon la raison. */
 export function swapCheck(G: GameState, p: Player, giveId: string, takeId: string): string | null {
   if (!hasRole(p, 'glaneuse') || !G.config.roles.glaneuseSwap) return 'Seule la Glaneuse peut troquer.';
-  if (G.swapUsed) return 'Un seul troc par tour.';
+  if ((G.swapUsed || 0) >= swapsPerTurn(G.config)) return `Au plus ${swapsPerTurn(G.config)} troc(s) par tour.`;
   if (!shopsOpen(G)) return 'Le commerçant est fermé à la nouvelle lune.';
   const give = p.hand.find(c => c.id === giveId);
   if (!give || give.t === 'sort') return 'Donnez un Item de votre main.';
@@ -671,7 +673,7 @@ function act(G: GameState, seat: number, a: Action) {
     const give = takeFromHand(p, a.give);
     const take = G.merchant.find(c => c.id === a.take)!;
     G.merchant.splice(G.merchant.indexOf(take), 1, give);
-    G.swapUsed = true;
+    G.swapUsed = (G.swapUsed || 0) + 1;
     ev(G, `${p.name} troque ${cardName(give)} contre ${cardName(take)} chez le commerçant.`, 'swap', 'all', p.seat);
     gainCard(G, p, take);
     return;
