@@ -21,6 +21,7 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 - Archimage : livre de sorts. Il peut inscrire son sort gratuit dans son livre au lieu de le lancer, et à son tour il y inscrit autant de sorts de sa main qu'il veut (un seul exemplaire de chaque sort, un sort inscrit y reste). Bonus de fin : 3 points par sort inscrit (avant : 3 points par sort différent en main).
 - Radine : à son tour, elle range et reprend autant d'Items qu'elle veut dans son coffre (avant : 1 Item rangé ou repris par tour). Coffre de 4 Items (avant : 3). Nouveau pouvoir, Marchandage : chaque carte qu'elle achète au marché lui coûte 1 pièce de moins (jamais moins de 1).
 - Glaneuse, Grand panier : quand elle pioche, elle prend 4 Items et aucun sort (avant : 3 Items et 1 sort). Avec la Brocante, elle revend ce qu'elle ne garde pas et achète ses sorts si elle en veut.
+- Nécromancien, Goule : elle lui montre 2 cartes tirées au hasard dans la défausse et il en prend 1, l'autre retourne dans la défausse (avant : 1 carte au hasard).
 - Carte Voleur : le Larcin se fait « chez le commerçant » (la carte disait « du marché »), comme dans les règles.
 
 **Essayé, non retenu** (2 000 parties, % de victoire du Voleur à 2/3/4/5 j ; sans bonus : 46/28/20/15)
@@ -30,6 +31,7 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 - Archimage (3 000 parties, 2/3/4/5 j ; 3 pts par sort différent en main : 46/28/18/15) — garder son sort gratuit en main : 48/30/21/16 ; livre à places limitées et barème croissant (3 places 3/7/12 : 48/31/20/17 ; 4 places 2/5/9/14 : 52/34/26/22 ; 5 places 1/3/6/10/15 : 53/36/27/22) ; livre sans limite à 4 pts par sort : 56/41/37/33 ; livre limité à 1 sort inscrit par tour : 40/25/19/15 à 3 pts, 43/30/26/21 à 4 pts. Retenu : livre sans limite à 3 pts par sort, 49/33/26/21.
 - Radine (3 000 parties, 2/3/4/5 j ; coffre de 3 sans limite de mouvements : 45/29/20/14) — coffre de 4 : 50/31/23/18 ; coffre de 5 : 50/32/26/20 ; intérêts à 2 pièces par Item : 59/41/36/29 ; Marchandage seul : 51/32/23/17. Retenu : coffre de 4 + Marchandage, 53/34/25/21.
 - Glaneuse (3 000 parties, 2/3/4/5 j ; 3 Items + 1 sort : 47/29/22/15) — Glanage (prendre 1 à 3 cartes du dessus de la défausse en piochant) : 47/29/21/15 au mieux ; main de 10 cartes : 56/36/27/21 ; main sans limite : 66/45/34/27 (trop proche du coffre de la Radine) ; Brocante au prix d'achat : 49/30/22/15 ; Troc (1 Item de sa main contre 1 du commerçant, prix égal, 1 fois par tour) : 50/29/22/16 ; Troc avec l'Occulte compté au prix du Minéral : 52/30/23/17 ; Occulte à 1 pièce pour tous + Troc : 50/31/25/15 (+ 2 trocs par tour : 51/32/24/17) ; 4 Items sans sort + Occulte à 1 pièce : 47/31/24/17. Retenu : 4 Items sans sort, 47/32/26/20.
+- Nécromancien (3 000 parties, 2/3/4/5 j ; goule à 1 carte au hasard : 49/30/23/17) — goule au choix parmi 3 : 54/37/27/23 ; goule qui ramène 2 cartes : 59/41/32/25 ; joker de 2 Occultes par commande : 50/31/23/17. Retenu : goule au choix parmi 2, 52/35/26/21.
 
 ## V2.2 — 2026-11-20
 

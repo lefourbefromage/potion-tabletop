@@ -268,7 +268,7 @@ function beginTurn(G: GameState) {
   if (hasRole(p, 'necromancien')) {
     for (let k = 0; k < R.necroGhoul; k++) {
       let c: Card | null = null;
-      const pick = Math.min(R.necroGhoulPick || 0, G.discard.length);
+      const pick = Math.min(R.necroGhoulPick, G.discard.length);
       if (pick > 1) {
         const options: Card[] = [];
         for (let i = 0; i < pick; i++) options.push(G.discard.splice(randInt(G, G.discard.length), 1)[0]);

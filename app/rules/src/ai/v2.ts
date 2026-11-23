@@ -518,7 +518,7 @@ function promptDecision(x: X): Action {
     }
     case 'ghoul': {
       const nd = totalNeeds(x);
-      // essai V2.3 : goule au choix, il prend la carte qui lui sert le plus (objets clés d'abord)
+      // goule au choix : il prend la carte qui lui sert le plus (objets clés d'abord)
       const key = (y: Card) => (y.t === 'bonus' && (y.k === 'chaudron' || y.k === 'bourse' || y.k === 'genie') ? 20 : 0) + cardUse(x, y, nd);
       const c = pr.options ? pr.options.reduce((b, y) => (key(y) > key(b) ? y : b)) : pr.card;
       const pick = pr.options ? { pick: c.id } : {};

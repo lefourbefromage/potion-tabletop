@@ -366,10 +366,21 @@ function PromptPanel({ V, G, prompt, sel, act }: { V: GameView; G: GameState; pr
       );
     case 'ghoul':
       return (
+        prompt.options ? (
+          <div className="prompt"><b>Votre goule ramène {prompt.options.length} cartes : prenez-en une</b>
+            {prompt.options.map(c => (
+              <span key={c.id}> <span className={cardClass(c)}>{cardLabel(c)}</span>
+                <button onClick={() => act({ type: 'ghoul', pick: c.id, keep: true })}>Garder</button>
+                <button onClick={() => act({ type: 'ghoul', pick: c.id, keep: false })}>Revendre (+1 or)</button>
+              </span>
+            ))}
+          </div>
+        ) : (
         <div className="prompt"><b>Votre goule ramène : <span className={cardClass(prompt.card)}>{cardLabel(prompt.card)}</span></b>
           <button onClick={() => act({ type: 'ghoul', keep: true })}>Garder</button>
           <button onClick={() => act({ type: 'ghoul', keep: false })}>Revendre (+1 or)</button>
         </div>
+        )
       );
     case 'larcin':
       return (

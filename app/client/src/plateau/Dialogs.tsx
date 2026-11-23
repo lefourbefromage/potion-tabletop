@@ -83,6 +83,20 @@ export function Dialogs(p: Props) {
         );
       case 'ghoul':
         return (
+          pr.options ? (
+            <Modal label="Goule">
+              <h2>Votre goule ramène {pr.options.length} cartes : prenez-en une</h2>
+              <div className="ligne-btns">
+                {pr.options.map(c => (
+                  <div key={c.id} className="colonne">
+                    <Carte face={c} w={126} />
+                    <button type="button" className="btn rouge" onClick={() => act({ type: 'ghoul', pick: c.id, keep: true })}>Garder</button>
+                    <button type="button" className="btn" onClick={() => act({ type: 'ghoul', pick: c.id, keep: false })}>Revendre (+{V.config.sellPrice} or)</button>
+                  </div>
+                ))}
+              </div>
+            </Modal>
+          ) : (
           <Modal label="Goule" row>
             <Carte face={pr.card} w={126} />
             <div className="colonne">
@@ -93,6 +107,7 @@ export function Dialogs(p: Props) {
               </div>
             </div>
           </Modal>
+          )
         );
       case 'keep':
         return (

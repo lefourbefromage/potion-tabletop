@@ -15,7 +15,8 @@ function checkConservation(G: GameState) {
   add(G.items); add(G.sorts); add(G.sortDiscard); add(G.discard); add(G.merchant); add(G.magician); add(G.removed.cards);
   for (const p of G.players) { add(p.hand); add(p.chest); add(p.book); add(p.perms); p.cauldrons.forEach(c => add(c.slots)); expect(p.gold).toBeGreaterThanOrEqual(0); }
   for (const pr of G.prompts) {
-    if (pr.kind === 'archimage' || pr.kind === 'ghoul') add([pr.card]);
+    if (pr.kind === 'archimage') add([pr.card]);
+    if (pr.kind === 'ghoul') add(pr.options ?? [pr.card]);
     if (pr.kind === 'keep' || pr.kind === 'stagiaire') add(pr.cards);
   }
   const nItems = Object.values(C.deck).reduce((s, x) => s + x, 0);

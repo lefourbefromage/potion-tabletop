@@ -71,7 +71,7 @@ export type AttackCtx = {
 export type Prompt =
   | { kind: 'genie'; seat: number }
   | { kind: 'archimage'; seat: number; card: SortCard }
-  /** options : essai V2.3, cartes de la défausse parmi lesquelles il choisit (card = la première) */
+  /** options : cartes de la défausse montrées par la goule, il en prend 1 (card = la première) */
   | { kind: 'ghoul'; seat: number; card: Card; options?: Card[] }
   | { kind: 'larcin'; seat: number }
   | { kind: 'keep'; seat: number; cards: IngCard[] }
@@ -185,8 +185,8 @@ export type Config = {
     alchimisteDistinct: number;
     alchimisteAll: number;
     necroGhoul: number;
-    /** essai V2.3 : la goule montre ce nombre de cartes de la défausse et il en choisit 1 (0 ou 1 = une carte au hasard) */
-    necroGhoulPick?: number;
+    /** Goule (V2.3) : cartes de la défausse montrées, il en prend 1 (1 = une carte au hasard) */
+    necroGhoulPick: number;
     necroJoker: number;
     /** points par Occulte demandé par ses commandes validées */
     necroOccPer: number;
@@ -235,7 +235,7 @@ export type Action =
   | { type: 'genie'; choice: 'prestige' | 'wish' }
   /** book : inscrire le sort gratuit dans le livre au lieu de le lancer */
   | { type: 'archimage'; cast: boolean; book?: boolean } & CastParams
-  /** pick : essai V2.3, carte choisie parmi les options de la goule */
+  /** pick : carte prise parmi les options de la goule */
   | { type: 'ghoul'; keep: boolean; pick?: string }
   | { type: 'larcin'; card?: string }
   | { type: 'keep'; card: string }

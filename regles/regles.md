@@ -161,7 +161,7 @@ Au début de la pleine lune, chaque joueur tire un rôle au hasard et le garde s
 | Radine | Coffre : jusqu'à 4 Items posés devant elle, intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range et en reprend autant d'Items qu'elle veut. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Item au coffre. Marchandage : chaque carte qu'elle achète au marché lui coûte 1 pièce de moins (jamais moins de 1 pièce). | 1 point par pièce gardée. |
 | Archimage | Chaque tour, pioche 1 sort gratuit et peut le lancer tout de suite, en plus de son sort du tour, ou l'inscrire dans son livre. Sinon, il le défausse. Livre : à son tour, il inscrit autant de sorts de sa main qu'il veut dans son livre, posé face cachée devant lui ; un seul exemplaire de chaque sort, et un sort inscrit y reste jusqu'à la fin. | 3 points par sort inscrit dans son livre. |
 | Alchimiste | Transmutation : une fois par tour, il utilise 1 ingrédient comme un autre, comme la Pierre philosophale (jamais comme un Légendaire). Feu vif : un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt. | 2 points par difficulté différente validée (Simple, Rare, Épique, Légendaire) ; +2 points en plus s'il a validé les 4. |
-| Nécromancien | Goule : au début de chacun de ses tours, elle lui ramène 1 carte au hasard de la défausse, Légendaires compris (le dessus de la pioche Items si la défausse est vide). Il peut la garder ou la revendre 1 pièce. Joker : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire. | 1 point par Occulte demandé par ses commandes validées. |
+| Nécromancien | Goule : au début de chacun de ses tours, elle lui montre 2 cartes tirées au hasard dans la défausse, Légendaires compris ; il en prend 1 et l'autre retourne dans la défausse (s'il n'y a qu'une carte, il la prend ; si la défausse est vide, le dessus de la pioche Items). Il peut garder la carte prise ou la revendre 1 pièce. Joker : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire. | 1 point par Occulte demandé par ses commandes validées. |
 
 ## Fin de partie et décompte
 
@@ -253,5 +253,6 @@ Les autres chiffres des règles, sous la forme que lit le moteur du jeu. La colo
 | Alchimiste : points par difficulté différente | 2 | roles.alchimisteDistinct | alchimiste |
 | Alchimiste : points en plus avec les 4 difficultés | 2 | roles.alchimisteAll | alchimiste |
 | Nécromancien : cartes ramenées par la goule | 1 | roles.necroGhoul | necromancien |
+| Nécromancien : cartes de la défausse montrées par la goule (il en prend 1) | 2 | roles.necroGhoulPick | necromancien |
 | Nécromancien : Occultes joker par commande | 1 | roles.necroJoker | necromancien |
 | Nécromancien : points par Occulte demandé par ses commandes validées | 1 | roles.necroOccPer | necromancien |
