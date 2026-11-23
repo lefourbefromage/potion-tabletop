@@ -112,8 +112,6 @@ export type GameState = {
   transmuteUsed: boolean;
   /** Radine : a repris au moins un Item de son coffre ce tour-ci (information ; ne limite plus rien depuis la V2.3) */
   chestMoved: boolean;
-  /** Glaneuse (essai V2.3) : trocs faits ce tour-ci */
-  swapUsed?: number;
   alchiReuseLeft: number;
   prompts: Prompt[];
   items: Card[];
@@ -166,20 +164,9 @@ export type Config = {
     /** points par commande validée */
     ingenieusePts: number;
     glaneuseExtraDraw: number;
+    /** Grand panier (V2.3) : sorts qu'elle prend quand elle pioche (les autres joueurs en prennent 1) */
+    glaneuseDrawSorts: number;
     glaneuseEpicLeg: number;
-    /** essai V2.3, Glanage : cartes de la défausse qu'elle peut prendre à la place d'Items quand elle pioche (0 = aucune) */
-    glaneuseGlean?: number;
-    /** essais V2.3 : limite de main de la Glaneuse (0 = la limite normale) ; Brocante au prix d'achat des Items */
-    glaneuseHandLimit?: number;
-    glaneuseSellAtPrice?: boolean;
-    /** essai V2.3, Troc : une fois par tour, 1 Item de sa main contre 1 Item du commerçant de prix égal ou inférieur */
-    glaneuseSwap?: boolean;
-    /** essai V2.3, Troc : les cartes qui coûtent moins que ce prix comptent pour ce prix (2 = Occulte au prix du Minéral) */
-    glaneuseSwapTier?: number;
-    /** essai V2.3, Troc : trocs permis par tour (1 par défaut) */
-    glaneuseSwapPerTurn?: number;
-    /** essai V2.3 : quand la Glaneuse pioche, elle ne prend pas de sort */
-    glaneuseNoSort?: boolean;
     voleurIgnoresPerm: boolean;
     /** Voleur : points par carte en main à la fin */
     voleurHandPts: number;
@@ -217,8 +204,7 @@ export type CastParams = {
 };
 
 export type Action =
-  /** glean : Glaneuse (essai V2.3), cartes prises sur le dessus de la défausse à la place d'Items */
-  | { type: 'draw'; glean?: number }
+  | { type: 'draw' }
   | { type: 'market' }
   | { type: 'buy'; card: string; ticket?: boolean }
   | { type: 'endMarket' }
@@ -235,8 +221,6 @@ export type Action =
     }
   | { type: 'emptyCauldron'; cauldron: number }
   | { type: 'sell'; card: string }
-  /** Glaneuse (essai V2.3) : Troc, give (main) contre take (commerçant) */
-  | { type: 'swap'; give: string; take: string }
   /** Bourse de composants gardée en main : l'ouvrir (pendant son tour, à tout moment) */
   | { type: 'openBourse'; card: string }
   /** Radine : ranger 1 Item de la main dans le coffre, ou en reprendre 1 (1 fois par tour) */

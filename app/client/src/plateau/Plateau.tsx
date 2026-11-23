@@ -496,7 +496,7 @@ export function Plateau(props: PlateauProps) {
           <div className={'actions-btns' + (backdrop ? ' dessus' : '')}>
             {myPrompt?.kind === 'larcin' && !revealRole && <button type="button" className="bouton" onClick={() => act({ type: 'larcin' })}>Ne rien prendre</button>}
             {myTurn && V.step === 'main' && <>
-              <button type="button" className="bouton" onClick={() => act({ type: 'draw' })}>Piocher <small>{C.draw + (glaneuse ? C.roles.glaneuseExtraDraw : 0)} Items + 1 sort</small></button>
+              <button type="button" className="bouton" onClick={() => act({ type: 'draw' })}>Piocher <small>{C.draw + (glaneuse ? C.roles.glaneuseExtraDraw : 0)} Items{(glaneuse ? C.roles.glaneuseDrawSorts : 1) ? ' + 1 sort' : ''}</small></button>
               <button type="button" className="bouton" disabled={!shopsOpen(G)} onClick={() => act({ type: 'market' })}>Aller au marché</button>
             </>}
             {market && (basket.length

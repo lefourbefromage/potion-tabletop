@@ -110,7 +110,7 @@ export function GameScreen(props: Props) {
             {myPrompt && <PromptPanel V={V} G={G} prompt={myPrompt} sel={sel} act={act} />}
             {myTurn && V.step === 'main' && (
               <div className="actions">
-                <button className="primary" onClick={() => act({ type: 'draw' })}>Piocher ({G.config.draw + (me.roles?.includes('glaneuse') ? 1 : 0)} Items + 1 sort)</button>
+                <button className="primary" onClick={() => act({ type: 'draw' })}>Piocher ({G.config.draw + (me.roles?.includes('glaneuse') ? G.config.roles.glaneuseExtraDraw : 0)} Items{(me.roles?.includes('glaneuse') ? G.config.roles.glaneuseDrawSorts : 1) ? ' + 1 sort' : ''})</button>
                 <button disabled={!shopsOpen(G)} onClick={() => act({ type: 'market' })}>Aller au marché</button>
               </div>
             )}

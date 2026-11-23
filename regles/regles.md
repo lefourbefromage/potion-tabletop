@@ -156,7 +156,7 @@ Au début de la pleine lune, chaque joueur tire un rôle au hasard et le garde s
 | Rôle | Pouvoir | Bonus de fin |
 | --- | --- | --- |
 | Ingénieuse | Récupération : quand elle valide une commande, elle reprend en main 1 de ses ingrédients (jamais un Légendaire). | 2 points par commande validée. |
-| Glaneuse | Grand panier : quand elle pioche, elle prend 3 cartes Items au lieu de 2. Brocante : à tout moment, elle peut revendre des cartes de sa main 1 pièce chacune, y compris celles qu'elle devrait défausser (c'est la seule à pouvoir revendre). | 3 points par commande Épique ou Légendaire validée. |
+| Glaneuse | Grand panier : quand elle pioche, elle prend 4 cartes Items et aucun sort, au lieu de 2 Items et 1 sort. Brocante : à tout moment, elle peut revendre des cartes de sa main 1 pièce chacune, y compris celles qu'elle devrait défausser (c'est la seule à pouvoir revendre). | 3 points par commande Épique ou Légendaire validée. |
 | Voleur | Larcin : chaque tour, en plus de son action, il prend gratuitement 1 carte de son choix chez le commerçant (jamais un Légendaire ; rien pendant la nouvelle lune, quand le marché est fermé). | 2 points par carte dans sa main (sorts compris). |
 | Radine | Coffre : jusqu'à 4 Items posés devant elle, intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range et en reprend autant d'Items qu'elle veut. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Item au coffre. Marchandage : chaque carte qu'elle achète au marché lui coûte 1 pièce de moins (jamais moins de 1 pièce). | 1 point par pièce gardée. |
 | Archimage | Chaque tour, pioche 1 sort gratuit et peut le lancer tout de suite, en plus de son sort du tour, ou l'inscrire dans son livre. Sinon, il le défausse. Livre : à son tour, il inscrit autant de sorts de sa main qu'il veut dans son livre, posé face cachée devant lui ; un seul exemplaire de chaque sort, et un sort inscrit y reste jusqu'à la fin. | 3 points par sort inscrit dans son livre. |
@@ -241,7 +241,8 @@ Les autres chiffres des règles, sous la forme que lit le moteur du jeu. La colo
 | Rôles par joueur à 2 et 3 joueurs | 2 | rolesFew | |
 | Rôles par joueur à 4 et 5 joueurs | 1 | rolesMany | |
 | Ingénieuse : points par commande validée | 2 | roles.ingenieusePts | ingenieuse |
-| Glaneuse : cartes Items piochées en plus | 1 | roles.glaneuseExtraDraw | glaneuse |
+| Glaneuse : cartes Items piochées en plus | 2 | roles.glaneuseExtraDraw | glaneuse |
+| Glaneuse : sorts piochés par l'action Piocher | 0 | roles.glaneuseDrawSorts | |
 | Glaneuse : points par commande Épique ou Légendaire | 3 | roles.glaneuseEpicLeg | glaneuse |
 | Voleur : points par carte en main à la fin | 2 | roles.voleurHandPts | voleur |
 | Radine : Items au coffre au plus | 4 | roles.radineChest | radine |

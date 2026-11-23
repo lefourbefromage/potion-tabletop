@@ -13,7 +13,7 @@
 //  - les besoins d'une commande visée ne déduisent pas les cartes déjà en main (totalNeeds) ;
 //  - la Glaneuse valorise encore la variété des familles en main (reste de son ancien objectif).
 import { DEF_FOR, FAMS, PERM_FOR } from '../data';
-import { bookCheck, buyPrice, swapPrice, swapsPerTurn, cmdSize, handLimitOf, salePrice, cmdValue, hasRole, isFullMoon, isLastPhase, shopsOpen } from '../engine';
+import { bookCheck, buyPrice, cmdSize, cmdValue, hasRole, isFullMoon, isLastPhase, shopsOpen } from '../engine';
 import type { Action, AttackKind, Card, Command, Config, Fam, GameState, Need, Player, SortKind } from '../types';
 
 export type AiProfile = { name: string; reflexion: number; agressivite: number; objectif: number };
@@ -263,44 +263,23 @@ function mainDecision(x: X): Action {
   if (!shopsOpen(G)) return { type: 'draw' };
   const nd = totalNeeds(x);
   const v = coinValue(x);
-  let budget = p.gold + junkForSale(x, nd, v).reduce((s, c) => s + salePrice(C, c), 0), gainBuy = 0;
+  let budget = p.gold, gainBuy = 0;
   const cands: { cost: number; val: number }[] = [];
   for (const c of G.merchant) cands.push(c.t === 'ing' ? { cost: buyPrice(C, p.roles, C.price[c.f]), val: ingValue(x, c.f, nd) } : c.t === 'bonus' ? { cost: buyPrice(C, p.roles, C.price[c.k]), val: bonusValue(x, c.k, nd) } : { cost: 99, val: 0 });
   for (const c of G.magician) cands.push({ cost: buyPrice(C, p.roles, C.sorts[c.k][1]), val: sortValue(x, c.k) });
   cands.map(o => ({ ...o, net: o.val - o.cost * v })).filter(o => o.net > 0).sort((a, b) => b.net - a.net)
     .forEach(o => { if (o.cost <= budget) { budget -= o.cost; gainBuy += o.net; } });
   const nItems = C.draw + (hasRole(p, 'glaneuse') ? C.roles.glaneuseExtraDraw : 0);
-  const itemV = drawItemValue(x, nd);
-  // Glanage (essai V2.3) : la Glaneuse prend les cartes du dessus de la défausse qui valent mieux qu'un Item pioché
-  let glean = 0, gleanBonus = 0;
-  if (hasRole(p, 'glaneuse') && C.roles.glaneuseGlean) {
-    const max = Math.min(C.roles.glaneuseGlean, nItems, G.discard.length);
-    for (let i = 0; i < max; i++) {
-      const c = G.discard[G.discard.length - 1 - i];
-      const v = c.t === 'ing' ? ingValue(x, c.f, nd) : c.t === 'bonus' ? bonusValue(x, c.k, nd) : 0;
-      if (v <= itemV) break;
-      glean++; gleanBonus += v - itemV;
-    }
-  }
-  const sortDraw = hasRole(p, 'glaneuse') && C.roles.glaneuseNoSort ? 0 : avgSortDraw(x);
-  const gainDraw = (nItems * itemV + gleanBonus + sortDraw) * TU.drawMul;
+  const nSorts = hasRole(p, 'glaneuse') ? C.roles.glaneuseDrawSorts : 1;
+  const gainDraw = (nItems * drawItemValue(x, nd) + nSorts * avgSortDraw(x)) * TU.drawMul;
   const market = shopTurnsAfter(x) === 0 ? gainBuy > gainDraw : pickSoft(x, [gainDraw, gainBuy]) === 1;
-  return market ? { type: 'market' } : glean ? { type: 'draw', glean } : { type: 'draw' };
-}
-
-/** Glaneuse, essai V2.3 (Brocante au prix d'achat) : Items de la main qui lui servent moins que ce qu'ils rapportent revendus. */
-function junkForSale(x: X, nd: Need, cv: number): Card[] {
-  if (!hasRole(x.p, 'glaneuse') || !x.C.roles.glaneuseSellAtPrice) return [];
-  return x.p.hand.filter(c => c.t !== 'sort' && cardUse(x, c, nd) < salePrice(x.C, c) * cv).sort((a, b) => cardUse(x, a, nd) - cardUse(x, b, nd));
+  return market ? { type: 'market' } : { type: 'draw' };
 }
 
 function buyDecision(x: X): Action {
   const { G, C, p } = x;
   const nd = x.mem.marketNd ?? (x.mem.marketNd = totalNeeds(x));
   const cv = coinValue(x);
-  // essai V2.3 : la Glaneuse revend d'abord au prix d'achat les Items qui lui servent moins que leur prix
-  const junk = junkForSale(x, nd, cv);
-  if (junk.length) return { type: 'sell', card: junk[0].id };
   const ticket = p.hand.some(c => c.t === 'bonus' && c.k === 'ticket');
   const opts: { a: Action; s: number; f?: Fam }[] = [];
   for (const c of G.merchant) {
@@ -493,24 +472,7 @@ function brewDecision(x: X): Action | null {
 function anytimeDecision(x: X): Action | null {
   const { G, C, p } = x;
   const bourse = p.hand.find(c => c.t === 'bonus' && c.k === 'bourse');
-  if (bourse && (p.hand.length + 3 <= handLimitOf(C, p) || isLastPhase(G))) return { type: 'openBourse', card: bourse.id };
-  // essai V2.3, Troc : la Glaneuse donne l'Item qui lui sert le moins contre un Item du commerçant qui lui sert nettement plus
-  if (hasRole(p, 'glaneuse') && C.roles.glaneuseSwap && (G.swapUsed || 0) < swapsPerTurn(C) && shopsOpen(G)) {
-    const nd = totalNeeds(x);
-    let best: { give: string; take: string; gain: number } | null = null;
-    for (const g of p.hand) {
-      // elle ne donne qu'un ingrédient ordinaire (jamais un objet ni un Légendaire, qui valent bien plus que leur score d'usage)
-      if (g.t !== 'ing' || g.f === 'L' || keepForMission(x, g)) continue;
-      const ug = cardUse(x, g, nd), pg = swapPrice(C, g);
-      for (const m of G.merchant) {
-        if (m.t === 'sort' || swapPrice(C, m) > pg) continue;
-        const um = cardUse(x, m, nd);
-        const gain = um - ug;
-        if (gain > 2 && (!best || gain > best.gain)) best = { give: g.id, take: m.id, gain };
-      }
-    }
-    if (best) return { type: 'swap', give: best.give, take: best.take };
-  }
+  if (bourse && (p.hand.length + 3 <= C.handLimit || isLastPhase(G))) return { type: 'openBourse', card: bourse.id };
   if (hasRole(p, 'radine') && p.chest.length && p.cauldrons.some(c => c.state === 'empty')) {
     const count = (extra: Card | null) => { const h: Need = { H: 0, O: 0, M: 0, L: 0 }; for (const c of p.hand) if (c.t === 'ing') h[c.f]++; if (extra && extra.t === 'ing') h[extra.f]++; return h; };
     const ready = (h: Need) => visibleCmds(G).some(({ cmd }) => FAMS.every(f => cmd.need[f] <= h[f]));
@@ -556,8 +518,8 @@ function promptDecision(x: X): Action {
     }
     case 'ghoul': {
       const nd = totalNeeds(x); const c = pr.card; const u = cardUse(x, c, nd);
-      if (c.t !== 'ing') return { type: 'ghoul', keep: (c.t === 'bonus' && (c.k === 'chaudron' || c.k === 'bourse' || c.k === 'genie')) || u >= 6 || p.hand.length < handLimitOf(C, p) - 1 };
-      return { type: 'ghoul', keep: u >= 6 || (p.hand.length < handLimitOf(C, p) - 1 && u >= 2) };
+      if (c.t !== 'ing') return { type: 'ghoul', keep: (c.t === 'bonus' && (c.k === 'chaudron' || c.k === 'bourse' || c.k === 'genie')) || u >= 6 || p.hand.length < C.handLimit - 1 };
+      return { type: 'ghoul', keep: u >= 6 || (p.hand.length < C.handLimit - 1 && u >= 2) };
     }
     case 'larcin': {
       const nd = totalNeeds(x); let best: Card | null = null, bv = -1;

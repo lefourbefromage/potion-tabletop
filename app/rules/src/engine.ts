@@ -245,7 +245,6 @@ function beginTurn(G: GameState) {
   const R = G.config.roles;
   G.turnNo++;
   G.step = 'main'; G.spellUsed = false; G.transmuteUsed = false; G.chestMoved = false;
-  if (G.swapUsed) G.swapUsed = 0;
   G.alchiReuseLeft = hasRole(p, 'alchimiste') ? 1 : 0;
   for (const c of p.cauldrons) { c.usedThisTurn = false; c.emptiedThisTurn = false; c.pendingFresh = false; }
   ev(G, `Tour de ${p.name}.`, 'turn', 'all', p.seat);
@@ -279,29 +278,8 @@ function beginTurn(G: GameState) {
   if (hasRole(p, 'voleur') && shopsOpen(G) && G.merchant.some(c => !(c.t === 'ing' && c.f === 'L'))) G.prompts.push({ kind: 'larcin', seat: p.seat });
 }
 
-/** Glaneuse, essai V2.3 (Troc) : trocs permis par tour. */
-export const swapsPerTurn = (C: Config) => C.roles.glaneuseSwapPerTurn || 1;
-/** Glaneuse, essai V2.3 (Troc) : prix compté pour le troc. */
-export const swapPrice = (C: Config, c: Card) => Math.max(cardPrice(C, c), C.roles.glaneuseSwapTier || 0);
-/** Glaneuse, essai V2.3 (Troc) : null si le troc est permis, sinon la raison. */
-export function swapCheck(G: GameState, p: Player, giveId: string, takeId: string): string | null {
-  if (!hasRole(p, 'glaneuse') || !G.config.roles.glaneuseSwap) return 'Seule la Glaneuse peut troquer.';
-  if ((G.swapUsed || 0) >= swapsPerTurn(G.config)) return `Au plus ${swapsPerTurn(G.config)} troc(s) par tour.`;
-  if (!shopsOpen(G)) return 'Le commerçant est fermé à la nouvelle lune.';
-  const give = p.hand.find(c => c.id === giveId);
-  if (!give || give.t === 'sort') return 'Donnez un Item de votre main.';
-  const take = G.merchant.find(c => c.id === takeId);
-  if (!take) return 'Choisissez un Item chez le commerçant.';
-  if (swapPrice(G.config, take) > swapPrice(G.config, give)) return "L'Item pris doit coûter au plus le prix de celui que vous donnez.";
-  return null;
-}
-/** Limite de main du joueur (essai V2.3 : la Glaneuse peut en avoir une plus grande). */
-export const handLimitOf = (C: Config, p: Player) => (hasRole(p, 'glaneuse') && C.roles.glaneuseHandLimit) || C.handLimit;
-/** Prix de revente d'une carte par la Glaneuse (essai V2.3 : un Item se revend à son prix d'achat). */
-export const salePrice = (C: Config, c: Card) => (C.roles.glaneuseSellAtPrice && c.t !== 'sort' ? cardPrice(C, c) : C.sellPrice);
-
 function endTurn(G: GameState, p: Player) {
-  const excess = p.hand.length - handLimitOf(G.config, p);
+  const excess = p.hand.length - G.config.handLimit;
   if (excess > 0) { G.prompts.unshift({ kind: 'discard', seat: p.seat, n: excess }); return; }
   finishTurn(G);
 }
@@ -599,20 +577,12 @@ function emptyCauldron(G: GameState, p: Player, idx: number) {
 }
 
 // ---------- action principale ----------
-function drawAction(G: GameState, p: Player, glean = 0) {
+function drawAction(G: GameState, p: Player) {
   const n = G.config.draw + (hasRole(p, 'glaneuse') ? G.config.roles.glaneuseExtraDraw : 0);
-  // Glanage (essai V2.3) : la Glaneuse peut prendre des cartes du dessus de la défausse à la place d'Items
-  if (glean) {
-    const max = hasRole(p, 'glaneuse') ? Math.min(G.config.roles.glaneuseGlean || 0, n) : 0;
-    if (glean > max) fail(max ? `Au plus ${max} carte(s) prise(s) dans la défausse.` : 'Seule la Glaneuse glane dans la défausse.');
-    if (glean > G.discard.length) fail('La défausse n\'a pas assez de cartes.');
-    for (let i = 0; i < glean; i++) gainCard(G, p, G.discard.pop()!);
-    ev(G, `${p.name} glane ${glean} carte(s) sur la défausse.`, 'draw', 'all', p.seat);
-  }
-  for (let i = glean; i < n; i++) { const c = drawItem(G); if (c) gainCard(G, p, c); }
-  const noSort = hasRole(p, 'glaneuse') && G.config.roles.glaneuseNoSort;
-  if (!noSort) { const s = drawSort(G); if (s) p.hand.push(s); }
-  ev(G, `${p.name} pioche ${n} Items${noSort ? '' : ' et 1 sort'}.`, 'draw', 'all', p.seat);
+  for (let i = 0; i < n; i++) { const c = drawItem(G); if (c) gainCard(G, p, c); }
+  const ns = hasRole(p, 'glaneuse') ? G.config.roles.glaneuseDrawSorts : 1;
+  for (let i = 0; i < ns; i++) { const s = drawSort(G); if (s) p.hand.push(s); }
+  ev(G, `${p.name} pioche ${n} Items${ns ? ` et ${ns} sort${ns > 1 ? 's' : ''}` : ''}.`, 'draw', 'all', p.seat);
   G.step = 'free';
 }
 
@@ -668,28 +638,16 @@ function act(G: GameState, seat: number, a: Action) {
   if (a.type === 'openBourse') return openBourse(G, p, a.card);
   if (a.type === 'chest') return chestMove(G, p, a.card, a.dir);
   if (a.type === 'book') return bookStore(G, p, a.card);
-  if (a.type === 'swap') {
-    const err = swapCheck(G, p, a.give, a.take);
-    if (err) fail(err);
-    const give = takeFromHand(p, a.give);
-    const take = G.merchant.find(c => c.id === a.take)!;
-    G.merchant.splice(G.merchant.indexOf(take), 1, give);
-    G.swapUsed = (G.swapUsed || 0) + 1;
-    ev(G, `${p.name} troque ${cardName(give)} contre ${cardName(take)} chez le commerçant.`, 'swap', 'all', p.seat);
-    gainCard(G, p, take);
-    return;
-  }
   if (a.type === 'sell') {
     if (!hasRole(p, 'glaneuse')) fail('Seule la Glaneuse peut revendre.');
     const c = takeFromHand(p, a.card);
-    const gain = salePrice(G.config, c);
-    p.gold += gain; toDiscard(G, c);
-    ev(G, `${p.name} revend ${cardName(c)} (+${gain} or).`, 'sell', 'all', p.seat);
+    p.gold += G.config.sellPrice; toDiscard(G, c);
+    ev(G, `${p.name} revend ${cardName(c)} (+${G.config.sellPrice} or).`, 'sell', 'all', p.seat);
     return;
   }
   switch (G.step) {
     case 'main':
-      if (a.type === 'draw') return drawAction(G, p, a.glean ?? 0);
+      if (a.type === 'draw') return drawAction(G, p);
       if (a.type === 'market') { if (!shopsOpen(G)) fail('Les boutiques sont fermées à la nouvelle lune.'); G.step = 'market'; ev(G, `${p.name} va au marché.`, 'market', 'all', p.seat); return; }
       return fail('Choisissez d\'abord votre action : piocher ou aller au marché.');
     case 'market':
@@ -794,9 +752,8 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
     case 'discard': {
       const x = a as Extract<Action, { type: 'discard' }>;
       if (x.cards.length !== pr.n || new Set(x.cards).size !== x.cards.length) { G.prompts.unshift(pr); fail(`Défaussez exactement ${pr.n} carte(s).`); }
-      let gain = 0;
-      for (const id of x.cards) { const c = takeFromHand(p, id); gain += salePrice(G.config, c); toDiscard(G, c); }
-      if (hasRole(p, 'glaneuse')) { p.gold += gain; ev(G, `${p.name} revend ses ${pr.n} carte(s) en trop (+${gain} or).`, 'discard'); }
+      for (const id of x.cards) toDiscard(G, takeFromHand(p, id));
+      if (hasRole(p, 'glaneuse')) { p.gold += pr.n * G.config.sellPrice; ev(G, `${p.name} revend ses ${pr.n} carte(s) en trop (+${pr.n * G.config.sellPrice} or).`, 'discard'); }
       else ev(G, `${p.name} défausse ${pr.n} carte(s) (limite de main).`, 'discard');
       finishTurn(G);
       return;
