@@ -268,6 +268,14 @@ function beginTurn(G: GameState) {
   if (hasRole(p, 'necromancien')) {
     for (let k = 0; k < R.necroGhoul; k++) {
       let c: Card | null = null;
+      const pick = Math.min(R.necroGhoulPick || 0, G.discard.length);
+      if (pick > 1) {
+        const options: Card[] = [];
+        for (let i = 0; i < pick; i++) options.push(G.discard.splice(randInt(G, G.discard.length), 1)[0]);
+        G.prompts.push({ kind: 'ghoul', seat: p.seat, card: options[0], options });
+        ev(G, `La goule de ${p.name} ramène ${pick} cartes au choix.`, 'ghoul');
+        continue;
+      }
       if (G.discard.length) c = G.discard.splice(randInt(G, G.discard.length), 1)[0];
       else c = G.items.pop() ?? null;
       if (!c) break;
@@ -693,6 +701,11 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
     }
     case 'ghoul': {
       const x = a as Extract<Action, { type: 'ghoul' }>;
+      if (pr.options) {
+        const chosen = pr.options.find(c => c.id === x.pick) ?? pr.options[0];
+        for (const c of pr.options) if (c !== chosen) G.discard.push(c);
+        pr.card = chosen;
+      }
       if (x.keep) { gainCard(G, p, pr.card); ev(G, `${p.name} garde ${cardName(pr.card)}.`, 'ghoul', [p.seat]); }
       else { p.gold += G.config.sellPrice; G.discard.push(pr.card); ev(G, `${p.name} revend la trouvaille de sa goule (+${G.config.sellPrice} or).`, 'ghoul'); }
       return;

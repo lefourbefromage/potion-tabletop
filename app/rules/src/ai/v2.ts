@@ -517,9 +517,14 @@ function promptDecision(x: X): Action {
       return spellDecision(x, pr.card) ?? { type: 'archimage', cast: false };
     }
     case 'ghoul': {
-      const nd = totalNeeds(x); const c = pr.card; const u = cardUse(x, c, nd);
-      if (c.t !== 'ing') return { type: 'ghoul', keep: (c.t === 'bonus' && (c.k === 'chaudron' || c.k === 'bourse' || c.k === 'genie')) || u >= 6 || p.hand.length < C.handLimit - 1 };
-      return { type: 'ghoul', keep: u >= 6 || (p.hand.length < C.handLimit - 1 && u >= 2) };
+      const nd = totalNeeds(x);
+      // essai V2.3 : goule au choix, il prend la carte qui lui sert le plus (objets clés d'abord)
+      const key = (y: Card) => (y.t === 'bonus' && (y.k === 'chaudron' || y.k === 'bourse' || y.k === 'genie') ? 20 : 0) + cardUse(x, y, nd);
+      const c = pr.options ? pr.options.reduce((b, y) => (key(y) > key(b) ? y : b)) : pr.card;
+      const pick = pr.options ? { pick: c.id } : {};
+      const u = cardUse(x, c, nd);
+      if (c.t !== 'ing') return { type: 'ghoul', ...pick, keep: (c.t === 'bonus' && (c.k === 'chaudron' || c.k === 'bourse' || c.k === 'genie')) || u >= 6 || p.hand.length < C.handLimit - 1 };
+      return { type: 'ghoul', ...pick, keep: u >= 6 || (p.hand.length < C.handLimit - 1 && u >= 2) };
     }
     case 'larcin': {
       const nd = totalNeeds(x); let best: Card | null = null, bv = -1;
