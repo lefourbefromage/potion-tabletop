@@ -610,8 +610,9 @@ function drawAction(G: GameState, p: Player, glean = 0) {
     ev(G, `${p.name} glane ${glean} carte(s) sur la défausse.`, 'draw', 'all', p.seat);
   }
   for (let i = glean; i < n; i++) { const c = drawItem(G); if (c) gainCard(G, p, c); }
-  const s = drawSort(G); if (s) p.hand.push(s);
-  ev(G, `${p.name} pioche ${n} Items et 1 sort.`, 'draw', 'all', p.seat);
+  const noSort = hasRole(p, 'glaneuse') && G.config.roles.glaneuseNoSort;
+  if (!noSort) { const s = drawSort(G); if (s) p.hand.push(s); }
+  ev(G, `${p.name} pioche ${n} Items${noSort ? '' : ' et 1 sort'}.`, 'draw', 'all', p.seat);
   G.step = 'free';
 }
 

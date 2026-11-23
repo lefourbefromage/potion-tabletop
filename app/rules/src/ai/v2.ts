@@ -282,7 +282,8 @@ function mainDecision(x: X): Action {
       glean++; gleanBonus += v - itemV;
     }
   }
-  const gainDraw = (nItems * itemV + gleanBonus + avgSortDraw(x)) * TU.drawMul;
+  const sortDraw = hasRole(p, 'glaneuse') && C.roles.glaneuseNoSort ? 0 : avgSortDraw(x);
+  const gainDraw = (nItems * itemV + gleanBonus + sortDraw) * TU.drawMul;
   const market = shopTurnsAfter(x) === 0 ? gainBuy > gainDraw : pickSoft(x, [gainDraw, gainBuy]) === 1;
   return market ? { type: 'market' } : glean ? { type: 'draw', glean } : { type: 'draw' };
 }

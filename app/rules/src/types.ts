@@ -178,6 +178,8 @@ export type Config = {
     glaneuseSwapTier?: number;
     /** essai V2.3, Troc : trocs permis par tour (1 par défaut) */
     glaneuseSwapPerTurn?: number;
+    /** essai V2.3 : quand la Glaneuse pioche, elle ne prend pas de sort */
+    glaneuseNoSort?: boolean;
     voleurIgnoresPerm: boolean;
     /** Voleur : points par carte en main à la fin */
     voleurHandPts: number;
