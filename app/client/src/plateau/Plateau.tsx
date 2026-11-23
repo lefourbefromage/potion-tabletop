@@ -81,7 +81,7 @@ type BrewOpts = { transmute?: { card: string; to: Fam }; pierrePL?: boolean };
  * puis avec la Pierre de pleine lune. Les choix faits à la main dans la barre de brassage sont respectés.
  */
 function solveBrew(cmd: Command, ings: { id: string; f: Fam }[], o: {
-  forced?: { card: string; to: Fam }; canTransmute: boolean; pierreOk: boolean; pierreForced: boolean; joker: number;
+  forced?: { card: string; to: Fam }; canTransmute: boolean; fams: Fam[]; pierreOk: boolean; pierreForced: boolean; joker: number;
 }): BrewOpts | null {
   const ghosts = o.pierreForced ? [1] : o.pierreOk ? [0, 1] : [0];
   for (const g of ghosts) {
@@ -90,7 +90,7 @@ function solveBrew(cmd: Command, ings: { id: string; f: Fam }[], o: {
     if (fits(cmd, base, g, o.joker)) return { ...pl, transmute: o.forced };
     if (o.forced || !o.canTransmute) continue;
     for (let i = 0; i < ings.length; i++) {
-      for (const to of ['H', 'O', 'M'] as Fam[]) {
+      for (const to of o.fams) {
         if (to === ings[i].f) continue;
         if (fits(cmd, base.map((f, k) => (k === i ? to : f)), g, o.joker)) return { ...pl, transmute: { card: ings[i].id, to } };
       }
@@ -169,12 +169,14 @@ export function Plateau(props: PlateauProps) {
   const brewCau = cauPick != null && usable.includes(cauPick) ? cauPick : usable[0] ?? me.cauldrons.findIndex(c => c.state === 'empty');
   const hasPierre = hand.some(c => c.t === 'bonus' && c.k === 'pierre');
   const canTransmute = (hasPierre || !!me.roles?.includes('alchimiste')) && !V.transmuteUsed;
+  // familles possibles : l'Alchimiste peut aussi transmuter en Légendaire (V2.3)
+  const trFams: Fam[] = me.roles?.includes('alchimiste') && C.roles.alchiToL ? ['H', 'O', 'M', 'L'] : ['H', 'O', 'M'];
   // à la nouvelle lune, toute potion est déjà validée tout de suite : l'Eau n'apporte rien
   const hasEau = hand.some(c => c.t === 'bonus' && c.k === 'eau') && shopsOpen(G);
   const forcedTr = trCard && selIngs.some(c => c.id === trCard) ? { card: trCard, to: trTo } : undefined;
   const joker = me.roles?.includes('necromancien') ? C.roles.necroJoker : 0;
   const solve = (cmd: Command) => solveBrew(cmd, selIngs, {
-    forced: forcedTr, canTransmute, pierreOk: hasPierre && isFullMoon(G), pierreForced: pierrePL, joker,
+    forced: forcedTr, canTransmute, fams: trFams, pierreOk: hasPierre && isFullMoon(G), pierreForced: pierrePL, joker,
   });
   const brew = (cauldron: number, entry?: number, cmd?: Command) => {
     // si la recette n'est complète qu'avec une transmutation ou la Pierre, on les ajoute nous-mêmes
@@ -524,7 +526,7 @@ export function Plateau(props: PlateauProps) {
                     <option value="">sans transmutation</option>
                     {selIngs.map(c => <option key={c.id} value={c.id}>transmuter : {c.f === 'H' ? 'Herbe' : c.f === 'O' ? 'Occulte' : c.f === 'M' ? 'Minéral' : 'Légendaire'}</option>)}
                   </select>
-                  {trCard && (['H', 'O', 'M'] as Fam[]).map(f => <button key={f} type="button" className={'fam-btn' + (trTo === f ? ' on' : '')} onClick={() => setTrTo(f)}><Icon k={f} size={16} /></button>)}
+                  {trCard && trFams.map(f => <button key={f} type="button" className={'fam-btn' + (trTo === f ? ' on' : '')} onClick={() => setTrTo(f)}><Icon k={f} size={16} /></button>)}
                 </span>
               )}
               {hasEau && <label><input type="checkbox" checked={eau} onChange={e => setEau(e.target.checked)} /> Eau de lune</label>}

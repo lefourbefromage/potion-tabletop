@@ -392,17 +392,13 @@ function pickCards(x: X, cmd: Command, mode: 'full' | 'pierre' | 'pierrePL', nd:
   const hand = x.p.hand.filter((c): c is Extract<Card, { t: 'ing' }> => c.t === 'ing');
   const used = new Set<string>();
   const take = (f: Fam) => { const c = hand.find(y => y.f === f && !used.has(y.id)); if (c) used.add(c.id); return c; };
-  let transmute: { card: string; to: Fam } | undefined, transmute2: { card: string; to: Fam } | undefined;
+  let transmute: { card: string; to: Fam } | undefined;
   if (mode === 'pierre') {
     const h = handCount(x.p.hand);
-    const missing: Fam[] = [];
-    for (const f of FAMS) for (let k = h[f]; k < cmd.need[f]; k++) missing.push(f);
-    const surplus = zero(); for (const f of FAMS) surplus[f] = Math.max(0, h[f] - cmd.need[f]);
-    const spares = hand.filter(c => h[c.f] > cmd.need[c.f]).sort((a, b) => cardUse(x, a, nd) - cardUse(x, b, nd)).filter(c => surplus[c.f]-- > 0);
-    const tr = missing.map((f, i) => ({ card: spares[i].id, to: f }));
-    for (const t of tr) used.add(t.card);
-    transmute = tr[0]; transmute2 = tr[1];
-    for (const f of FAMS) for (let k = 0; k < cmd.need[f] - missing.filter(y => y === f).length; k++) take(f);
+    const missF = FAMS.find(f => cmd.need[f] > h[f])!;
+    const spare = hand.filter(c => h[c.f] > cmd.need[c.f]).sort((a, b) => cardUse(x, a, nd) - cardUse(x, b, nd))[0];
+    used.add(spare.id); transmute = { card: spare.id, to: missF };
+    for (const f of FAMS) for (let k = 0; k < (f === missF ? cmd.need[f] - 1 : cmd.need[f]); k++) take(f);
   } else {
     let ghost = mode === 'pierrePL' ? 1 : 0;
     for (const f of FAMS) for (let k = 0; k < cmd.need[f]; k++) {
@@ -414,7 +410,7 @@ function pickCards(x: X, cmd: Command, mode: 'full' | 'pierre' | 'pierrePL', nd:
       if (ghost > 0) { ghost--; continue; }
     }
   }
-  return { cards: [...used], transmute, ...(transmute2 ? { transmute2 } : {}), pierrePL: mode === 'pierrePL' || undefined };
+  return { cards: [...used], transmute, pierrePL: mode === 'pierrePL' || undefined };
 }
 
 function brewDecision(x: X): Action | null {
@@ -437,16 +433,14 @@ function brewDecision(x: X): Action | null {
     const rb0 = roleBonus(x, p.hand, p.gold);
     const cands: { cmd: Command; i: number; s: number; mode: 'full' | 'pierre' | 'pierrePL' }[] = [];
     for (const { cmd, i } of visibleCmds(G)) {
-      let miss = 0; let missF: Fam | null = null; let missL = false;
-      for (const f of FAMS) { const d = Math.max(0, cmd.need[f] - h[f]); miss += d; if (d) missF = f; if (d && f === 'L') missL = true; }
-      // essais V2.3 : l'Alchimiste transmute 2 ingrédients par potion (alchiDouble) ou en Légendaire (alchiToL)
+      let miss = 0; let missF: Fam | null = null;
+      for (const f of FAMS) { const d = Math.max(0, cmd.need[f] - h[f]); miss += d; if (d) missF = f; }
+      // l'Alchimiste peut transmuter en Légendaire (V2.3)
       const alchi = hasRole(p, 'alchimiste');
-      const spareN = FAMS.reduce((s, f) => s + Math.max(0, h[f] - cmd.need[f]), 0);
       let mode: 'full' | 'pierre' | 'pierrePL' | null = null;
       if (miss === 0 || occJoker(x, cmd.need, h) >= miss) mode = 'full';
       else if (miss === 1 && hasPierre && isFullMoon(G)) mode = 'pierrePL';
       else if (miss === 1 && (hasPierre || alchi) && !G.transmuteUsed && (missF !== 'L' || (alchi && C.roles.alchiToL)) && p.hand.some(c => c.t === 'ing' && h[c.f] > cmd.need[c.f])) mode = 'pierre';
-      else if (miss === 2 && alchi && C.roles.alchiDouble && !G.transmuteUsed && (!missL || C.roles.alchiToL) && spareN >= 2) mode = 'pierre';
       if (!mode) continue;
       let s = cmdValue(C, cmd);
       if (hasRole(p, 'glaneuse') && (cmd.rarity === 'Épique' || cmd.rarity === 'Légendaire')) s += C.roles.glaneuseEpicLeg;

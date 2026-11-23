@@ -532,15 +532,9 @@ function brew(G: GameState, p: Player, a: Extract<Action, { type: 'brew' }>) {
     if (!(hasRole(p, 'alchimiste') || p.hand.some(c => c.t === 'bonus' && c.k === 'pierre'))) fail('Il faut la Pierre philosophale (ou être Alchimiste) pour transmuter.');
     if (!a.cards.includes(a.transmute.card)) fail('La carte transmutée doit faire partie de la potion.');
     const canL = hasRole(p, 'alchimiste') && G.config.roles.alchiToL;
-    if (a.transmute.to === 'L' && !canL) fail('On ne transmute jamais en Légendaire.');
+    if (a.transmute.to === 'L' && !canL) fail("Seul l'Alchimiste transmute en Légendaire.");
     asFam[a.transmute.card] = a.transmute.to;
-    if (a.transmute2) {
-      if (!(hasRole(p, 'alchimiste') && G.config.roles.alchiDouble)) fail('Une seule transmutation par potion.');
-      if (!a.cards.includes(a.transmute2.card) || a.transmute2.card === a.transmute.card) fail('La 2e carte transmutée doit être une autre carte de la potion.');
-      if (a.transmute2.to === 'L' && !canL) fail('On ne transmute jamais en Légendaire.');
-      asFam[a.transmute2.card] = a.transmute2.to;
-    }
-  } else if (a.transmute2) fail('Transmutation invalide.');
+  }
   if (a.pierrePL && !(isFullMoon(G) && p.hand.some(c => c.t === 'bonus' && c.k === 'pierre'))) fail('La Pierre ne remplace un ingrédient qu\'à la pleine lune.');
   if (a.eau && !p.hand.some(c => c.t === 'bonus' && c.k === 'eau')) fail('Vous n\'avez pas d\'Eau de lune.');
   // correspondance avec la recette

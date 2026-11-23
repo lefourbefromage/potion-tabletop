@@ -184,9 +184,8 @@ export type Config = {
     archimageBookPts: number;
     alchimisteDistinct: number;
     alchimisteAll: number;
-    /** essais V2.3 : l'Alchimiste transmute 2 ingrédients dans la même potion ; il peut transmuter en Légendaire */
-    alchiDouble?: boolean;
-    alchiToL?: boolean;
+    /** Transmutation (V2.3) : 1 = l'Alchimiste peut transmuter en Légendaire */
+    alchiToL: number;
     necroGhoul: number;
     /** Goule (V2.3) : cartes de la défausse montrées, il en prend 1 (1 = une carte au hasard) */
     necroGhoulPick: number;
@@ -222,8 +221,6 @@ export type Action =
       entry?: number;
       cards: string[];
       transmute?: { card: string; to: Fam };
-      /** essai V2.3 : 2e transmutation de l'Alchimiste dans la même potion */
-      transmute2?: { card: string; to: Fam };
       pierrePL?: boolean;
       eau?: boolean;
     }

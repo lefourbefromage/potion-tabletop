@@ -310,6 +310,7 @@ function FreeStep({ V, G, sel, act }: { V: GameView; G: GameState; sel: string[]
             {trCard && (
               <select value={trTo} onChange={e => setTrTo(e.target.value as Fam)}>
                 <option value="H">en Herbe</option><option value="O">en Occulte</option><option value="M">en Minéral</option>
+                {me.roles?.includes('alchimiste') && G.config.roles.alchiToL > 0 && <option value="L">en Légendaire</option>}
               </select>
             )}
           </>
