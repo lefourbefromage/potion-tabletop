@@ -102,9 +102,9 @@ function openBourse(G: GameState, p: Player, id: string) {
 
 /** Archimage (V2.3) : peut-il inscrire ce sort dans son livre ? (un seul exemplaire de chaque sort) */
 export function bookCheck(G: GameState, p: Player, c: Card): string | null {
-  if (!hasRole(p, 'archimage') || !G.config.roles.archimageBookPts) return 'Seul l\'Archimage a un livre de sorts.';
-  if (c.t !== 'sort') return 'Le livre ne contient que des sorts.';
-  if (p.book.some(b => b.t === 'sort' && b.k === c.k)) return 'Ce sort est déjà inscrit dans votre livre.';
+  if (!hasRole(p, 'archimage') || !G.config.roles.archimageBookPts) return 'Seul l\'Archimage a un grimoire.';
+  if (c.t !== 'sort') return 'Le grimoire ne contient que des sorts.';
+  if (p.book.some(b => b.t === 'sort' && b.k === c.k)) return 'Ce sort est déjà inscrit dans votre grimoire.';
   return null;
 }
 
@@ -113,7 +113,7 @@ function bookStore(G: GameState, p: Player, id: string) {
   const c = p.hand.find(x => x.id === id) ?? fail('Cette carte n\'est pas dans votre main.');
   const err = bookCheck(G, p, c); if (err) fail(err);
   p.book.push(takeFromHand(p, id));
-  ev(G, `${p.name} inscrit un sort dans son livre.`, 'archimage');
+  ev(G, `${p.name} inscrit un sort dans son grimoire.`, 'archimage');
 }
 
 /** Radine (V2.3) : pendant son tour, range ou reprend autant d'Items qu'elle veut. */
@@ -699,7 +699,7 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
       const x = a as Extract<Action, { type: 'archimage' }>;
       if (!x.cast && x.book) {
         const err = bookCheck(G, p, pr.card); if (err) fail(err);
-        p.book.push(pr.card); ev(G, `${p.name} inscrit son sort gratuit dans son livre.`, 'archimage', [p.seat]); return;
+        p.book.push(pr.card); ev(G, `${p.name} inscrit son sort gratuit dans son grimoire.`, 'archimage', [p.seat]); return;
       }
       if (!x.cast) { toDiscard(G, pr.card); ev(G, `${p.name} laisse passer son sort gratuit.`, 'archimage', [p.seat]); return; }
       p.hand.push(pr.card);

@@ -361,7 +361,7 @@ function PromptPanel({ V, G, prompt, sel, act }: { V: GameView; G: GameState; pr
         <div className="prompt"><b>Sort gratuit de l'Archimage : {SORT_NAME[prompt.card.k]}</b> (à lancer tout de suite, sinon il repart sous la pile)
           {sp.ui}
           <button onClick={() => act({ type: 'archimage', cast: true, ...sp.params })}>Lancer</button>
-          {G.config.roles.archimageBookPts > 0 && !me.book?.some(b => b.t === 'sort' && b.k === prompt.card.k) && <button onClick={() => act({ type: 'archimage', cast: false, book: true })}>Inscrire au livre</button>}
+          {G.config.roles.archimageBookPts > 0 && !me.book?.some(b => b.t === 'sort' && b.k === prompt.card.k) && <button onClick={() => act({ type: 'archimage', cast: false, book: true })}>Inscrire au grimoire</button>}
           <button onClick={() => act({ type: 'archimage', cast: false })}>Laisser passer</button>
         </div>
       );

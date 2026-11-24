@@ -488,8 +488,8 @@ export function Plateau(props: PlateauProps) {
               </button>
             )}
             {archimage && (
-              <button type="button" className="coffre-btn" style={radine ? { top: 22 } : undefined} onClick={() => setShowBook(!showBook)} title="Livre de l'Archimage">
-                Livre {me.bookCount}
+              <button type="button" className="coffre-btn" style={radine ? { top: 22 } : undefined} onClick={() => setShowBook(!showBook)} title="Grimoire de l'Archimage">
+                Grimoire {me.bookCount}
               </button>
             )}
           </div>
@@ -505,7 +505,7 @@ export function Plateau(props: PlateauProps) {
               ? <button type="button" className="bouton" disabled={basketCost > me.gold} onClick={() => props.onActions([...basket.map(b => ({ type: 'buy', card: b.id, ticket: b.ticket || undefined }) as Action), { type: 'endMarket' }])}>Acheter · {basketCost}</button>
               : <button type="button" className="bouton" onClick={() => act({ type: 'endMarket' })}>Terminer les achats</button>)}
             {free && radine && selCards.length === 1 && selCards[0].t !== 'sort' && (me.chest?.length ?? 0) < C.roles.radineChest && <button type="button" className="bouton" onClick={() => act({ type: 'chest', card: sel[0], dir: 'store' })}>Ranger au coffre <small>+{C.roles.radineIncome} or/tour</small></button>}
-            {free && archimage && selCards.length === 1 && selCards[0].t === 'sort' && !inBook(selCards[0]) && <button type="button" className="bouton" onClick={() => act({ type: 'book', card: sel[0] })}>Inscrire au livre <small>+{C.roles.archimageBookPts} pts</small></button>}
+            {free && archimage && selCards.length === 1 && selCards[0].t === 'sort' && !inBook(selCards[0]) && <button type="button" className="bouton" onClick={() => act({ type: 'book', card: sel[0] })}>Inscrire au grimoire <small>+{C.roles.archimageBookPts} pts</small></button>}
             {free && selCards.length === 1 && selCards[0].t === 'bonus' && selCards[0].k === 'bourse' && <button type="button" className="bouton" onClick={() => act({ type: 'openBourse', card: sel[0] })}>Ouvrir la Bourse <small>4 Items</small></button>}
             {myTurn && glaneuse && selCards.length === 1 && <button type="button" className="bouton" onClick={() => act({ type: 'sell', card: sel[0] })}>Revendre <small>+{C.sellPrice} or</small></button>}
             {!myTurn && !over && <>
@@ -585,10 +585,10 @@ export function Plateau(props: PlateauProps) {
           )}
           {showBook && me.book && (
             <div className="popover coffre-vue">
-              <div className="popover-tete"><b>Livre de l'Archimage</b><small> · {C.roles.archimageBookPts} pts par sort inscrit, un exemplaire de chaque</small><button type="button" className="btn" onClick={() => setShowBook(false)}>Fermer</button></div>
+              <div className="popover-tete"><b>Grimoire de l'Archimage</b><small> · {C.roles.archimageBookPts} pts par sort inscrit, un exemplaire de chaque</small><button type="button" className="btn" onClick={() => setShowBook(false)}>Fermer</button></div>
               <div className="cartes-liste">
                 {me.book.map(c => <Carte key={c.id} face={c} w={70} />)}
-                {!me.book.length && <span>Livre vide. Sélectionnez un sort puis « Inscrire au livre ».</span>}
+                {!me.book.length && <span>Grimoire vide. Sélectionnez un sort puis « Inscrire au grimoire ».</span>}
               </div>
             </div>
           )}

@@ -158,10 +158,10 @@ Au début de la pleine lune, chaque joueur tire un rôle au hasard et le garde s
 | Ingénieuse | Récupération : quand elle valide une commande, elle reprend en main 1 de ses ingrédients tiré au hasard, Légendaire compris. | 2 points par commande Simple ou Rare validée. |
 | Glaneuse | Grand panier : quand elle pioche, elle prend 4 cartes Items et aucun sort, au lieu de 2 Items et 1 sort. Brocante : à tout moment, elle peut revendre des cartes de sa main 1 pièce chacune, y compris celles qu'elle devrait défausser (c'est la seule à pouvoir revendre). | 3 points par commande Épique ou Légendaire validée. |
 | Voleur | Larcin : chaque tour, en plus de son action, il prend gratuitement 1 carte de son choix chez le commerçant (jamais un Légendaire ; rien pendant la nouvelle lune, quand le marché est fermé). | 2 points par carte dans sa main (sorts compris). |
-| Radine | Coffre : jusqu'à 4 Items posés devant elle, intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range et en reprend autant d'Items qu'elle veut. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Item au coffre. Marchandage : chaque carte qu'elle achète au marché lui coûte 1 pièce de moins (jamais moins de 1 pièce). | 1 point par pièce gardée. |
-| Archimage | Chaque tour, pioche 1 sort gratuit et peut le lancer tout de suite, en plus de son sort du tour, ou l'inscrire dans son livre. Sinon, il le défausse. Livre : à son tour, il inscrit autant de sorts de sa main qu'il veut dans son livre, posé face cachée devant lui ; un seul exemplaire de chaque sort, et un sort inscrit y reste jusqu'à la fin. | 3 points par sort inscrit dans son livre. |
+| Radine | Coffre fort : jusqu'à 4 Items posés face cachée devant elle (les autres joueurs n'en voient pas le contenu), intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range et en reprend autant d'Items qu'elle veut. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Item au coffre. Marchandage : chaque carte qu'elle achète au marché lui coûte 1 pièce de moins (jamais moins de 1 pièce). | 1 point par pièce gardée. |
+| Archimage | Prescience : au début de chacun de ses tours, il pioche 1 sort gratuit et peut le lancer tout de suite, en plus de son sort du tour, ou l'inscrire dans son grimoire. Sinon, il le défausse. Grimoire : à son tour, il inscrit autant de sorts de sa main qu'il veut dans son grimoire en les glissant face cachée sous sa carte Rôle ; un seul exemplaire de chaque sort, et un sort inscrit y reste jusqu'à la fin. | 3 points par sort inscrit dans son grimoire. |
 | Alchimiste | Transmutation : une fois par tour, il utilise 1 ingrédient comme un autre, Légendaire compris (la Pierre philosophale, elle, ne fait jamais de Légendaire). Feu vif : un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt. | 2 points par difficulté différente validée (Simple, Rare, Épique, Légendaire) ; +2 points en plus s'il a validé les 4. |
-| Nécromancien | Goule : au début de chacun de ses tours, elle lui montre 2 cartes tirées au hasard dans la défausse, Légendaires compris ; il en prend 1 et l'autre retourne dans la défausse (s'il n'y a qu'une carte, il la prend ; si la défausse est vide, le dessus de la pioche Items). Il peut garder la carte prise ou la revendre 1 pièce. Joker : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire. | 1 point par Occulte demandé par ses commandes validées. |
+| Nécromancien | Goule : au début de chacun de ses tours, elle lui montre 2 cartes tirées au hasard dans la défausse, Légendaires compris ; il en prend 1 et l'autre retourne dans la défausse (s'il n'y a qu'une carte, il la prend ; si la défausse est vide, le dessus de la pioche Items). Il peut garder la carte prise ou la revendre 1 pièce. Rituel : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire. | 1 point par Occulte demandé par ses commandes validées. |
 
 ## Fin de partie et décompte
 
@@ -251,11 +251,11 @@ Les autres chiffres des règles, sous la forme que lit le moteur du jeu. La colo
 | Radine : pièces d'intérêts par Item au coffre | 1 | roles.radineIncome | radine |
 | Radine : pièces par point | 1 | roles.radineDiv | radine |
 | Radine : pièces de remise par carte achetée | 1 | roles.radineDiscount | radine |
-| Archimage : points par sort inscrit dans son livre | 3 | roles.archimageBookPts | archimage |
+| Archimage : points par sort inscrit dans son grimoire | 3 | roles.archimageBookPts | archimage |
 | Alchimiste : points par difficulté différente | 2 | roles.alchimisteDistinct | alchimiste |
 | Alchimiste : points en plus avec les 4 difficultés | 2 | roles.alchimisteAll | alchimiste |
 | Alchimiste : transmutation en Légendaire permise (1 = oui, 0 = non) | 1 | roles.alchiToL | |
 | Nécromancien : cartes ramenées par la goule | 1 | roles.necroGhoul | necromancien |
 | Nécromancien : cartes de la défausse montrées par la goule (il en prend 1) | 2 | roles.necroGhoulPick | necromancien |
-| Nécromancien : Occultes joker par commande | 1 | roles.necroJoker | necromancien |
+| Nécromancien : Occultes de remplacement par commande (Rituel) | 1 | roles.necroJoker | necromancien |
 | Nécromancien : points par Occulte demandé par ses commandes validées | 1 | roles.necroOccPer | necromancien |

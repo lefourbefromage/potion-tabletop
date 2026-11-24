@@ -178,7 +178,7 @@ function Archimage({ V, viewer, card, castWith, spellParams, act, take, pick, se
             <button key={o.seat + ':' + i} type="button" className="btn rouge" onClick={() => castWith({ target: o.seat, cauldron: i })}>Chaudron de {o.name}{o.cauldrons.length > 1 ? ` (${i + 1})` : ''}</button>
           )))}
           {!attack && !reactOnly && <button type="button" className="btn rouge" disabled={k === 'fouille' && !pick.length} onClick={() => castWith(spellParams())}>Lancer</button>}
-          {canBook && <button type="button" className="btn" onClick={() => act({ type: 'archimage', cast: false, book: true })}>Inscrire au livre (+{V.config.roles.archimageBookPts} pts)</button>}
+          {canBook && <button type="button" className="btn" onClick={() => act({ type: 'archimage', cast: false, book: true })}>Inscrire au grimoire (+{V.config.roles.archimageBookPts} pts)</button>}
           <button type="button" className="btn" onClick={() => act({ type: 'archimage', cast: false })}>Laisser passer</button>
         </div>
       </div>
