@@ -169,6 +169,14 @@ export function Plateau(props: PlateauProps) {
     pick: spell?.k === 'fouille' ? pick : undefined,
   });
 
+  // marché retourné (dos des planches) : à la nouvelle lune, ou quand le joueur actif a choisi de piocher ce tour-ci.
+  // La Boutique se rouvre le temps d'un Troc ou d'un Larcin, qui y prennent une carte.
+  const lastMain = [...V.events].reverse().find(e => e.seat === V.current && (e.type === 'draw' || e.type === 'market'));
+  const drewThisTurn = V.step === 'free' && lastMain?.type === 'draw';
+  const shopClosed = !shopsOpen(G) || drewThisTurn;
+  const boutiqueClosed = shopClosed && !(shopsOpen(G) && (spell?.k === 'troc' || myPrompt?.kind === 'larcin'));
+  const closedTxt = !shopsOpen(G) ? 'à la nouvelle lune' : 'ce tour-ci';
+
   // chaudrons où poser une potion
   const usable = me.cauldrons.map((c, i) => (c.state === 'empty' && !c.usedThisTurn && (!c.emptiedThisTurn || V.alchiReuseLeft > 0) ? i : -1)).filter(i => i >= 0);
   const brewCau = cauPick != null && usable.includes(cauPick) ? cauPick : usable[0] ?? me.cauldrons.findIndex(c => c.state === 'empty');
@@ -368,7 +376,8 @@ export function Plateau(props: PlateauProps) {
           })}
 
           {/* ===== Boutique (commerçant) ===== */}
-          <section className={'etal boutique' + (market || myPrompt?.kind === 'larcin' || spell?.k === 'troc' ? ' actif' : '')} aria-label="Boutique">
+          <section className={'etal boutique' + (market || myPrompt?.kind === 'larcin' || spell?.k === 'troc' ? ' actif' : '') + (boutiqueClosed ? ' retourne' : '')} aria-label={boutiqueClosed ? `Boutique fermée ${closedTxt}` : 'Boutique'}>
+            <div className="etal-dos" aria-hidden="true"><span>Boutique</span><small>Fermée {closedTxt}</small></div>
             <h2>Boutique</h2>
             {!shopsOpen(G) ? <p className="ferme">Fermée à la nouvelle lune</p> : (
               <div className="etal-grille">
@@ -387,7 +396,8 @@ export function Plateau(props: PlateauProps) {
           </section>
 
           {/* ===== Magicien ===== */}
-          <section className={'etal magicien' + (market ? ' actif' : '')} aria-label="Magicien">
+          <section className={'etal magicien' + (market ? ' actif' : '') + (shopClosed ? ' retourne' : '')} aria-label={shopClosed ? `Magicien fermé ${closedTxt}` : 'Magicien'}>
+            <div className="etal-dos" aria-hidden="true"><span>Magicien</span><small>Fermé {closedTxt}</small></div>
             <h2>Magicien</h2>
             {!shopsOpen(G) ? <p className="ferme">Fermé à la nouvelle lune</p> : (
               <div className="etal-colonne">
