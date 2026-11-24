@@ -155,7 +155,7 @@ Au début de la pleine lune, chaque joueur tire un rôle au hasard et le garde s
 <!-- donnees: roles -->
 | Rôle | Pouvoir | Bonus de fin |
 | --- | --- | --- |
-| Ingénieuse | Récupération : quand elle valide une commande, elle reprend en main 1 de ses ingrédients (jamais un Légendaire). | 2 points par commande validée. |
+| Ingénieuse | Récupération : quand elle valide une commande, elle reprend en main 1 de ses ingrédients tiré au hasard, Légendaire compris. | 2 points par commande Simple ou Rare validée. |
 | Glaneuse | Grand panier : quand elle pioche, elle prend 4 cartes Items et aucun sort, au lieu de 2 Items et 1 sort. Brocante : à tout moment, elle peut revendre des cartes de sa main 1 pièce chacune, y compris celles qu'elle devrait défausser (c'est la seule à pouvoir revendre). | 3 points par commande Épique ou Légendaire validée. |
 | Voleur | Larcin : chaque tour, en plus de son action, il prend gratuitement 1 carte de son choix chez le commerçant (jamais un Légendaire ; rien pendant la nouvelle lune, quand le marché est fermé). | 2 points par carte dans sa main (sorts compris). |
 | Radine | Coffre : jusqu'à 4 Items posés devant elle, intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range et en reprend autant d'Items qu'elle veut. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Item au coffre. Marchandage : chaque carte qu'elle achète au marché lui coûte 1 pièce de moins (jamais moins de 1 pièce). | 1 point par pièce gardée. |
@@ -240,7 +240,9 @@ Les autres chiffres des règles, sous la forme que lit le moteur du jeu. La colo
 | Prestige de la Fortune du Génie | 8 | geniePts | genie |
 | Rôles par joueur à 2 et 3 joueurs | 2 | rolesFew | |
 | Rôles par joueur à 4 et 5 joueurs | 1 | rolesMany | |
-| Ingénieuse : points par commande validée | 2 | roles.ingenieusePts | ingenieuse |
+| Ingénieuse : points par commande Simple ou Rare validée | 2 | roles.ingenieusePts | ingenieuse |
+| Ingénieuse : raretés qui comptent pour son bonus, à partir de Simple (2 = Simple et Rare) | 2 | roles.ingenieuseUpTo | |
+| Ingénieuse : ingrédient récupéré au hasard, Légendaire compris (1 = oui, 0 = elle choisit, jamais un Légendaire) | 1 | roles.ingenieuseRandom | |
 | Glaneuse : cartes Items piochées en plus | 2 | roles.glaneuseExtraDraw | glaneuse |
 | Glaneuse : sorts piochés par l'action Piocher | 0 | roles.glaneuseDrawSorts | |
 | Glaneuse : points par commande Épique ou Légendaire | 3 | roles.glaneuseEpicLeg | glaneuse |

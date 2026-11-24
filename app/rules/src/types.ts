@@ -162,8 +162,12 @@ export type Config = {
   /** nombre de rôles par joueur selon le nombre de joueurs (index = nombre de joueurs) */
   rolesPerPlayer: number[];
   roles: {
-    /** points par commande validée */
+    /** points par commande validée (des raretés retenues) */
     ingenieusePts: number;
+    /** Récupération (V2.3) : 1 = au hasard parmi les ingrédients de la potion, Légendaire compris ; 0 = elle choisit, jamais un Légendaire */
+    ingenieuseRandom: number;
+    /** V2.3 : raretés qui comptent pour son bonus, à partir de Simple (2 = Simple et Rare, 4 = toutes) */
+    ingenieuseUpTo: number;
     glaneuseExtraDraw: number;
     /** Grand panier (V2.3) : sorts qu'elle prend quand elle pioche (les autres joueurs en prennent 1) */
     glaneuseDrawSorts: number;

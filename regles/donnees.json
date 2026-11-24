@@ -505,6 +505,8 @@
  ],
  "roles": {
   "ingenieusePts": 2,
+  "ingenieuseUpTo": 2,
+  "ingenieuseRandom": 1,
   "glaneuseExtraDraw": 2,
   "glaneuseDrawSorts": 0,
   "glaneuseEpicLeg": 3,

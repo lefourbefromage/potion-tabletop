@@ -2,7 +2,7 @@
 // Toute action passe par applyAction(state, seat, action) qui renvoie un NOUVEL état (l'ancien n'est jamais modifié)
 // ou lève une RuleError avec un message lisible par le joueur.
 import {
-  ATTACKS, COMMANDES, DEF_FOR, FAMS, FAM_NAME, BONUS_NAME, PERM_FOR, PERMANENT, PHASE_NAME, ROLES, ROLE_NAME,
+  ATTACKS, COMMANDES, DEF_FOR, FAMS, FAM_NAME, BONUS_NAME, PERM_FOR, PERMANENT, PHASE_NAME, RARITY_ORDER, ROLES, ROLE_NAME,
   RULES_VERSION, SORT_NAME, defaultConfig,
 } from './data';
 import type {
@@ -160,6 +160,12 @@ function validate(G: GameState, p: Player, cau: Cauldron | null, cmd: Command, h
   if (ri >= 0) G.board[ri] = { kind: 'free' };
   const real = cau.slots.filter(s => !s.ghost);
   resetCauldron(cau);
+  if (hasRole(p, 'ingenieuse') && G.config.roles.ingenieuseRandom && real.length) {
+    const k = real.splice(randInt(G, real.length), 1)[0];
+    p.hand.push(k); ev(G, `${p.name} reprend un ingrédient de la potion au hasard (${FAM_NAME[k.f]}).`, 'keep');
+    real.forEach(s => toDiscard(G, s));
+    return;
+  }
   if (hasRole(p, 'ingenieuse')) {
     const cands = real.filter(s => s.f !== 'L');
     for (const s of real) if (!cands.includes(s)) toDiscard(G, s);
@@ -346,7 +352,7 @@ function dealRoles(G: GameState) {
 export function roleBonus(C: Config, p: Player): number {
   const R = C.roles;
   let b = 0;
-  if (hasRole(p, 'ingenieuse')) b += R.ingenieusePts * p.done.length;
+  if (hasRole(p, 'ingenieuse')) b += R.ingenieusePts * p.done.filter(c => RARITY_ORDER.indexOf(c.rarity) < R.ingenieuseUpTo).length;
   if (hasRole(p, 'glaneuse')) b += R.glaneuseEpicLeg * p.done.filter(c => c.rarity === 'Épique' || c.rarity === 'Légendaire').length;
   if (hasRole(p, 'radine')) b += Math.floor(p.gold / R.radineDiv);
   if (hasRole(p, 'voleur')) b += R.voleurHandPts * p.hand.length;

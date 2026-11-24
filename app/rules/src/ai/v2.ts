@@ -12,7 +12,7 @@
 // Bizarreries reprises telles quelles du simulateur (à traiter dans le chantier IA, pas ici) :
 //  - les besoins d'une commande visée ne déduisent pas les cartes déjà en main (totalNeeds) ;
 //  - la Glaneuse valorise encore la variété des familles en main (reste de son ancien objectif).
-import { DEF_FOR, FAMS, PERM_FOR } from '../data';
+import { DEF_FOR, FAMS, PERM_FOR, RARITY_ORDER } from '../data';
 import { bookCheck, buyPrice, cmdSize, cmdValue, hasRole, isFullMoon, isLastPhase, shopsOpen } from '../engine';
 import type { Action, AttackKind, Card, Command, Config, Fam, GameState, Need, Player, SortKind } from '../types';
 
@@ -87,12 +87,14 @@ function occJoker(x: X, nd: Need, h: Need) {
   const spare = Math.max(0, h.O - nd.O), gap = Math.max(0, nd.H - h.H) + Math.max(0, nd.M - h.M);
   return Math.min(spare, gap, x.C.roles.necroJoker);
 }
+/** la commande compte-t-elle pour le bonus de l'Ingénieuse (raretés retenues) */
+const ingCounts = (C: Config, cmd: Command) => RARITY_ORDER.indexOf(cmd.rarity) < C.roles.ingenieuseUpTo;
 function scoreCmd(x: X, cmd: Command, avail: Need) {
   let miss = 0; for (const f of FAMS) miss += Math.max(0, cmd.need[f] - avail[f]);
   miss -= occJoker(x, cmd.need, avail);
   if (miss > (turnsLeft(x) + 1) * 1.5 + 0.5) return -1;
   let s = cmdValue(x.C, cmd) / (1 + miss * 0.9);
-  if (hasRole(x.p, 'ingenieuse')) s *= 1 + x.pr.objectif * (cmdSize(cmd) <= 3 ? 0.6 : -0.2);
+  if (hasRole(x.p, 'ingenieuse') && ingCounts(x.C, cmd)) s *= 1 + x.pr.objectif * (cmdSize(cmd) <= 3 ? 0.6 : -0.2);
   if (hasRole(x.p, 'alchimiste')) s *= 1.05;
   return s;
 }
@@ -451,7 +453,7 @@ function brewDecision(x: X): Action | null {
         s -= (rb0 - roleBonus(x, left, p.gold)) * endWeight(x);
         if (s <= 0) continue;
       }
-      if (hasRole(p, 'ingenieuse')) s += 3 * x.pr.objectif;
+      if (hasRole(p, 'ingenieuse') && ingCounts(C, cmd)) s += 3 * x.pr.objectif;
       cands.push({ cmd, i, s, mode });
     }
     if (!cands.length) continue;

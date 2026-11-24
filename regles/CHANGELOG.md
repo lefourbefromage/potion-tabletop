@@ -23,6 +23,7 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 - Glaneuse, Grand panier : quand elle pioche, elle prend 4 Items et aucun sort (avant : 3 Items et 1 sort). Avec la Brocante, elle revend ce qu'elle ne garde pas et achète ses sorts si elle en veut.
 - Nécromancien, Goule : elle lui montre 2 cartes tirées au hasard dans la défausse et il en prend 1, l'autre retourne dans la défausse (avant : 1 carte au hasard).
 - Alchimiste, Transmutation : il peut transmuter un ingrédient en Légendaire (avant : jamais en Légendaire, comme la Pierre philosophale, qui ne change pas).
+- Ingénieuse : Récupération au hasard parmi les ingrédients de la potion, Légendaire compris (avant : 1 ingrédient de son choix, jamais un Légendaire). Bonus de fin : 2 points par commande Simple ou Rare validée (avant : par commande, toutes difficultés) ; l'Épique et le Légendaire restent le terrain de la Glaneuse.
 - Carte Voleur : le Larcin se fait « chez le commerçant » (la carte disait « du marché »), comme dans les règles.
 
 **Essayé, non retenu** (2 000 parties, % de victoire du Voleur à 2/3/4/5 j ; sans bonus : 46/28/20/15)
@@ -34,6 +35,7 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 - Glaneuse (3 000 parties, 2/3/4/5 j ; 3 Items + 1 sort : 47/29/22/15) — Glanage (prendre 1 à 3 cartes du dessus de la défausse en piochant) : 47/29/21/15 au mieux ; main de 10 cartes : 56/36/27/21 ; main sans limite : 66/45/34/27 (trop proche du coffre de la Radine) ; Brocante au prix d'achat : 49/30/22/15 ; Troc (1 Item de sa main contre 1 du commerçant, prix égal, 1 fois par tour) : 50/29/22/16 ; Troc avec l'Occulte compté au prix du Minéral : 52/30/23/17 ; Occulte à 1 pièce pour tous + Troc : 50/31/25/15 (+ 2 trocs par tour : 51/32/24/17) ; 4 Items sans sort + Occulte à 1 pièce : 47/31/24/17. Retenu : 4 Items sans sort, 47/32/26/20.
 - Nécromancien (3 000 parties, 2/3/4/5 j ; goule à 1 carte au hasard : 49/30/23/17) — goule au choix parmi 3 : 54/37/27/23 ; goule qui ramène 2 cartes : 59/41/32/25 ; joker de 2 Occultes par commande : 50/31/23/17. Retenu : goule au choix parmi 2, 52/35/26/21.
 - Alchimiste (3 000 parties, 2/3/4/5 j ; règles actuelles : 50/31/22/15) — 2 transmutations dans la même potion : 54/33/23/16. Retenu : transmutation en Légendaire, 54/35/25/19.
+- Ingénieuse (3 000 parties, 2/3/4/5 j ; règles actuelles : 47/36/28/23) — Récupération au hasard, Légendaire compris : 50/39/29/24 ; 1 point par commande : 40/26/19/14 (avec le hasard : 41/30/20/15) ; 3 points pour 2 commandes : 42/30/23/17 (avec le hasard : 44/33/23/18) ; 2 points par Simple ou Rare, elle choisit : 42/29/22/17 ; 3 points par Simple ou Rare : 47/36/28/24 (avec le hasard : 49/38/30/25). Retenu : 2 points par Simple ou Rare + Récupération au hasard, 43/32/23/18.
 
 ## V2.2 — 2026-11-20
 
