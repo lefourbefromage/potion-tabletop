@@ -28,8 +28,9 @@ function checkConservation(G: GameState) {
   for (const p of G.players) { cmds.push(...p.done.map(c => c.id)); p.cauldrons.forEach(c => { if (c.cmd) cmds.push(c.cmd.id); }); }
   expect(new Set(cmds).size).toBe(cmds.length);
   expect(cmds.length).toBe(35);
-  // tableau rempli tout de suite : pas de place réservée ni libre ; il ne dépasse 5 que par des commandes en attente revenues au tableau
-  expect(G.board.every(e => e.kind === 'cmd')).toBe(true);
+  // V2.3.1 : pas de place réservée ; une place libre (commande prise) n'existe que pendant le tour du joueur qui l'a prise.
+  // Le tableau ne dépasse 5 que par des commandes en attente revenues au tableau.
+  expect(G.board.every(e => e.kind === 'cmd' || (e.kind === 'free' && G.step === 'free'))).toBe(true);
   expect(G.board.length).toBeLessThanOrEqual(C.boardSize + G.players.length * 2);
   if (G.cmdDeck.length && G.step !== 'over') expect(G.board.length).toBeGreaterThanOrEqual(C.boardSize);
 }
@@ -250,7 +251,7 @@ describe('règles', () => {
     expect(() => act(G, { type: 'brew', cauldron: 0, entry: next.ei, cards: more.map(c => c.id) })).toThrow(/vidé ce tour-ci/);
   });
 
-  it('tableau : la commande prise est remplacée à gauche ; en fin de tour de table, la plus ancienne retourne sous la pile', () => {
+  it('tableau : la place de la commande prise reste vide jusqu’à la fin du tour, puis une nouvelle arrive à gauche ; en fin de tour de table, la plus ancienne retourne sous la pile', () => {
     let G = clearPrompts(start(2, 11));
     const s0 = G.current;
     G = clearPrompts(act(G, { type: 'draw' }));
@@ -260,9 +261,15 @@ describe('règles', () => {
     G.players[s0].hand.push(...cards);
     G = clearPrompts(act(G, { type: 'brew', cauldron: 0, entry: ei, cards: cards.map(c => c.id) }));
     expect(G.board).toHaveLength(5);
+    expect(G.board[ei].kind).toBe('free');
+    expect(G.cmdDeck[G.cmdDeck.length - 1].id).toBe(nextTop.id);
+    G = act(G, { type: 'endTurn' });
+    if (G.prompts[0]?.kind === 'discard') G = act(G, { type: 'discard', cards: G.players[G.prompts[0].seat].hand.slice(0, G.prompts[0].n).map(c => c.id) });
+    expect(G.board).toHaveLength(5);
+    expect(G.board.every(e => e.kind === 'cmd')).toBe(true);
     expect((G.board[0] as { cmd: Command }).cmd.id).toBe(nextTop.id);
     const oldest = (G.board[4] as { cmd: Command }).cmd.id;
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 1; i++) {
       G = clearPrompts(G);
       if (G.step === 'main') G = clearPrompts(act(G, { type: 'draw' }));
       G = act(G, { type: 'endTurn' });
@@ -306,6 +313,22 @@ describe('règles', () => {
     G = act(G, { type: 'openBourse', card: 'bo' });
     expect(G.players[s].hand.some(c => c.id === 'bo')).toBe(false);
     expect(G.players[s].hand.length).toBe(n + 3);
+  });
+
+  it('Ticket promo : utilisable après avoir pioché, seulement chez le magicien, pas à la nouvelle lune', () => {
+    let G = clearPrompts(start(2, 5));
+    const s = G.current;
+    G.items.push({ id: 'tk', t: 'bonus', k: 'ticket' });
+    G = clearPrompts(act(G, { type: 'draw' }));
+    expect(G.players[s].hand.some(c => c.id === 'tk')).toBe(true);
+    expect(() => act(G, { type: 'buy', card: G.merchant[0].id, ticket: true })).toThrow(/magicien/);
+    expect(() => act({ ...G, phase: 8 }, { type: 'buy', card: G.magician[0].id, ticket: true })).toThrow(/fermé/);
+    const spell = G.magician[0].id, gold = G.players[s].gold;
+    G = act(G, { type: 'buy', card: spell, ticket: true });
+    expect(G.players[s].hand.some(c => c.id === spell)).toBe(true);
+    expect(G.players[s].hand.some(c => c.id === 'tk')).toBe(false);
+    expect(G.players[s].gold).toBe(gold);
+    expect(() => act(G, { type: 'buy', card: G.magician[0].id })).toThrow();
   });
 
   it('Génie : le Vœu valide la première commande de la pioche', () => {

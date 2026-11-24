@@ -57,7 +57,7 @@ export function defaultConfig(): Config {
     value: { ...D.value },
     sizeBonus: D.sizeBonus.slice(),
     sorts: Object.fromEntries(Object.entries(D.sorts).map(([k, x]) => [k, [x[0], x[1]]])) as Config['sorts'],
-    reservePlaces: false, instantBoard: true, marketTopUp: true,
+    reservePlaces: false, instantBoard: true, boardRefillEndTurn: true, marketTopUp: true,
     cmdGold: D.cmdGold, cmdGoldLeg: D.cmdGoldLeg, geniePts: D.geniePts,
     rolesPerPlayer: D.rolesPerPlayer.slice(),
     roles: {

@@ -1,6 +1,6 @@
 {
  "_genere": "Généré par node outils/regles.js depuis regles/regles.md. Ne pas modifier : changer regles.md puis relancer.",
- "version": "V2.3",
+ "version": "V2.3.1",
  "date": "2026-11-24",
  "phases": 8,
  "fullMoon": 4,

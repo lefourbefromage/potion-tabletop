@@ -139,6 +139,14 @@ function fillBoard(G: GameState) {
   G.board = G.board.filter(e => e.kind !== 'free');
   while (G.board.length < G.config.boardSize && G.cmdDeck.length) G.board.unshift({ kind: 'cmd', cmd: G.cmdDeck.pop()! });
 }
+/** V2.3.1, fin du tour : chaque place laissée vide par une commande prise reçoit une nouvelle commande, à gauche. */
+function replaceTaken(G: GameState) {
+  if (!G.config.boardRefillEndTurn || G.config.reservePlaces) return;
+  const n = G.board.filter(e => e.kind === 'free').length;
+  if (!n) return;
+  G.board = G.board.filter(e => e.kind !== 'free');
+  for (let k = 0; k < n && G.cmdDeck.length; k++) G.board.unshift({ kind: 'cmd', cmd: G.cmdDeck.pop()! });
+}
 function reservedIndex(G: GameState, cmdId: string) { return G.board.findIndex(e => e.kind === 'reserved' && e.cmdId === cmdId); }
 /** La commande d'une potion en attente revient au tableau : à sa place réservée, sinon à gauche (le tableau peut alors dépasser 5 commandes jusqu'à la fin du tour de table). */
 function returnToBoard(G: GameState, cmd: Command) {
@@ -307,6 +315,7 @@ function finishTurn(G: GameState) {
       resetCauldron(cau);
     }
   }
+  replaceTaken(G);
   G.turnInRound++;
   if (G.turnInRound >= G.players.length) { endRound(G); return; }
   topUpMarket(G);
@@ -561,6 +570,7 @@ function brew(G: GameState, p: Player, a: Extract<Action, { type: 'brew' }>) {
   // pose
   if (!pendingMode) {
     if (G.config.reservePlaces) G.board[entryIdx] = { kind: 'reserved', cmdId: cmd.id, seat: p.seat };
+    else if (G.config.boardRefillEndTurn) G.board[entryIdx] = { kind: 'free' }; // remplacée à la fin du tour (replaceTaken)
     else { G.board.splice(entryIdx, 1); if (G.config.instantBoard) fillBoard(G); }
     cau.cmd = cmd;
   }
@@ -659,6 +669,12 @@ function act(G: GameState, seat: number, a: Action) {
     p.gold += G.config.sellPrice; toDiscard(G, c);
     ev(G, `${p.name} revend ${cardName(c)} (+${G.config.sellPrice} or).`, 'sell', 'all', p.seat);
     return;
+  }
+  // Ticket promo : la carte ne le limite pas à l'action marché, il sert à tout moment de son tour, même après avoir pioché ; pendant l'action marché, il passe par l'achat normal
+  if (a.type === 'buy' && a.ticket && G.step !== 'market') {
+    if (!shopsOpen(G)) fail('Le magicien est fermé à la nouvelle lune.');
+    if (!G.magician.some(c => c.id === a.card)) fail('Le Ticket promo ne sert qu\'à prendre un sort chez le magicien.');
+    return buy(G, p, a.card, true);
   }
   switch (G.step) {
     case 'main':
