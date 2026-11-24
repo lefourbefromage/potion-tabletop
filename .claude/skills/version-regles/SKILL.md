@@ -25,7 +25,7 @@ Une version = une session (un worktree, branche `regles/vX.Y`) où l'on change l
 ## Pendant la version
 
 - Chaque règle validée par Vincent : regles.md d'abord, puis le moteur (`app/rules`) si le comportement change. **Pas les cartes** : ne toucher ni à `regles/cartes.json` ni aux images tant que Vincent n'a pas fini de décider (une règle peut encore changer plusieurs fois, réécrire et réexporter les cartes à chaque fois coûte pour rien). La vérification liste les écarts de cartes « en attente » sans bloquer ; le hook ne réexporte rien et ne lance pas `verif-cartes`.
-- Noter aussitôt le changement dans l'entrée « en cours » du changelog, en une ligne du point de vue du joueur (« Voleur : +4 pts s'il finit avec 3 Objets volés »). Les essais abandonnés n'y vont pas ; une variante mesurée puis rejetée peut y figurer en une ligne sous « Essayé, non retenu » si le chiffre sert plus tard.
+- Noter aussitôt le changement dans l'entrée « en cours » du changelog, en une ligne du point de vue du joueur (« Voleur : +4 pts s'il finit avec 3 Objets volés »). Les essais abandonnés n'y vont pas, même mesurés (pas de rubrique « Essayé, non retenu », Vincent 24/11).
 
 ## Enregistrer la version (Vincent dit qu'elle est terminée)
 
