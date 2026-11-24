@@ -6,6 +6,14 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 
 <!-- Le titre de la version de regles.md (ligne « version: ») doit exister ici : « ## V2.3 — 2026-11-25 » ou « ## V2.3 — 2026-11-24 ». node outils/regles.js --verifier le contrôle. -->
 
+## V2.3.2 — en cours
+
+**Objectif** : rendre l'Eau de lune compréhensible (le chaudron vidé ne resservait qu'au tour suivant, sans que la carte le dise).
+
+**Changements par rapport à la V2.3.1**
+- Eau de lune : la potion posée avec elle est validée à la fin de votre tour (avant : tout de suite), sans décoction ; personne ne peut l'attaquer d'ici là. Le chaudron est libre au tour suivant.
+- Alchimiste, Feu vif : son Eau de lune valide la potion tout de suite, et le chaudron resert aussitôt (comme avant pour tous).
+
 ## V2.3.1 — 2026-11-24
 
 **Objectif** : la place d'une commande prise reste vide jusqu'à la fin du tour du joueur.

@@ -307,7 +307,8 @@ export function Plateau(props: PlateauProps) {
     return (
       <div key={i} className={'opp-chaudron' + (tgt ? ' cible' : '')} onClick={tgt ? () => castWith({ target: seat, cauldron: i }) : undefined}>
         {c.cmd && <Carte face={{ t: 'cmd', cmd: c.cmd }} w={60} />}
-        {c.state === 'decoct' && !c.delay && <img className="feu" src="/img/flamme.webp" alt="" />}
+        {c.state === 'decoct' && !c.delay && !c.eau && <img className="feu" src="/img/flamme.webp" alt="" />}
+        {c.eau && <img className="eau-mini" src="/img/cartes/eau.webp" alt="Eau de lune" title="Eau de lune : potion validée à la fin du tour" />}
         <StatePill c={c} />
       </div>
     );
@@ -508,7 +509,8 @@ export function Plateau(props: PlateauProps) {
                 title={pickable ? 'Choisir ce chaudron pour la potion' : undefined}>
                 {c.cmd ? <Carte face={{ t: 'cmd', cmd: c.cmd }} w={118} state={attacked && myPrompt.attack.cauldron === i ? 'target' : ''} />
                   : <div className="chaudron-vide"><Icon k="cauldron" size={40} color="rgba(241,232,212,.55)" /><span>Chaudron {nCau > 1 ? i + 1 : ''} libre</span></div>}
-                {c.state === 'decoct' && !c.delay && <img className="feu grand" src="/img/flamme.webp" alt="" />}
+                {c.state === 'decoct' && !c.delay && !c.eau && <img className="feu grand" src="/img/flamme.webp" alt="" />}
+                {c.eau && <img className="eau-mini grand" src="/img/cartes/eau.webp" alt="Eau de lune" title="Eau de lune : potion validée à la fin de votre tour" />}
                 {c.state !== 'empty' && <StatePill c={c} />}
                 {c.slots.length > 0 && (
                   <div className="ingr-poses" title="Ingrédients posés (face cachée pour les autres)">
@@ -628,7 +630,7 @@ export function Plateau(props: PlateauProps) {
                   {trCard && trFams.map(f => <button key={f} type="button" className={'fam-btn' + (trTo === f ? ' on' : '')} onClick={() => setTrTo(f)}><Icon k={f} size={16} /></button>)}
                 </span>
               )}
-              {hasEau && <label><input type="checkbox" checked={eau} onChange={e => setEau(e.target.checked)} /> Eau de lune</label>}
+              {hasEau && <label title={me.roles?.includes('alchimiste') ? 'Feu vif : validée tout de suite, le chaudron resert aussitôt' : 'Validée à la fin de votre tour, sans décoction'}><input type="checkbox" checked={eau} onChange={e => setEau(e.target.checked)} /> Eau de lune <small>({me.roles?.includes('alchimiste') ? 'validée tout de suite' : 'validée en fin de tour'})</small></label>}
               {hasPierre && isFullMoon(G) && <label><input type="checkbox" checked={pierrePL} onChange={e => setPierrePL(e.target.checked)} /> Pierre : 1 ingrédient en moins</label>}
             </div>
           )}
@@ -772,6 +774,7 @@ function Portrait(p: {
 
 function StatePill({ c }: { c: GameView['players'][number]['cauldrons'][number] }) {
   if (c.state === 'pending') return <span className="etat" style={{ background: '#F0927E' }} title="Commande en attente après une Surchauffe : chaudron vide, ingrédients revenus en main"><Icon k="flame" size={12} color="#1B2233" sw={2.4} />En attente</span>;
+  if (c.eau) return <span className="etat" style={{ background: '#C9B8F0' }} title="Posée avec l'Eau de lune : validée à la fin du tour, personne ne peut l'attaquer d'ici là"><Icon k="moon" size={12} color="#1B2233" sw={2.4} />Validée en fin de tour</span>;
   if (c.delay) return <span className="etat" style={{ background: '#9ED6EA' }}><Icon k="snow" size={12} color="#1B2233" sw={2.4} />Retardée {c.delay}</span>;
   return <span className="etat" style={{ background: '#F0B35A' }}><Icon k="flame" size={12} color="#1B2233" sw={2.4} />En décoction</span>;
 }

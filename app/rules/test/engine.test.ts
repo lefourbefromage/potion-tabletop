@@ -281,6 +281,26 @@ describe('règles', () => {
     expect(G.cmdDeck[0].id).toBe(oldest);
   });
 
+  it('Eau de lune (V2.3.2) : la potion est validée à la fin du tour, le chaudron est libre au tour suivant', () => {
+    let G = clearPrompts(start(2, 13));
+    const s0 = G.current;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    const { ei, cmd } = firstCmd(G);
+    const cards = cardsFor(cmd, 'e');
+    G.players[s0].hand.push(...cards, { t: 'bonus', k: 'eau', id: 'eau-test' } as never);
+    const before = G.players[s0].prestige;
+    G = clearPrompts(act(G, { type: 'brew', cauldron: 0, entry: ei, cards: cards.map(c => c.id), eau: true }));
+    const cau = G.players[s0].cauldrons[0];
+    expect(cau.state).toBe('decoct');
+    expect(cau.eau).toBe(true);
+    expect(G.players[s0].prestige).toBe(before);
+    G = act(G, { type: 'endTurn' });
+    if (G.prompts[0]?.kind === 'discard') G = act(G, { type: 'discard', cards: G.players[G.prompts[0].seat].hand.slice(0, G.prompts[0].n).map(c => c.id) });
+    expect(G.players[s0].prestige).toBeGreaterThan(before);
+    expect(G.players[s0].done.some(c => c.id === cmd.id)).toBe(true);
+    expect(G.players[s0].cauldrons[0].state).toBe('empty');
+  });
+
   it('sorts : défausse à part, remélangée quand la pile est vide ; étals complétés après chaque joueur', () => {
     let G = clearPrompts(start(3, 12));
     const a = G.current;

@@ -103,6 +103,9 @@
 .opp-chaudron.cible:hover .carte { outline: 4px solid var(--cible); box-shadow: 0 0 24px 6px rgba(224,72,58,.8); }
 .feu { position: absolute; right: -22px; top: 20px; width: 30px; height: 46px; object-fit: contain; pointer-events: none; }
 .feu.grand { right: auto; left: 38px; top: 136px; width: 44px; height: 66px; }
+/* Eau de lune posée avec la potion (V2.3.2) : la carte en petit, penchée sur le côté de la recette */
+.eau-mini { position: absolute; right: -18px; top: 14px; width: 30px; border-radius: 3px; transform: rotate(12deg); box-shadow: 0 3px 8px rgba(0,0,0,.55), 0 0 10px rgba(201,184,240,.7); pointer-events: auto; z-index: 3; }
+.eau-mini.grand { right: -26px; top: 22px; width: 52px; border-radius: 5px; }
 .etat { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--nuit-2); border-radius: 999px; padding: 1px 8px; z-index: 2; }
 .chaudron-vide { width: 118px; height: 165px; box-sizing: border-box; border: 2px dashed rgba(241,232,212,.5); border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: rgba(241,232,212,.75); text-align: center; }
 .chaudron-vide.petit { width: 60px; height: 84px; }
