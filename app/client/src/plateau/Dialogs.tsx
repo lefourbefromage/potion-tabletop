@@ -171,7 +171,7 @@ function Archimage({ V, viewer, card, castWith, spellParams, act, take, pick, se
       <Carte face={card} w={126} />
       <div className="colonne">
         <h2>Sort gratuit de l'Archimage : {SORT_NAME[k]}</h2>
-        <p>À lancer tout de suite, sinon il repart sous la pile.{k === 'troc' ? ` Troc : ${take ? 'objet choisi' : 'cliquez sur un objet de la boutique'}, paiement ${sel.length} carte(s) de la main.` : ''}{k === 'fouille' ? ` Fouille : ${pick.length} carte(s) choisie(s) dans la défausse.` : ''}{reactOnly ? ' Ce sort ne sert qu’en réaction à une attaque : il ne peut pas être lancé maintenant.' : ''}</p>
+        <p>À lancer tout de suite{canBook ? ' ou à inscrire au grimoire' : ''}, sinon il est défaussé.{k === 'troc' ? ` Troc : ${take ? 'objet choisi' : 'cliquez sur un objet de la boutique'}, paiement ${sel.length} carte(s) de la main.` : ''}{k === 'fouille' ? ` Fouille : ${pick.length} carte(s) choisie(s) dans la défausse.` : ''}{reactOnly ? ' Ce sort ne sert qu’en réaction à une attaque : il ne peut pas être lancé maintenant.' : ''}</p>
         <div className="ligne-btns">
           {attack && !needCau && others.map(o => <button key={o.seat} type="button" className="btn rouge" onClick={() => castWith({ target: o.seat })}>Viser {o.name}</button>)}
           {needCau && others.flatMap(o => o.cauldrons.map((c, i) => c.state === 'decoct' && (
