@@ -46,7 +46,7 @@
   "roles": {
     "necromancien": {
       "cle": "necromancien",
-      "valide": false,
+      "valide": true,
       "fr": {
         "titre": "Nécromancien",
         "pouvoir": [
@@ -71,7 +71,7 @@
     "_style": "Titre : Pirata One Regular (docs/da/polices), sans gras. Texte : serif Constantia, mots-clés en gras, 7 pt minimum. Validé par Vincent le 19/11.",
     "archimage": {
       "cle": "archimage",
-      "valide": false,
+      "valide": true,
       "fr": {
         "titre": "Archimage",
         "pouvoir": [
@@ -93,7 +93,7 @@
     },
     "alchimiste": {
       "cle": "alchimiste",
-      "valide": false,
+      "valide": true,
       "fr": {
         "titre": "Alchimiste",
         "pouvoir": [
@@ -117,7 +117,7 @@
     },
     "glaneuse": {
       "cle": "glaneuse",
-      "valide": false,
+      "valide": true,
       "fr": {
         "titre": "Glaneuse",
         "pouvoir": [
@@ -141,7 +141,7 @@
     },
     "voleur": {
       "cle": "voleur",
-      "valide": false,
+      "valide": true,
       "fr": {
         "titre": "Voleur",
         "pouvoir": [
@@ -159,7 +159,7 @@
     },
     "ingenieuse": {
       "cle": "ingenieuse",
-      "valide": false,
+      "valide": true,
       "fr": {
         "titre": "Ingénieuse",
         "pouvoir": [
@@ -181,7 +181,7 @@
     },
     "radine": {
       "cle": "radine",
-      "valide": false,
+      "valide": true,
       "fr": {
         "titre": "Radine",
         "pouvoir": [
