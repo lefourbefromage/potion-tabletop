@@ -344,6 +344,21 @@ describe('règles', () => {
     expect(G.players[t].gold).toBe(goldT);
   });
 
+  it('Glaneuse : revend plusieurs cartes d\'un coup (+1 or chacune), refuse tout si une carte manque', () => {
+    let G = clearPrompts(start(2, 10));
+    const s = G.current;
+    G.players[s].roles = ['glaneuse'];
+    G = clearPrompts(act(G, { type: 'draw' }));
+    const hand = G.players[s].hand;
+    const ids = hand.slice(0, 2).map(c => c.id);
+    expect(() => act(G, { type: 'sell', cards: [ids[0], 'absente'] })).toThrow(/main/);
+    const gold = G.players[s].gold, n = hand.length, disc = G.discard.length;
+    G = act(G, { type: 'sell', cards: ids });
+    expect(G.players[s].gold).toBe(gold + 2 * G.config.sellPrice);
+    expect(G.players[s].hand).toHaveLength(n - 2);
+    expect(G.discard.length).toBe(disc + 2);
+  });
+
   it('Radine : autant d\'Items rangés ou repris que voulu, +1 pièce par Item au coffre au début du tour', () => {
     let G = clearPrompts(start(2, 10));
     const s = G.current;

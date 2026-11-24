@@ -229,7 +229,7 @@ export type Action =
       eau?: boolean;
     }
   | { type: 'emptyCauldron'; cauldron: number }
-  | { type: 'sell'; card: string }
+  | { type: 'sell'; cards: string[] }
   /** Bourse de composants gardée en main : l'ouvrir (pendant son tour, à tout moment) */
   | { type: 'openBourse'; card: string }
   /** Radine : ranger 1 Item de la main dans le coffre, ou en reprendre 1 (1 fois par tour) */

@@ -655,9 +655,15 @@ function act(G: GameState, seat: number, a: Action) {
   if (a.type === 'book') return bookStore(G, p, a.card);
   if (a.type === 'sell') {
     if (!hasRole(p, 'glaneuse')) fail('Seule la Glaneuse peut revendre.');
-    const c = takeFromHand(p, a.card);
-    p.gold += G.config.sellPrice; toDiscard(G, c);
-    ev(G, `${p.name} revend ${cardName(c)} (+${G.config.sellPrice} or).`, 'sell', 'all', p.seat);
+    const ids = [...new Set(a.cards)];
+    if (!ids.length) fail('Aucune carte à revendre.');
+    if (ids.some(id => !p.hand.some(c => c.id === id))) fail('Cette carte n\'est pas dans votre main.');
+    const sold = ids.map(id => takeFromHand(p, id));
+    const gain = sold.length * G.config.sellPrice;
+    p.gold += gain; sold.forEach(c => toDiscard(G, c));
+    const names = sold.map(cardName);
+    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}` : names[0];
+    ev(G, `${p.name} revend ${list} (+${gain} or).`, 'sell', 'all', p.seat);
     return;
   }
   switch (G.step) {
