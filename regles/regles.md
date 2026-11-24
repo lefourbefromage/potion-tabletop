@@ -1,6 +1,6 @@
 # Potion — Règles
 
-<!-- version: V2.3.1 | 2026-11-24 -->
+<!-- version: V2.3.2 | 2026-11-24 -->
 
 **Ce fichier est la seule référence des règles.** Toute décision de règle s'écrit ici d'abord. Le moteur du jeu (l'appli, qui sert aussi aux simulations) lit ses chiffres dans les tableaux marqués `donnees` (via `regles/donnees.json`, généré par `node outils/regles.js`). Les textes des cartes (`regles/cartes.json`) et le doc en ligne doivent suivre ce fichier ; `node outils/regles.js --verifier` signale les écarts.
 
@@ -85,7 +85,7 @@ Si vous êtes bloqué, vous pouvez **vider votre chaudron** pendant votre tour :
 
 Une commande rapporte ainsi de 4 à 21 points de prestige. La liste des 35 commandes est en fin de document.
 
-Chaque joueur a un seul chaudron, donc une seule potion en décoction à la fois. L'objet Chaudron en donne un 2e. Personne ne peut en avoir plus de 2. On pose au plus une potion par chaudron et par tour : un chaudron vidé par une validation immédiate (Eau de lune, nouvelle lune) ne resert qu'au tour suivant, sauf pour l'Alchimiste.
+Chaque joueur a un seul chaudron, donc une seule potion en décoction à la fois. L'objet Chaudron en donne un 2e. Personne ne peut en avoir plus de 2. On pose au plus une potion par chaudron et par tour : un chaudron vidé par une validation immédiate (nouvelle lune) ne resert qu'au tour suivant, sauf pour l'Alchimiste.
 
 ## Le marché
 
@@ -104,7 +104,7 @@ Les sorts achetés chez le magicien sont vus de tous. Ceux que vous piochez rest
 | Bourse de composants | 4 | 3 | Reste en main (compte dans les 7 cartes). Quand vous le souhaitez, défaussez-la et piochez 4 cartes Items. |
 | Ticket promo | 3 | 1 | Achetez 1 sort gratuitement chez le magicien, puis défaussez le ticket. |
 | Chaudron | 2 | 3 | Un 2e chaudron : 2 potions en décoction en même temps. |
-| Eau de lune | 2 | 3 | Ingrédient optionnel : posée avec une potion, elle la valide tout de suite, sans décoction. Pleine lune : reprenez en main 1 de ses ingrédients, tiré au hasard. |
+| Eau de lune | 2 | 3 | Ingrédient optionnel : posée avec une potion, elle la valide à la fin de votre tour, sans décoction (personne ne peut l'attaquer d'ici là). Pleine lune : reprenez en main 1 de ses ingrédients, tiré au hasard. |
 | Pierre philosophale | 1 | 7 | Reste en main (compte dans les 7 cartes, peut être volée). Une fois par tour : utilisez 1 ingrédient comme un autre pour une potion, jamais comme un Légendaire. Pleine lune : validez une potion avec 1 ingrédient en moins. |
 | Génie en bouteille | 1 | 5 | Unique. Se joue dès que vous l'obtenez (pioché ou acheté), puis est retiré du jeu. Au choix : Fortune, gagnez 8 points de prestige ; OU Vœu, révélez la première commande de la pioche des commandes et validez-la gratuitement. Pas d'effet de pleine lune. |
 
@@ -160,7 +160,7 @@ Au début de la pleine lune, chaque joueur tire un rôle au hasard et le garde s
 | Voleur | Larcin : chaque tour, en plus de son action, il prend gratuitement 1 carte de son choix chez le commerçant (jamais un Légendaire ; rien pendant la nouvelle lune, quand le marché est fermé). | 2 points par carte dans sa main (sorts compris). |
 | Radine | Coffre fort : jusqu'à 4 Items posés face cachée devant elle (les autres joueurs n'en voient pas le contenu), intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range et en reprend autant d'Items qu'elle veut. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Item au coffre. Marchandage : chaque carte qu'elle achète au marché lui coûte 1 pièce de moins (jamais moins de 1 pièce). | 1 point par pièce gardée. |
 | Archimage | Prescience : au début de chacun de ses tours, il pioche 1 sort gratuit et peut le lancer tout de suite, en plus de son sort du tour, ou l'inscrire dans son grimoire. Sinon, il le défausse. Grimoire : à son tour, il inscrit autant de sorts de sa main qu'il veut dans son grimoire en les glissant face cachée sous sa carte Rôle ; un seul exemplaire de chaque sort, et un sort inscrit y reste jusqu'à la fin. | 3 points par sort inscrit dans son grimoire. |
-| Alchimiste | Transmutation : une fois par tour, il utilise 1 ingrédient comme un autre, Légendaire compris (la Pierre philosophale, elle, ne fait jamais de Légendaire). Feu vif : un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt. | 2 points par difficulté différente validée (Simple, Rare, Épique, Légendaire) ; +2 points en plus s'il a validé les 4. |
+| Alchimiste | Transmutation : une fois par tour, il utilise 1 ingrédient comme un autre, Légendaire compris (la Pierre philosophale, elle, ne fait jamais de Légendaire). Feu vif : son Eau de lune valide la potion tout de suite (pas à la fin du tour), et un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt. | 2 points par difficulté différente validée (Simple, Rare, Épique, Légendaire) ; +2 points en plus s'il a validé les 4. |
 | Nécromancien | Goule : au début de chacun de ses tours, elle lui montre 2 cartes tirées au hasard dans la défausse, Légendaires compris ; il en prend 1 et l'autre retourne dans la défausse (s'il n'y a qu'une carte, il la prend ; si la défausse est vide, le dessus de la pioche Items). Il peut garder la carte prise ou la revendre 1 pièce. Rituel : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire. | 1 point par Occulte demandé par ses commandes validées. |
 
 ## Fin de partie et décompte

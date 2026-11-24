@@ -39,6 +39,8 @@ export type Cauldron = {
   emptiedThisTurn: boolean;
   /** commande en attente créée depuis le dernier début de tour du joueur (ne périme pas encore) */
   pendingFresh: boolean;
+  /** V2.3.2 : potion posée avec l'Eau de lune, validée à la fin du tour du joueur */
+  eau?: boolean;
 };
 
 export type Player = {
@@ -156,6 +158,8 @@ export type Config = {
   instantBoard: boolean;
   /** V2.3.1 : la place d'une commande prise reste vide jusqu'à la fin du tour du joueur, puis une nouvelle arrive à gauche (false = remplacée tout de suite) */
   boardRefillEndTurn: boolean;
+  /** V2.3.2 : l'Eau de lune valide la potion à la fin du tour du joueur (false = tout de suite ; l'Alchimiste valide toujours tout de suite) */
+  eauEndTurn: boolean;
   /** 20/11 : les étals sont complétés après le tour de chaque joueur */
   marketTopUp: boolean;
   cmdGold: number;
