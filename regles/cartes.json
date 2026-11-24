@@ -186,7 +186,7 @@
         "titre": "Radine",
         "pouvoir": [
           "**Coffre fort** : jusqu'à 4 Items face cachée, protégés du vol. Chacun rapporte {piece:1} en début de tour.",
-          "**Marchandage** : {piece:1} de réduction par achat (min. {piece:1})."
+          "**Marchandage** : {piece:1} de réduction (min. {piece:1})."
         ],
         "fin": "+{pts:1} par pièce."
       },
@@ -194,7 +194,7 @@
         "titre": "Miser",
         "pouvoir": [
           "**Safe**: up to 4 Items face down, protected from theft. Each earns {piece:1} at the start of your turn.",
-          "**Haggling**: {piece:1} off each purchase (min. {piece:1})."
+          "**Haggling**: {piece:1} discount (min. {piece:1})."
         ],
         "fin": "+{pts:1} per coin."
       },
