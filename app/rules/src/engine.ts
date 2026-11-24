@@ -404,7 +404,7 @@ function castSpell(G: GameState, p: Player, card: SortCard, params: CastParams, 
       if (!exposed.includes(cauldron!)) fail('Ce chaudron n\'a pas de potion en décoction.');
     }
     remove();
-    ev(G, `${p.name} lance ${SORT_NAME[ak]} sur ${tgt.name}${free ? ' (sort gratuit de l\'Archimage)' : ''}.`, 'attack', 'all', p.seat, { attacker: p.seat, target: tgt.seat, k: ak });
+    ev(G, `${p.name} lance ${SORT_NAME[ak]} sur ${tgt.name}${free ? ' (sort gratuit de l\'Archimage)' : ''}.`, 'attack', 'all', p.seat, { attacker: p.seat, target: tgt.seat, k: ak, pl, cmd: cauldron != null ? tgt.cauldrons[cauldron].cmd : undefined });
     startAttack(G, { attacker: p.seat, target: tgt.seat, k: ak, pl, cauldron });
     return;
   }
@@ -460,7 +460,7 @@ function startAttack(G: GameState, ctx: AttackCtx) {
   const perm = PERM_FOR[ctx.k];
   if (perm && tgt.perms.some(c => c.k === perm) && !(G.config.roles.voleurIgnoresPerm && hasRole(att, 'voleur'))) {
     ctx.perm = true;
-    ev(G, `${tgt.name} est protégé par ${SORT_NAME[perm]}.`, 'blocked');
+    ev(G, `${tgt.name} est protégé par ${SORT_NAME[perm]}.`, 'blocked', 'all', undefined, { perm });
     askCounter(G, ctx);
     return;
   }
@@ -758,7 +758,7 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
       if (c.t !== 'sort' || c.k !== DEF_FOR[ctx.k]) fail(`Seul ${SORT_NAME[DEF_FOR[ctx.k]]} annule cette attaque.`);
       toDiscard(G, takeFromHand(p, c.id));
       ctx.defense = (c as SortCard).k;
-      ev(G, `${p.name} se défend avec ${SORT_NAME[ctx.defense]}.`, 'defense');
+      ev(G, `${p.name} se défend avec ${SORT_NAME[ctx.defense]}.`, 'defense', 'all', p.seat, { k: ctx.defense });
       askCounter(G, ctx);
       return;
     }

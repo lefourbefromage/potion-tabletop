@@ -10,6 +10,7 @@ import { Carte, type CardFace, type CardState } from './Carte';
 import { Icon } from './Icon';
 import { Dialogs } from './Dialogs';
 import { Carrefour } from './Carrefour';
+import { Duel } from './Duel';
 import { SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, type SortFam } from './texts';
 import './plateau.css';
 
@@ -31,6 +32,8 @@ export type PlateauProps = {
   onQuit: () => void;
   onSeat: (seat: number, kind: SeatKind) => void;
   onTextView: () => void;
+  /** une animation d'attaque se joue : les IA attendent */
+  onHold?: (hold: boolean) => void;
 };
 
 const W = 1440, H = 900;
@@ -161,6 +164,8 @@ export function Plateau(props: PlateauProps) {
   const act = props.onAction;
   const prompt = V.prompts[0];
   const myPrompt = prompt && prompt.seat === viewer && !('hidden' in prompt) ? prompt : null;
+  // la réponse à une attaque se fait dans le Duel, pas dans une fenêtre
+  const duelPrompt = myPrompt?.kind === 'react' || myPrompt?.kind === 'counter';
   const myTurn = !V.prompts.length && V.current === viewer && V.step !== 'over';
   const free = myTurn && V.step === 'free';
   const market = myTurn && V.step === 'market';
@@ -187,6 +192,14 @@ export function Plateau(props: PlateauProps) {
     give: spell?.k === 'troc' ? give : undefined,
     pick: spell?.k === 'fouille' ? pick : undefined,
   });
+
+  // marché retourné (dos des planches) : à la nouvelle lune, ou quand le joueur actif a choisi de piocher ce tour-ci.
+  // La Boutique se rouvre le temps d'un Troc ou d'un Larcin, qui y prennent une carte.
+  const lastMain = [...V.events].reverse().find(e => e.seat === V.current && (e.type === 'draw' || e.type === 'market'));
+  const drewThisTurn = V.step === 'free' && lastMain?.type === 'draw';
+  const shopClosed = !shopsOpen(G) || drewThisTurn;
+  const boutiqueClosed = shopClosed && !(shopsOpen(G) && (spell?.k === 'troc' || myPrompt?.kind === 'larcin'));
+  const closedTxt = !shopsOpen(G) ? 'à la nouvelle lune' : 'ce tour-ci';
 
   // chaudrons où poser une potion
   const usable = me.cauldrons.map((c, i) => (c.state === 'empty' && !c.usedThisTurn && (!c.emptiedThisTurn || V.alchiReuseLeft > 0) ? i : -1)).filter(i => i >= 0);
@@ -409,7 +422,8 @@ export function Plateau(props: PlateauProps) {
           })}
 
           {/* ===== Boutique (commerçant) ===== */}
-          <section className={'etal boutique' + (market || myPrompt?.kind === 'larcin' || spell?.k === 'troc' ? ' actif' : '')} aria-label="Boutique">
+          <section className={'etal boutique' + (market || myPrompt?.kind === 'larcin' || spell?.k === 'troc' ? ' actif' : '') + (boutiqueClosed ? ' retourne' : '')} aria-label={boutiqueClosed ? `Boutique fermée ${closedTxt}` : 'Boutique'}>
+            <div className="etal-dos" aria-hidden="true"><span>Boutique</span><small>Fermée {closedTxt}</small></div>
             <h2>Boutique</h2>
             {!shopsOpen(G) ? <p className="ferme">Fermée à la nouvelle lune</p> : (
               <div className="etal-grille">
@@ -428,7 +442,8 @@ export function Plateau(props: PlateauProps) {
           </section>
 
           {/* ===== Magicien ===== */}
-          <section className={'etal magicien' + (market ? ' actif' : '')} aria-label="Magicien">
+          <section className={'etal magicien' + (market ? ' actif' : '') + (shopClosed ? ' retourne' : '')} aria-label={shopClosed ? `Magicien fermé ${closedTxt}` : 'Magicien'}>
+            <div className="etal-dos" aria-hidden="true"><span>Magicien</span><small>Fermé {closedTxt}</small></div>
             <h2>Magicien</h2>
             {!shopsOpen(G) ? <p className="ferme">Fermé à la nouvelle lune</p> : (
               <div className="etal-colonne">
@@ -602,12 +617,14 @@ export function Plateau(props: PlateauProps) {
 
           {/* ===== Fenêtres ===== */}
           <Dialogs
-            V={V} G={G} viewer={viewer} prompt={myPrompt} sel={sel} act={act} castWith={castWith} spellParams={spellParams}
+            V={V} G={G} viewer={viewer} prompt={duelPrompt ? null : myPrompt} sel={sel} act={act} castWith={castWith} spellParams={spellParams}
             take={take} setTake={setTake} pick={pick} setPick={setPick}
             basket={basket} setBasket={setBasket} basketCost={basketCost} hasTicket={hasTicket} market={market}
             revealRole={revealRole} onRoleSeen={() => setSeenRoles(s => [...s, roleKey])}
             onExport={props.onExport} onQuit={props.onQuit}
           />
+          {/* attaques : animation et réponse (défense, contre) */}
+          <Duel V={V} viewer={viewer} prompt={myPrompt} act={act} onHold={props.onHold} />
 
           {spell?.k === 'fouille' && !revealRole && (
             <div className="popover defausse-vue" role="dialog" aria-label="Fouille" onClick={e => e.stopPropagation()}>
