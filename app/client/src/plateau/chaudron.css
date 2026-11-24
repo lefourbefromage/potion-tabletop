@@ -43,7 +43,11 @@
   100% { transform: none; }
 }
 
-/* validée tout de suite (Eau de lune, nouvelle lune) : le contenu s'envole */
+/* posée avec l'Eau de lune (validée à la fin du tour) : pas de feu, une lueur de lune et des bulles pâles */
+.mon-chaudron.lunaire .chaudron-calque.arriere { filter: drop-shadow(0 6px 8px rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(201,184,240,.75)); }
+.mon-chaudron.lunaire .bulles i { background: radial-gradient(circle at 35% 30%, #fff 0 18%, rgba(200,215,255,.85) 40%, rgba(140,150,230,.55) 100%); box-shadow: 0 0 8px rgba(201,184,240,.8); animation-duration: 2.6s; }
+
+/* potion validée (tout de suite, en fin de tour ou en fin de décoction) : le contenu s'envole */
 .mon-chaudron.envol .ingr-dedans > div, .mon-chaudron.envol .epingle > div { animation: envol var(--t-envol) ease-in both; }
 @keyframes envol { to { transform: translateY(-70px) scale(.8); opacity: 0; filter: brightness(1.8); } }
 

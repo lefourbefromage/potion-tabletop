@@ -309,7 +309,8 @@ export function Plateau(props: PlateauProps) {
     return (
       <div key={i} className={'opp-chaudron' + (tgt ? ' cible' : '')} onClick={tgt ? () => castWith({ target: seat, cauldron: i }) : undefined}>
         {c.cmd && <Carte face={{ t: 'cmd', cmd: c.cmd }} w={60} />}
-        {c.state === 'decoct' && !c.delay && <img className="feu" src="/img/flamme.webp" alt="" />}
+        {c.state === 'decoct' && !c.delay && !c.eau && <img className="feu" src="/img/flamme.webp" alt="" />}
+        {c.eau && <img className="eau-mini" src="/img/cartes/eau.webp" alt="Eau de lune" title="Eau de lune : potion validée à la fin du tour" />}
         <StatePill c={c} />
       </div>
     );
@@ -352,7 +353,7 @@ export function Plateau(props: PlateauProps) {
   }));
 
   // ---- lancement d'une commande : on compare avec le rendu précédent (même joueur vu) ----
-  // un chaudron passe en décoction, ou une commande est validée tout de suite (Eau de lune, nouvelle lune) :
+  // un chaudron passe en décoction, ou une commande est validée tout de suite (Eau de lune de l'Alchimiste, nouvelle lune) :
   // la commande arrivée quitte le tableau, les ingrédients posés sautent depuis leur place dans la main
   const [launch, setLaunch] = useState<Lancement | null>(null);
   const [fondu, setFondu] = useState<{ key: number; cmd: Command; pos: number } | null>(null);
@@ -387,7 +388,12 @@ export function Plateau(props: PlateauProps) {
     // potion validée tout de suite : le chaudron est déjà vide, on rejoue tout depuis la main d'avant
     if (me.done.length > p.done) {
       const cmd = me.done[me.done.length - 1];
-      if (p.cauldrons.some(c => c.state === 'decoct' && c.cmd?.id === cmd.id)) return; // décoction arrivée à terme
+      // décoction arrivée à terme, ou Eau de lune validée à la fin du tour : le contenu s'envole
+      const fini = p.cauldrons.findIndex(c => c.state === 'decoct' && c.cmd?.id === cmd.id);
+      if (fini >= 0) {
+        setLaunch({ key, cauldron: fini, newCard: false, phase: 'envol', from: {}, newBonus: [], instant: contenuDe(p.cauldrons[fini]) });
+        return;
+      }
       const fromBoard = p.board.some(e => e.kind === 'cmd' && e.cmd.id === cmd.id);
       let i = p.cauldrons.findIndex(c => c.cmd?.id === cmd.id);
       if (i < 0 && !fromBoard) return;
@@ -589,7 +595,8 @@ export function Plateau(props: PlateauProps) {
             const lancement = launch?.cauldron === i ? launch : null;
             return (
               <Chaudron key={i} left={cauLeft(i)} top={CAU_TOP} w={cauW} contenu={lancement?.instant ?? contenuDe(c)} launch={lancement}
-                lit={(c.state === 'decoct' && !c.delay && !lancement) || lancement?.phase === 'lit'}
+                lit={(c.state === 'decoct' && !c.delay && !c.eau && !lancement) || lancement?.phase === 'lit'}
+                lunaire={!!c.eau && !lancement}
                 cardState={attacked && myPrompt.attack.cauldron === i ? 'target' : ''}
                 className={completes || (pickable && brewCau === i) ? 'cible-bleue' : ''}
                 onClick={completes ? () => brew(i) : pickable ? () => setCauPick(i) : undefined}
@@ -709,7 +716,7 @@ export function Plateau(props: PlateauProps) {
                   {trCard && trFams.map(f => <button key={f} type="button" className={'fam-btn' + (trTo === f ? ' on' : '')} onClick={() => setTrTo(f)}><Icon k={f} size={16} /></button>)}
                 </span>
               )}
-              {hasEau && <label><input type="checkbox" checked={eau} onChange={e => setEau(e.target.checked)} /> Eau de lune</label>}
+              {hasEau && <label title={me.roles?.includes('alchimiste') ? 'Feu vif : validée tout de suite, le chaudron resert aussitôt' : 'Validée à la fin de votre tour, sans décoction'}><input type="checkbox" checked={eau} onChange={e => setEau(e.target.checked)} /> Eau de lune <small>({me.roles?.includes('alchimiste') ? 'validée tout de suite' : 'validée en fin de tour'})</small></label>}
               {hasPierre && isFullMoon(G) && <label><input type="checkbox" checked={pierrePL} onChange={e => setPierrePL(e.target.checked)} /> Pierre : 1 ingrédient en moins</label>}
             </div>
           )}
@@ -851,18 +858,23 @@ function Portrait(p: {
   );
 }
 
-/** Ce que montre mon chaudron : la recette, les ingrédients debout dedans, les bonus épinglés (Pierre qui remplace un ingrédient). */
+/** Ce que montre mon chaudron : la recette, les ingrédients debout dedans, les bonus épinglés (Pierre qui remplace un ingrédient, Eau de lune). */
 function contenuDe(c: GameView['players'][number]['cauldrons'][number]): Contenu {
   const ings = c.slots.filter((s): s is Extract<Card, { t: 'ing' }> => s.t === 'ing');
   return {
     cmd: c.cmd,
     ings: ings.filter(s => !s.ghost),
-    bonus: ings.filter(s => s.ghost).map(s => ({ id: 'pierre-' + s.id, t: 'bonus', k: 'pierre' }) as Card),
+    bonus: [
+      ...ings.filter(s => s.ghost).map(s => ({ id: 'pierre-' + s.id, t: 'bonus', k: 'pierre' }) as Card),
+      // V2.3.2 : l'Eau de lune reste épinglée jusqu'à la validation, à la fin du tour
+      ...(c.eau ? [{ id: 'eau-' + c.cmd?.id, t: 'bonus', k: 'eau' } as Card] : []),
+    ],
   };
 }
 
 function StatePill({ c }: { c: GameView['players'][number]['cauldrons'][number] }) {
   if (c.state === 'pending') return <span className="etat" style={{ background: '#F0927E' }} title="Commande en attente après une Surchauffe : chaudron vide, ingrédients revenus en main"><Icon k="flame" size={12} color="#1B2233" sw={2.4} />En attente</span>;
+  if (c.eau) return <span className="etat" style={{ background: '#C9B8F0' }} title="Posée avec l'Eau de lune : validée à la fin du tour, personne ne peut l'attaquer d'ici là"><Icon k="moon" size={12} color="#1B2233" sw={2.4} />Validée en fin de tour</span>;
   if (c.delay) return <span className="etat" style={{ background: '#9ED6EA' }}><Icon k="snow" size={12} color="#1B2233" sw={2.4} />Retardée {c.delay}</span>;
   return <span className="etat" style={{ background: '#F0B35A' }}><Icon k="flame" size={12} color="#1B2233" sw={2.4} />En décoction</span>;
 }

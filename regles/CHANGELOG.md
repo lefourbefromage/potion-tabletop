@@ -6,6 +6,31 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 
 <!-- Le titre de la version de regles.md (ligne « version: ») doit exister ici : « ## V2.3 — 2026-11-25 » ou « ## V2.3 — 2026-11-24 ». node outils/regles.js --verifier le contrôle. -->
 
+## V2.3.2 — 2026-11-24
+
+**Objectif** : rendre l'Eau de lune compréhensible (le chaudron vidé ne resservait qu'au tour suivant, sans que la carte le dise).
+
+**Changements par rapport à la V2.3.1**
+- Eau de lune : la potion posée avec elle est validée à la fin de votre tour (avant : tout de suite), sans décoction ; personne ne peut l'attaquer d'ici là. Le chaudron est libre au tour suivant.
+- Alchimiste, Feu vif : son Eau de lune valide la potion tout de suite, et le chaudron resert aussitôt (comme avant pour tous).
+- Cartes : Eau de lune (« valide une potion à la fin de votre tour, sans décoction », avant : « dès que sa décoction est lancée ») et Alchimiste (Feu vif).
+
+**Équilibre mesuré** (3 000 parties, 7 rôles ensemble, % de victoire à 2/3/4/5 joueurs ; part équitable 50/33/25/20 ; entre parenthèses, la V2.3.1)
+
+| Rôle | 2 j | 3 j | 4 j | 5 j | État |
+|---|---|---|---|---|---|
+| Ingénieuse | 43 (43) | 31 (32) | 22 (23) | 18 (19) | OK, un peu bas à 2 j |
+| Glaneuse | 45 (45) | 30 (30) | 25 (25) | 18 (18) | OK, un peu bas à 2 j |
+| Voleur | 53 (53) | 35 (36) | 27 (28) | 23 (23) | OK, en haut de la marge à 5 j |
+| Radine | 54 (55) | 36 (35) | 25 (24) | 19 (19) | OK |
+| Archimage | 46 (46) | 32 (32) | 25 (25) | 21 (21) | OK |
+| Alchimiste | 55 (55) | 36 (36) | 25 (25) | 20 (20) | OK |
+| Nécromancien | 53 (53) | 34 (34) | 26 (26) | 20 (20) | OK |
+
+L'équilibre ne bouge pas (1 point au plus) : l'IA joue peu l'Eau de lune, et presque toujours sur une grosse commande. Score moyen et bonus inchangés : 93/89/69/65, bonus 23,1/22,5/10,4/10,1.
+
+**Empreinte** (`node outils/empreinte.js`) : `1509768cbb104fa657cda5bc538501d0ab8759b1`.
+
 ## V2.3.1 — 2026-11-24
 
 **Objectif** : la place d'une commande prise reste vide jusqu'à la fin du tour du joueur.

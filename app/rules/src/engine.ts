@@ -45,7 +45,7 @@ function newCauldron(): Cauldron {
   return { state: 'empty', cmd: null, slots: [], asFam: {}, delay: 0, usedThisTurn: false, emptiedThisTurn: false, pendingFresh: false };
 }
 function resetCauldron(c: Cauldron) {
-  c.state = 'empty'; c.cmd = null; c.slots = []; c.asFam = {}; c.delay = 0; c.pendingFresh = false;
+  c.state = 'empty'; c.cmd = null; c.slots = []; c.asFam = {}; c.delay = 0; c.pendingFresh = false; delete c.eau;
 }
 
 // ---------- pioches ----------
@@ -184,18 +184,30 @@ function validate(G: GameState, p: Player, cau: Cauldron | null, cmd: Command, h
   real.forEach(s => toDiscard(G, s));
 }
 
+/** Eau de lune : (pleine lune) 1 ingrédient repris au hasard, puis validation ; le chaudron ne resert qu'au tour suivant (sauf Alchimiste). */
+function eauValidate(G: GameState, p: Player, cau: Cauldron) {
+  const cmd = cau.cmd!;
+  if (isFullMoon(G)) {
+    const real = cau.slots.filter(s => !s.ghost);
+    if (real.length) { const s = real[randInt(G, real.length)]; cau.slots.splice(cau.slots.indexOf(s), 1); p.hand.push(s); ev(G, `Pleine lune : ${p.name} reprend un ingrédient (${FAM_NAME[s.f]}).`, 'eau'); }
+  }
+  cau.emptiedThisTurn = true;
+  validate(G, p, cau, cmd, 'Eau de lune');
+}
+
 function onPosed(G: GameState, p: Player, cau: Cauldron, eau: boolean) {
   const cmd = cau.cmd!;
   if (isLastPhase(G)) { cau.emptiedThisTurn = true; validate(G, p, cau, cmd, 'nouvelle lune'); return; }
   if (eau) {
     const ei = p.hand.findIndex(c => c.t === 'bonus' && c.k === 'eau');
     toDiscard(G, p.hand.splice(ei, 1)[0]);
-    if (isFullMoon(G)) {
-      const real = cau.slots.filter(s => !s.ghost);
-      if (real.length) { const s = real[randInt(G, real.length)]; cau.slots.splice(cau.slots.indexOf(s), 1); p.hand.push(s); ev(G, `Pleine lune : ${p.name} reprend un ingrédient (${FAM_NAME[s.f]}).`, 'eau'); }
+    // V2.3.2 : validée à la fin du tour ; l'Alchimiste (Feu vif) valide tout de suite
+    if (G.config.eauEndTurn && !hasRole(p, 'alchimiste')) {
+      cau.state = 'decoct'; cau.delay = 0; cau.eau = true;
+      ev(G, `L'Eau de lune validera la potion de ${p.name} à la fin de son tour.`, 'eau', 'all', p.seat);
+      return;
     }
-    cau.emptiedThisTurn = true;
-    validate(G, p, cau, cmd, 'Eau de lune');
+    eauValidate(G, p, cau);
     return;
   }
   cau.state = 'decoct'; cau.delay = 0;
@@ -301,6 +313,8 @@ function beginTurn(G: GameState) {
 }
 
 function endTurn(G: GameState, p: Player) {
+  // V2.3.2 : les potions posées avec l'Eau de lune sont validées (avant la limite de main : un ingrédient peut revenir en main)
+  for (const cau of p.cauldrons) if (cau.eau && cau.state === 'decoct') eauValidate(G, p, cau);
   const excess = p.hand.length - G.config.handLimit;
   if (excess > 0) { G.prompts.unshift({ kind: 'discard', seat: p.seat, n: excess }); return; }
   finishTurn(G);

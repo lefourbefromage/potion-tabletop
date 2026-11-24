@@ -5,7 +5,8 @@
 //
 // Lancement d'une commande (voir `Lancement`) : la commande s'efface du tableau (Plateau), s'épingle sur le chaudron,
 // les ingrédients sautent de la main dans le chaudron, puis le feu s'allume (le chaudron tremble, bulles et fumée).
-// Validée tout de suite (Eau de lune, nouvelle lune) : même chose, puis le contenu s'envole et le chaudron se vide.
+// Validée tout de suite (Eau de lune de l'Alchimiste, nouvelle lune) : même chose, puis le contenu s'envole.
+// Potion validée plus tard (fin de décoction, Eau de lune à la fin du tour) : le contenu s'envole.
 import type { CSSProperties, ReactNode } from 'react';
 import type { Card, Command } from '@potion/rules';
 import { Carte, type CardState } from './Carte';
@@ -61,6 +62,8 @@ type Props = {
   w: number;
   contenu: Contenu;
   lit: boolean;
+  /** posée avec l'Eau de lune : pas de feu, une lueur de lune et des bulles pâles */
+  lunaire?: boolean;
   cardState?: CardState;
   className?: string;
   title?: string;
@@ -69,7 +72,7 @@ type Props = {
   children?: ReactNode;
 };
 
-export function Chaudron({ left, top, w, contenu, lit, cardState = '', className, title, onClick, launch, children }: Props) {
+export function Chaudron({ left, top, w, contenu, lit, lunaire, cardState = '', className, title, onClick, launch, children }: Props) {
   const v = (o: Record<string, string | number>) => o as CSSProperties;
   const h = cauHeight(w);
   const imgTop = CAU_BOX_H - h - 4;
@@ -83,7 +86,7 @@ export function Chaudron({ left, top, w, contenu, lit, cardState = '', className
   const angle = n > 1 ? Math.min(13, 36 / (n - 1)) : 0;
   const run = launch?.phase === 'run';
   return (
-    <div className={'mon-chaudron' + (lit ? ' allume' : '') + (launch?.phase === 'envol' ? ' envol' : '') + (className ? ' ' + className : '')}
+    <div className={'mon-chaudron' + (lit ? ' allume' : '') + (lunaire ? ' lunaire' : '') + (launch?.phase === 'envol' ? ' envol' : '') + (className ? ' ' + className : '')}
       style={v({ left, top, width: w, height: CAU_BOX_H, '--t-envol': `${T_ENVOL}ms` })} onClick={onClick} title={title}>
       <div className="chaudron-bouge">
         <div className="chaudron-calque arriere" style={{ top: imgTop }}>
@@ -117,7 +120,7 @@ export function Chaudron({ left, top, w, contenu, lit, cardState = '', className
           );
         })}
 
-        {lit && (
+        {(lit || lunaire) && (
           <div className="bulles" style={{ left: mouthX - 60, top: mouthY - 6 }} aria-hidden="true">
             {[0, 1, 2, 3, 4, 5].map(i => <i key={i} />)}
           </div>

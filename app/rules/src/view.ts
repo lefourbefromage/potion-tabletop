@@ -11,6 +11,8 @@ export type ViewCauldron = {
   delay: number;
   usedThisTurn: boolean;
   emptiedThisTurn: boolean;
+  /** V2.3.2 : posée avec l'Eau de lune, validée à la fin du tour (public : la carte est posée à côté) */
+  eau?: boolean;
 };
 export type ViewPlayer = {
   seat: number;
@@ -65,7 +67,7 @@ export function viewFor(G: GameState, viewer: number | null): GameView {
       chestCount: p.chest.length, chest: me(p.seat) ? structuredClone(p.chest) : null,
       bookCount: p.book.length, book: me(p.seat) ? structuredClone(p.book) : null,
       cauldrons: p.cauldrons.map(c => ({
-        state: c.state, cmd: structuredClone(c.cmd), delay: c.delay, usedThisTurn: c.usedThisTurn, emptiedThisTurn: c.emptiedThisTurn,
+        state: c.state, cmd: structuredClone(c.cmd), delay: c.delay, usedThisTurn: c.usedThisTurn, emptiedThisTurn: c.emptiedThisTurn, eau: c.eau,
         slots: me(p.seat) ? structuredClone(c.slots) : c.slots.map(s => ({ id: s.id, t: 'hidden' as const })),
       })),
       perms: structuredClone(p.perms),
