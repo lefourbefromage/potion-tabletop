@@ -154,6 +154,8 @@ export type Config = {
   reservePlaces: boolean;
   /** 20/11 : une commande prise est remplacée tout de suite (nouvelle à gauche) ; la plus ancienne retourne sous la pile en fin de tour de table */
   instantBoard: boolean;
+  /** V2.3.1 : la place d'une commande prise reste vide jusqu'à la fin du tour du joueur, puis une nouvelle arrive à gauche (false = remplacée tout de suite) */
+  boardRefillEndTurn: boolean;
   /** 20/11 : les étals sont complétés après le tour de chaque joueur */
   marketTopUp: boolean;
   cmdGold: number;

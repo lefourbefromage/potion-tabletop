@@ -134,7 +134,7 @@ export function Plateau(props: PlateauProps) {
 
   // ---- état local de l'interface ----
   const [sel, setSel] = useState<string[]>([]);
-  const [basket, setBasket] = useState<{ id: string; ticket: boolean }[]>([]);
+  const [basket, setBasket] = useState<string[]>([]);
   const [take, setTake] = useState('');
   const [pick, setPick] = useState<string[]>([]);
   const [trCard, setTrCard] = useState('');
@@ -230,15 +230,30 @@ export function Plateau(props: PlateauProps) {
     });
   };
 
-  const tickets = hand.filter(c => c.t === 'bonus' && c.k === 'ticket').length;
-  const hasTicket = tickets > basket.filter(b => b.ticket).length;
+  const isTicket = (c: Card) => c.t === 'bonus' && c.k === 'ticket';
+  const tickets = hand.filter(isTicket).length;
   /** prix que je paie (Marchandage de la Radine) */
   const myPrice = (c: Card) => buyPrice(C, me.roles, cardPrice(C, c));
-  const basketCost = basket.reduce((s, b) => {
-    const c = [...V.merchant, ...V.magician].find(x => x.id === b.id);
+  const shopCard = (id: string) => [...V.merchant, ...V.magician].find(x => x.id === id);
+  /** Ticket promo au marché : chaque ticket en main paie d'office le sort le plus cher du panier */
+  const withTickets = (ids: string[]) => {
+    const paid = ids.map(shopCard).filter((c): c is Card => c?.t === 'sort')
+      .sort((a, b) => myPrice(b) - myPrice(a)).slice(0, tickets).map(c => c.id);
+    return ids.map(id => ({ id, ticket: paid.includes(id) }));
+  };
+  const costOf = (ids: string[]) => withTickets(ids).reduce((s, b) => {
+    const c = shopCard(b.id);
     return s + (c && !b.ticket ? myPrice(c) : 0);
   }, 0);
-  const toggleBasket = (id: string) => setBasket(b => (b.some(x => x.id === id) ? b.filter(x => x.id !== id) : [...b, { id, ticket: false }]));
+  const basketT = withTickets(basket);
+  const basketCost = costOf(basket);
+  const tooMuchFor = (id: string) => !basket.includes(id) && costOf([...basket, id]) > me.gold;
+  const toggleBasket = (id: string) => setBasket(b => (b.includes(id) ? b.filter(x => x !== id) : [...b, id]));
+  // Ticket promo hors de l'action marché : on le sélectionne dans sa main, puis on clique sur un sort du magicien
+  const ticketTime = myTurn && (V.step === 'main' || V.step === 'free') && shopsOpen(G);
+  const ticketSel = ticketTime && selCards.length === 1 && isTicket(selCards[0]);
+  // le Magicien se rouvre le temps d'un Ticket promo, qui y prend un sort
+  const magicienClosed = shopClosed && !ticketSel;
 
   const radine = !!me.roles?.includes('radine');
   const archimage = !!me.roles?.includes('archimage') && C.roles.archimageBookPts > 0;
@@ -263,7 +278,9 @@ export function Plateau(props: PlateauProps) {
   else if (spell?.k === 'fouille') hint = { text: 'Fouille : choisissez dans la défausse', col: '#C9A15A' };
   else if (free && V.spellUsed && selCards.some(c => c.t === 'sort') && !selIngs.length) hint = { text: 'Vous avez déjà lancé votre sort ce tour-ci', col: '#E0483A' };
   else if (brewing) hint = { text: me.cauldrons.some(c => c.state === 'pending') ? 'Cliquez sur votre chaudron en attente pour le compléter' : 'Les commandes possibles avec ces ingrédients sont mises en avant ; cliquez sur celle qui brille (recette complète)', col: '#2E86A6' };
-  else if (market) hint ={ text: 'Cliquez sur les cartes des étals pour remplir le panier', col: '#C9A15A' };
+  else if (ticketSel) hint = { text: 'Ticket promo : cliquez sur un sort du magicien pour le prendre gratuitement · Échap pour annuler', col: '#C9A15A' };
+  else if (market && tickets > 0) hint = { text: 'Cliquez sur les cartes des étals ; votre Ticket promo paiera le sort le plus cher du panier', col: '#C9A15A' };
+  else if (market) hint = { text: 'Cliquez sur les cartes des étals pour remplir le panier', col: '#C9A15A' };
   else if (myTurn && V.step === 'main') hint = { text: 'Piochez ou allez au marché', col: '#C9A15A' };
   else if (free) hint = { text: 'Sélectionnez des ingrédients pour brasser, ou un sort à lancer', col: '#C9A15A' };
 
@@ -411,7 +428,8 @@ export function Plateau(props: PlateauProps) {
                 </div>
               );
             } else {
-              body = <div className="place-vide"><span>Validée</span></div>;
+              // place libre : validée (variante des places réservées) ou commande prise, remplacée à la fin du tour (V2.3.1)
+              body = <div className="place-vide"><span>{C.reservePlaces ? 'Validée' : 'Nouvelle commande à la fin du tour'}</span></div>;
             }
             return (
               <div key={i} className="commande" style={{ left: x, top: y, transform: `rotate(${rot}deg)`, zIndex: (backdrop ? 21 : 5) + i }}>
@@ -429,10 +447,10 @@ export function Plateau(props: PlateauProps) {
               <div className="etal-grille">
                 {V.merchant.map(c => {
                   const price = myPrice(c);
-                  const inBasket = basket.some(b => b.id === c.id);
+                  const inBasket = basket.includes(c.id);
                   let state: CardState = '';
                   let click: (() => void) | undefined;
-                  if (market) { const tooMuch = !inBasket && basketCost + price > me.gold; state = inBasket ? 'sel' : tooMuch ? 'dim' : ''; click = tooMuch ? undefined : () => toggleBasket(c.id); }
+                  if (market) { const tooMuch = tooMuchFor(c.id); state = inBasket ? 'sel' : tooMuch ? 'dim' : ''; click = tooMuch ? undefined : () => toggleBasket(c.id); }
                   else if (myPrompt?.kind === 'larcin') { const ok = !(c.t === 'ing' && c.f === 'L'); state = ok ? 'target' : 'dim'; click = ok ? () => act({ type: 'larcin', card: c.id }) : undefined; }
                   else if (spell?.k === 'troc') { state = take === c.id ? 'sel' : 'target'; click = () => setTake(c.id); }
                   return <Carte key={c.id} face={c} w={80} price={price !== cardPrice(C, c) ? price : null} state={state} onClick={click} className="zoom" />;
@@ -442,19 +460,21 @@ export function Plateau(props: PlateauProps) {
           </section>
 
           {/* ===== Magicien ===== */}
-          <section className={'etal magicien' + (market ? ' actif' : '') + (shopClosed ? ' retourne' : '')} aria-label={shopClosed ? `Magicien fermé ${closedTxt}` : 'Magicien'}>
+          <section className={'etal magicien' + (market || ticketSel ? ' actif' : '') + (magicienClosed ? ' retourne' : '')} aria-label={magicienClosed ? `Magicien fermé ${closedTxt}` : 'Magicien'}>
             <div className="etal-dos" aria-hidden="true"><span>Magicien</span><small>Fermé {closedTxt}</small></div>
             <h2>Magicien</h2>
             {!shopsOpen(G) ? <p className="ferme">Fermé à la nouvelle lune</p> : (
               <div className="etal-colonne">
                 {V.magician.map((c, i) => {
                   const price = myPrice(c);
-                  const b = basket.find(x => x.id === c.id);
-                  const tooMuch = !b && basketCost + price > me.gold && !hasTicket;
-                  const state: CardState = market ? (b ? 'sel' : tooMuch ? 'dim' : '') : '';
+                  const b = basket.includes(c.id);
+                  const tooMuch = tooMuchFor(c.id);
+                  const state: CardState = market ? (b ? 'sel' : tooMuch ? 'dim' : '') : ticketSel ? 'target' : '';
+                  const click = market ? (tooMuch ? undefined : () => toggleBasket(c.id))
+                    : ticketSel ? () => { setSel([]); act({ type: 'buy', card: c.id, ticket: true }); } : undefined;
                   return (
                     <div key={c.id} className="etal-penche" style={{ transform: `rotate(${[-3, 2, -2][i % 3]}deg)` }}>
-                      <Carte face={c} w={80} price={price !== cardPrice(C, c) ? price : null} state={state} onClick={market && !tooMuch ? () => toggleBasket(c.id) : undefined} className="zoom" />
+                      <Carte face={c} w={80} price={price !== cardPrice(C, c) ? price : null} state={state} onClick={click} className="zoom" />
                     </div>
                   );
                 })}
@@ -497,8 +517,14 @@ export function Plateau(props: PlateauProps) {
                 )}
                 {canEmpty && (
                   <div className="vider">
-                    <button type="button" className="btn rouge" onClick={e => { e.stopPropagation(); if (confirm('Vider ce chaudron ? Les ingrédients partent à la défausse.')) act({ type: 'emptyCauldron', cauldron: i }); }}>Vider le chaudron</button>
-                    <span>Les ingrédients vont à la défausse.</span>
+                    {/* commande en attente après une Surchauffe : le chaudron est déjà vide, on renonce à la commande */}
+                    {c.state === 'pending' ? <>
+                      <button type="button" className="btn rouge" onClick={e => { e.stopPropagation(); if (confirm('Annuler cette commande ? Elle retourne sur le tableau.')) act({ type: 'emptyCauldron', cauldron: i }); }}>Annuler la commande</button>
+                      <span>La commande retourne sur le tableau.</span>
+                    </> : <>
+                      <button type="button" className="btn rouge" onClick={e => { e.stopPropagation(); if (confirm('Vider ce chaudron ? Les ingrédients partent à la défausse.')) act({ type: 'emptyCauldron', cauldron: i }); }}>Vider le chaudron</button>
+                      <span>Les ingrédients vont à la défausse.</span>
+                    </>}
                   </div>
                 )}
               </div>
@@ -530,7 +556,7 @@ export function Plateau(props: PlateauProps) {
               return (
                 <div key={c.id} className="main-carte"
                   style={{ left: x, zIndex: st && st !== 'dim' ? 20 + i : i, ['--tf' as string]: `rotate(${d * (n > 8 ? 2 : 3)}deg) translateY(${lift}px)` }}>
-                  <Carte face={c} w={CARD_W} state={st} onClick={handClickable && (st !== 'dim' || glaneuse) ? () => toggle(c.id) : undefined} />
+                  <Carte face={c} w={CARD_W} state={st} onClick={(handClickable && (st !== 'dim' || glaneuse)) || (ticketTime && isTicket(c)) ? () => toggle(c.id) : undefined} />
                 </div>
               );
             })}
@@ -569,7 +595,7 @@ export function Plateau(props: PlateauProps) {
               <button type="button" className="bouton" disabled={!shopsOpen(G)} onClick={() => act({ type: 'market' })}>Aller au marché</button>
             </>}
             {market && (basket.length
-              ? <button type="button" className="bouton" disabled={basketCost > me.gold} onClick={() => props.onActions([...basket.map(b => ({ type: 'buy', card: b.id, ticket: b.ticket || undefined }) as Action), { type: 'endMarket' }])}>Acheter · {basketCost}</button>
+              ? <button type="button" className="bouton" disabled={basketCost > me.gold} onClick={() => props.onActions([...basketT.map(b => ({ type: 'buy', card: b.id, ticket: b.ticket || undefined }) as Action), { type: 'endMarket' }])}>Acheter · {basketCost}</button>
               : <button type="button" className="bouton" onClick={() => act({ type: 'endMarket' })}>Terminer les achats</button>)}
             {free && radine && selCards.length === 1 && selCards[0].t !== 'sort' && (me.chest?.length ?? 0) < C.roles.radineChest && <button type="button" className="bouton" onClick={() => act({ type: 'chest', card: sel[0], dir: 'store' })}>Ranger au coffre <small>+{C.roles.radineIncome} or/tour</small></button>}
             {free && archimage && selCards.length === 1 && selCards[0].t === 'sort' && !inBook(selCards[0]) && <button type="button" className="bouton" onClick={() => act({ type: 'book', card: sel[0] })}>Inscrire au grimoire <small>+{C.roles.archimageBookPts} pts</small></button>}
@@ -619,7 +645,7 @@ export function Plateau(props: PlateauProps) {
           <Dialogs
             V={V} G={G} viewer={viewer} prompt={duelPrompt ? null : myPrompt} sel={sel} act={act} castWith={castWith} spellParams={spellParams}
             take={take} setTake={setTake} pick={pick} setPick={setPick}
-            basket={basket} setBasket={setBasket} basketCost={basketCost} hasTicket={hasTicket} market={market}
+            basket={basketT} clearBasket={() => setBasket([])} basketCost={basketCost} market={market}
             revealRole={revealRole} onRoleSeen={() => setSeenRoles(s => [...s, roleKey])}
             onExport={props.onExport} onQuit={props.onQuit}
           />

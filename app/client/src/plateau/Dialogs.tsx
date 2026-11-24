@@ -22,9 +22,8 @@ type Props = {
   pick: string[];
   setPick: (p: string[]) => void;
   basket: { id: string; ticket: boolean }[];
-  setBasket: (b: { id: string; ticket: boolean }[]) => void;
+  clearBasket: () => void;
   basketCost: number;
-  hasTicket: boolean;
   market: boolean;
   revealRole: boolean;
   onRoleSeen: () => void;
@@ -187,7 +186,7 @@ function Archimage({ V, viewer, card, castWith, spellParams, act, take, pick, se
 }
 
 function Panier(p: Props) {
-  const { V, basket, setBasket } = p;
+  const { V, basket } = p;
   const me = V.players[p.viewer];
   const all = [...V.merchant, ...V.magician];
   return (
@@ -201,16 +200,14 @@ function Panier(p: Props) {
         return (
           <div key={b.id} className="panier-ligne">
             <span>{cardName(c)}{spell ? ' (magicien)' : ''}</span>
-            {spell && (p.hasTicket || b.ticket) && (
-              <label className="ticket"><input type="checkbox" checked={b.ticket} onChange={e => setBasket(basket.map(x => (x.id === b.id ? { ...x, ticket: e.target.checked } : x)))} /> ticket</label>
-            )}
+            {spell && b.ticket && <span className="ticket">Ticket promo</span>}
             <b>{b.ticket ? 0 : buyPrice(V.config, me.roles, cardPrice(V.config, c))}</b>
           </div>
         );
       })}
       <div className="panier-total"><b>Total</b><b className={p.basketCost > me.gold ? 'trop' : ''}>{p.basketCost} sur {me.gold}</b></div>
       <div className="ligne-btns">
-        <button type="button" className="btn" disabled={!basket.length} onClick={() => setBasket([])}>Vider</button>
+        <button type="button" className="btn" disabled={!basket.length} onClick={p.clearBasket}>Vider</button>
       </div>
       <small>« Acheter » valide le panier et termine les achats.</small>
     </div>

@@ -1,6 +1,6 @@
 # Potion — Règles
 
-<!-- version: V2.3 | 2026-11-24 -->
+<!-- version: V2.3.1 | 2026-11-24 -->
 
 **Ce fichier est la seule référence des règles.** Toute décision de règle s'écrit ici d'abord. Le moteur du jeu (l'appli, qui sert aussi aux simulations) lit ses chiffres dans les tableaux marqués `donnees` (via `regles/donnees.json`, généré par `node outils/regles.js`). Les textes des cartes (`regles/cartes.json`) et le doc en ligne doivent suivre ce fichier ; `node outils/regles.js --verifier` signale les écarts.
 
@@ -45,7 +45,7 @@ Il n'y a pas de chaudron à part : les ingrédients d'une potion se posent face 
    - **ou aller au marché** : achetez autant que votre or le permet chez le commerçant et le magicien.
 3. **Sort (facultatif).** Jouez au maximum 1 sort : une attaque, un utilitaire, ou une défense permanente posée devant vous.
 4. **Brassage (facultatif).** Si vous avez tous les ingrédients d'une commande et un chaudron libre, prenez la commande et posez tous ses ingrédients d'un coup, face cachée, en dessous.
-5. **Fin de tour.** Si vous avez plus de 7 cartes en main (sorts compris), défaussez l'excédent. Le coffre de la Radine ne compte pas dans sa main.
+5. **Fin de tour.** Si vous avez plus de 7 cartes en main (sorts compris), défaussez l'excédent. Le coffre de la Radine ne compte pas dans sa main. Chaque commande prise pendant votre tour est remplacée par une nouvelle, à gauche du tableau.
 
 **Fin d'un tour de table**, une fois que tout le monde a joué :
 
@@ -58,7 +58,7 @@ Il n'y a pas de chaudron à part : les ingrédients d'une potion se posent face 
 On prépare une potion en secret, dans sa main, puis on la pose d'un coup. Elle n'est exposée aux attaques que pendant sa décoction.
 
 - **Réunir.** Gardez en main les ingrédients d'une commande du tableau. Rien ne vous la réserve : si quelqu'un la prend avant vous, vos cartes restent en main pour une autre commande.
-- **Poser.** Avec le combo complet, prenez la commande, posez-la devant vous et placez tous ses ingrédients dessous, face cachée. Cette pile est votre chaudron. La commande prise est aussitôt remplacée par une nouvelle, à gauche du tableau.
+- **Poser.** Avec le combo complet, prenez la commande, posez-la devant vous et placez tous ses ingrédients dessous, face cachée. Cette pile est votre chaudron. Sa place reste vide jusqu'à la fin de votre tour : une nouvelle commande arrive alors à gauche du tableau.
 - **Décocter.** La potion décocte jusqu'au début de votre tour suivant. Pendant ce temps, les autres peuvent la retarder (Souffle glacé) ou la saboter (Surchauffe).
 - **Valider.** Au début de votre tour suivant, retournez les cartes. Si elles correspondent à la recette, vous marquez le prestige de la commande et gagnez 2 pièces (4 si elle contient un Légendaire). Gardez la carte commande devant vous jusqu'à la fin de la partie, comme trace ; ses ingrédients vont à la défausse. Votre chaudron est libre : vous pouvez poser un nouveau combo dans le même tour.
 - **Surchauffe.** Si une Surchauffe détruit un ingrédient, la décoction s'arrête : les autres ingrédients reviennent dans votre main et vous gardez la commande en attente devant vous. À votre prochain tour, reposez la potion complète (elle repart pour un tour de décoction), sinon la commande retourne au tableau, à gauche.

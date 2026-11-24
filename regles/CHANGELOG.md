@@ -6,6 +6,13 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 
 <!-- Le titre de la version de regles.md (ligne « version: ») doit exister ici : « ## V2.3 — 2026-11-25 » ou « ## V2.3 — 2026-11-24 ». node outils/regles.js --verifier le contrôle. -->
 
+## V2.3.1 — en cours
+
+**Objectif** : la place d'une commande prise reste vide jusqu'à la fin du tour du joueur.
+
+**Changements par rapport à la V2.3**
+- Commandes : la commande prise n'est plus remplacée aussitôt ; sa place reste vide jusqu'à la fin de votre tour, puis une nouvelle arrive à gauche du tableau (on ne peut donc plus prendre la nouvelle commande dans le même tour).
+
 ## V2.3 — 2026-11-24
 
 **Objectif** : équilibrer les rôles et affiner le gameplay.
