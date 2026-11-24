@@ -17,7 +17,7 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 
 ## Versions des règles
 
-Les règles avancent par versions (V2.2 actuelle, puis V2.25, V2.3… ; V3 pour un gros changement), qui portent aussi l'équilibrage. **Une session par version** : worktree sur la branche `regles/vX.Y`. Quand Vincent la juge terminée, on l'enregistre dans `regles/CHANGELOG.md` (changements pour les joueurs, équilibre mesuré, empreinte), on fusionne sur `main` et on pose le tag `regles-vX.Y`. Marche à suivre : skill `version-regles`.
+Les règles avancent par versions (V2.3 actuelle depuis le 24/11, puis V2.4… ; V3 pour un gros changement), qui portent aussi l'équilibrage. **Une session par version** : worktree sur la branche `regles/vX.Y`. Quand Vincent la juge terminée, on l'enregistre dans `regles/CHANGELOG.md` (changements pour les joueurs, équilibre mesuré, empreinte), on fusionne sur `main` et on pose le tag `regles-vX.Y`. Marche à suivre : skill `version-regles`.
 
 - La ligne `<!-- version: … -->` de regles.md change à l'ouverture de la version ; le changelog a alors une entrée « en cours » (la vérification l'exige).
 - Chaque règle validée pendant la session s'ajoute aussitôt à cette entrée.
@@ -30,7 +30,7 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 
 - Simuler : la page Statistiques de l'appli (`cd app && npm run dev`), ou depuis Node :
   - `node outils/roles.js [parties] [tables] [variante JSON]` : % de victoire de chaque rôle et score moyen. Une variante = des réglages de `Config` (`app/rules/src/types.ts`) modifiés, par ex. `node outils/roles.js 2000 4 '{"roles":{"radineIncome":2}}'` ;
-  - `node outils/empreinte.js` : empreinte des résultats (seeds fixes). Doit rester identique après un changement censé ne rien modifier au jeu (refactor, mise en forme, renommage). Actuelle (règles du 20/11) : `4d0380f4…`.
+  - `node outils/empreinte.js` : empreinte des résultats (seeds fixes). Doit rester identique après un changement censé ne rien modifier au jeu (refactor, mise en forme, renommage). Actuelle (règles V2.3) : `9c6b3b51…`.
 - Ces outils compilent le moteur à la volée (`outils/app-moteur.js`, esbuild de l'appli : lancer d'abord `cd app && npm install`).
 
 ## En ligne
@@ -39,17 +39,18 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 - **Liste des cartes** (sheet Claude) : https://claude.ai/artifact/T2Dvnu9UvU8vsPRndrrssJ — à régénérer depuis `regles/donnees.json` et `regles/cartes.json`.
 - Ancien simulateur en ligne (https://claude.ai/artifact/Gm2gXMBAgyG4dRmr41ZbUb) : abandonné le 20/11 avec `engine.js`, ne plus le republier.
 
-## Où on en est (21/11)
+## Où on en est (24/11)
 
 À mettre à jour à chaque fusion sur `main` ou à chaque changement de chantier. En cas de doute, `git log` et `git worktree list` font foi.
 
 - **Source unique des règles et un seul moteur (20/11)** : `regles/` (regles.md, donnees.json, cartes.json), vérification et hooks ; le moteur de l'appli remplace le simulateur.
-- **Règles du 20/11** : appli (V2.2) et regles.md disent la même chose. Mesure avec le moteur de l'appli : Voleur trop faible (19 % à 4 j), Alchimiste et Nécromancien forts (32–33 % à 4 j), score moyen 60/57 à 4/5 j (tableau « Rôles » ci-dessous).
-- **Application web** (`app/`) : moteur V2.2, IA v2, plateau design, accueil, statistiques. Étape suivante : le serveur Cloudflare (Worker + Durable Object), puis le multijoueur.
+- **Règles V2.3 (24/11, tag `regles-v2.3`)** : équilibrage des 7 rôles (bonus de fin du Voleur, bonus relevés, nouveaux pouvoirs : Grimoire, Coffre fort de 4 + Marchandage, Grand panier à 4 Items, goule au choix parmi 2, transmutation en Légendaire, Récupération au hasard). Appli, regles.md et cartes Rôle disent la même chose ; tous les rôles à ±3 points de la part équitable à 3–5 j (tableau « Rôles » ci-dessous). Détail : `regles/CHANGELOG.md`.
+- **Application web** (`app/`) : moteur V2.3, IA v2, plateau design, accueil, statistiques. Étape suivante : le serveur Cloudflare (Worker + Durable Object), puis le multijoueur.
 - **Direction artistique** (nouvelle branche `da/<sujet>` pour la suite) : règles de la série, prompts, cartes Rôle, avatars, Ingrédients, Objets, Commandes, dos des cartes, prix d'achat sur les Ingrédients, Objets et Sorts (pièces d'or dans `docs/da/pieces/`, lues par `outils/assembler-cartes.py`, chiffres pris dans `regles/donnees.json`), en cours sur le plateau. Fichiers dans `docs/da/`.
 - **À faire** :
   - cartes encore incomplètes : noms des 35 Commandes provisoires (« Commande N », à changer dans regles.md) et fond provisoire ;
-  - équilibrer le Voleur (pas de bonus de fin), l'Alchimiste (IA de la Bourse) et la Radine avec les règles du 20/11.
+  - V2.3 pas encore essayée dans l'appli elle-même (Grimoire, Coffre fort, goule à 2 cartes, transmutation en Légendaire, Grand panier) ;
+  - à 2 joueurs, Ingénieuse et Glaneuse un peu basses (43–44 %).
 
 ## Fichiers
 
@@ -77,25 +78,23 @@ Les noms de rôles sont ceux de regles.md partout (Ingénieuse, Glaneuse, Voleur
 - Pas de mécanique de rattrapage, pas de règle qui dépend du nombre de joueurs (sauf 2 rôles par joueur à 2 et 3 joueurs).
 - Chaque rôle : un pouvoir qui change la façon de jouer + un objectif de fin qui peut renverser la partie. On doit pouvoir ignorer son rôle et jouer normalement.
 - Éviter les bonus qui poussent à garder des cartes au lieu de fabriquer (fin de partie monotone).
-- Cible d'équilibre : chaque rôle proche de la part équitable (50 / 33 / 25 / 20 % de victoires à 2 / 3 / 4 / 5 joueurs), score moyen ~50 à 4–5 joueurs dont 7–10 points de bonus.
+- Cible d'équilibre : chaque rôle proche de la part équitable (50 / 33 / 25 / 20 % de victoires à 2 / 3 / 4 / 5 joueurs). Plus de cible de score moyen ni de points de bonus (Vincent, 21/11).
 
-## Rôles : équilibre mesuré (règles du 20/11, 7 rôles ensemble, moteur de l'appli + IA v2, 3 000 parties, 2/3/4/5 j)
+## Rôles : équilibre mesuré (règles V2.3, 7 rôles ensemble, moteur de l'appli + IA v2, 3 000 parties, 2/3/4/5 j)
 
-Pouvoirs et bonus : voir `regles/regles.md`, section « Les rôles secrets ». Mesure : `node outils/roles.js 3000`.
+Pouvoirs et bonus : voir `regles/regles.md`, section « Les rôles secrets ». Mesure : `node outils/roles.js 3000`. Historique des mesures : `regles/CHANGELOG.md`.
 
 | Rôle | % de victoire 2/3/4/5 j | État |
 |---|---|---|
-| Ingénieuse | 47/32/23/19 % | OK |
-| Glaneuse | 51/32/25/19 % | OK |
-| Voleur | 47/29/19/15 % | **Trop faible** (pas de bonus de fin : à revoir, 2e pouvoir ou objectif, Vincent 19/11) |
-| Radine | 42/25/18/13 % | Un peu faible. L'IA du coffre est simple (range l'Item le moins utile, ne reprend que pour finir une commande) |
-| Archimage | 50/35/25/21 % | OK |
-| Alchimiste | 56/40/32/25 % | **Trop fort** (la Bourse gardée en main y est pour beaucoup) |
-| Nécromancien | 57/41/33/28 % | Fort à 4–5 j (choix de Vincent) |
+| Ingénieuse | 43/33/22/18 % | OK, un peu bas à 2 j |
+| Glaneuse | 44/30/24/19 % | OK, un peu bas à 2 j |
+| Voleur | 53/34/27/23 % | OK |
+| Radine | 55/34/24/19 % | OK. L'IA du coffre est simple (range l'Item le moins utile, ne reprend que pour finir une commande) |
+| Archimage | 46/33/24/20 % | OK |
+| Alchimiste | 55/35/27/21 % | OK |
+| Nécromancien | 53/35/26/19 % | OK |
 
-Score moyen 74/71/60/57 (bonus 7,5/7,3/3,2/3,1).
-
-Ces chiffres remplacent ceux de l'ancien simulateur. Les règles y étaient les mêmes (un pouvoir y valait autant : Larcin et goule +11 points de victoire à 4 j dans les deux moteurs), mais l'IA portée dans l'appli joue un peu autrement : elle ne voit pas les mains adverses, n'a pas le lapsus « oubli du pouvoir », et valide environ 1,2 commande de plus par partie à 4 j (score +3). Écarts à 4 j : Voleur 25 → 19 %, Radine 14 → 18 %, Nécromancien 30 → 33 %.
+Score moyen 93/89/70/65 (bonus 23,2/22,5/10,4/10,1).
 
 ## Méthode
 

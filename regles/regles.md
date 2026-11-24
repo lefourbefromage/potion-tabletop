@@ -1,6 +1,6 @@
 # Potion — Règles
 
-<!-- version: V2.2 | 2026-11-20 -->
+<!-- version: V2.3 | 2026-11-24 -->
 
 **Ce fichier est la seule référence des règles.** Toute décision de règle s'écrit ici d'abord. Le moteur du jeu (l'appli, qui sert aussi aux simulations) lit ses chiffres dans les tableaux marqués `donnees` (via `regles/donnees.json`, généré par `node outils/regles.js`). Les textes des cartes (`regles/cartes.json`) et le doc en ligne doivent suivre ce fichier ; `node outils/regles.js --verifier` signale les écarts.
 
@@ -155,13 +155,13 @@ Au début de la pleine lune, chaque joueur tire un rôle au hasard et le garde s
 <!-- donnees: roles -->
 | Rôle | Pouvoir | Bonus de fin |
 | --- | --- | --- |
-| Ingénieuse | Récupération : quand elle valide une commande, elle reprend en main 1 de ses ingrédients (jamais un Légendaire). | 1 point pour 2 commandes validées. |
-| Glaneuse | Grand panier : quand elle pioche, elle prend 3 cartes Items au lieu de 2. Brocante : à tout moment, elle peut revendre des cartes de sa main 1 pièce chacune, y compris celles qu'elle devrait défausser (c'est la seule à pouvoir revendre). | 1 point par commande Épique ou Légendaire validée. |
-| Voleur | Larcin : chaque tour, en plus de son action, il prend gratuitement 1 carte de son choix chez le commerçant (jamais un Légendaire ; rien pendant la nouvelle lune, quand le marché est fermé). | Aucun : seules ses commandes comptent. |
-| Radine | Coffre : jusqu'à 3 Items posés devant elle, intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range 1 Item ou en reprend 1. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Item au coffre. | 1 point pour 2 pièces gardées. |
-| Archimage | Chaque tour, pioche 1 sort gratuit et peut le lancer tout de suite, en plus de son sort du tour. S'il ne le lance pas, il le défausse. | 2 points par sort différent en main. |
-| Alchimiste | Transmutation : une fois par tour, il utilise 1 ingrédient comme un autre, comme la Pierre philosophale (jamais comme un Légendaire). Feu vif : un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt. | 1 point par difficulté différente validée (Simple, Rare, Épique, Légendaire) ; +2 points en plus s'il a validé les 4. |
-| Nécromancien | Goule : au début de chacun de ses tours, elle lui ramène 1 carte au hasard de la défausse, Légendaires compris (le dessus de la pioche Items si la défausse est vide). Il peut la garder ou la revendre 1 pièce. Joker : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire. | +6 points si ses commandes validées demandent au moins 6 Occultes au total. |
+| Ingénieuse | Récupération : quand elle valide une commande, elle reprend en main 1 de ses ingrédients tiré au hasard, Légendaire compris. | 2 points par commande Simple ou Rare validée. |
+| Glaneuse | Grand panier : quand elle pioche, elle prend 4 cartes Items et aucun sort, au lieu de 2 Items et 1 sort. Brocante : à tout moment, elle peut revendre des cartes de sa main 1 pièce chacune, y compris celles qu'elle devrait défausser (c'est la seule à pouvoir revendre). | 3 points par commande Épique ou Légendaire validée. |
+| Voleur | Larcin : chaque tour, en plus de son action, il prend gratuitement 1 carte de son choix chez le commerçant (jamais un Légendaire ; rien pendant la nouvelle lune, quand le marché est fermé). | 2 points par carte dans sa main (sorts compris). |
+| Radine | Coffre fort : jusqu'à 4 Items posés face cachée devant elle (les autres joueurs n'en voient pas le contenu), intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range et en reprend autant d'Items qu'elle veut. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Item au coffre. Marchandage : chaque carte qu'elle achète au marché lui coûte 1 pièce de moins (jamais moins de 1 pièce). | 1 point par pièce gardée. |
+| Archimage | Prescience : au début de chacun de ses tours, il pioche 1 sort gratuit et peut le lancer tout de suite, en plus de son sort du tour, ou l'inscrire dans son grimoire. Sinon, il le défausse. Grimoire : à son tour, il inscrit autant de sorts de sa main qu'il veut dans son grimoire en les glissant face cachée sous sa carte Rôle ; un seul exemplaire de chaque sort, et un sort inscrit y reste jusqu'à la fin. | 3 points par sort inscrit dans son grimoire. |
+| Alchimiste | Transmutation : une fois par tour, il utilise 1 ingrédient comme un autre, Légendaire compris (la Pierre philosophale, elle, ne fait jamais de Légendaire). Feu vif : un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt. | 2 points par difficulté différente validée (Simple, Rare, Épique, Légendaire) ; +2 points en plus s'il a validé les 4. |
+| Nécromancien | Goule : au début de chacun de ses tours, elle lui montre 2 cartes tirées au hasard dans la défausse, Légendaires compris ; il en prend 1 et l'autre retourne dans la défausse (s'il n'y a qu'une carte, il la prend ; si la défausse est vide, le dessus de la pioche Items). Il peut garder la carte prise ou la revendre 1 pièce. Rituel : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire. | 1 point par Occulte demandé par ses commandes validées. |
 
 ## Fin de partie et décompte
 
@@ -240,16 +240,22 @@ Les autres chiffres des règles, sous la forme que lit le moteur du jeu. La colo
 | Prestige de la Fortune du Génie | 8 | geniePts | genie |
 | Rôles par joueur à 2 et 3 joueurs | 2 | rolesFew | |
 | Rôles par joueur à 4 et 5 joueurs | 1 | rolesMany | |
-| Ingénieuse : commandes validées par point | 2 | roles.ingenieuseDiv | ingenieuse |
-| Glaneuse : cartes Items piochées en plus | 1 | roles.glaneuseExtraDraw | glaneuse |
-| Glaneuse : points par commande Épique ou Légendaire | 1 | roles.glaneuseEpicLeg | glaneuse |
-| Radine : Items au coffre au plus | 3 | roles.radineChest | radine |
+| Ingénieuse : points par commande Simple ou Rare validée | 2 | roles.ingenieusePts | ingenieuse |
+| Ingénieuse : raretés qui comptent pour son bonus, à partir de Simple (2 = Simple et Rare) | 2 | roles.ingenieuseUpTo | |
+| Ingénieuse : ingrédient récupéré au hasard, Légendaire compris (1 = oui, 0 = elle choisit, jamais un Légendaire) | 1 | roles.ingenieuseRandom | |
+| Glaneuse : cartes Items piochées en plus | 2 | roles.glaneuseExtraDraw | |
+| Glaneuse : sorts piochés par l'action Piocher | 0 | roles.glaneuseDrawSorts | |
+| Glaneuse : points par commande Épique ou Légendaire | 3 | roles.glaneuseEpicLeg | glaneuse |
+| Voleur : points par carte en main à la fin | 2 | roles.voleurHandPts | voleur |
+| Radine : Items au coffre au plus | 4 | roles.radineChest | radine |
 | Radine : pièces d'intérêts par Item au coffre | 1 | roles.radineIncome | radine |
-| Radine : pièces par point | 2 | roles.radineDiv | radine |
-| Archimage : points par sort différent en main | 2 | roles.archimagePerSort | archimage |
-| Alchimiste : points par difficulté différente | 1 | roles.alchimisteDistinct | alchimiste |
+| Radine : pièces par point | 1 | roles.radineDiv | radine |
+| Radine : pièces de remise par carte achetée | 1 | roles.radineDiscount | radine |
+| Archimage : points par sort inscrit dans son grimoire | 3 | roles.archimageBookPts | archimage |
+| Alchimiste : points par difficulté différente | 2 | roles.alchimisteDistinct | alchimiste |
 | Alchimiste : points en plus avec les 4 difficultés | 2 | roles.alchimisteAll | alchimiste |
+| Alchimiste : transmutation en Légendaire permise (1 = oui, 0 = non) | 1 | roles.alchiToL | |
 | Nécromancien : cartes ramenées par la goule | 1 | roles.necroGhoul | necromancien |
-| Nécromancien : Occultes joker par commande | 1 | roles.necroJoker | necromancien |
-| Nécromancien : Occultes demandés pour le bonus | 6 | roles.necroOccThr | necromancien |
-| Nécromancien : points du bonus | 6 | roles.necroOccPts | necromancien |
+| Nécromancien : cartes de la défausse montrées par la goule (il en prend 1) | 2 | roles.necroGhoulPick | necromancien |
+| Nécromancien : Occultes de remplacement par commande (Rituel) | 1 | roles.necroJoker | necromancien |
+| Nécromancien : points par Occulte demandé par ses commandes validées | 1 | roles.necroOccPer | necromancien |

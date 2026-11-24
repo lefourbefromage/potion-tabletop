@@ -12,8 +12,8 @@
 // Bizarreries reprises telles quelles du simulateur (à traiter dans le chantier IA, pas ici) :
 //  - les besoins d'une commande visée ne déduisent pas les cartes déjà en main (totalNeeds) ;
 //  - la Glaneuse valorise encore la variété des familles en main (reste de son ancien objectif).
-import { DEF_FOR, FAMS, PERM_FOR } from '../data';
-import { cmdSize, cmdValue, hasRole, isFullMoon, isLastPhase, shopsOpen } from '../engine';
+import { DEF_FOR, FAMS, PERM_FOR, RARITY_ORDER } from '../data';
+import { bookCheck, buyPrice, cmdSize, cmdValue, hasRole, isFullMoon, isLastPhase, shopsOpen } from '../engine';
 import type { Action, AttackKind, Card, Command, Config, Fam, GameState, Need, Player, SortKind } from '../types';
 
 export type AiProfile = { name: string; reflexion: number; agressivite: number; objectif: number };
@@ -29,6 +29,7 @@ const TU = { coinStep: 0.3, coinCap: 0.7, tgt: 1.3, junk: 0.7, thrAtk: 1, compl:
 const OFFENSIVE: SortKind[] = ['souffle', 'surchauffe', 'invisibilite', 'gobelin'];
 const DEFS: SortKind[] = ['parefeu', 'parchemin', 'detection', 'corneille', 'flamme'];
 const PERMS: SortKind[] = ['corneille', 'flamme'];
+const CONSUMABLE_DEFS: SortKind[] = ['parefeu', 'parchemin', 'detection'];
 const ADV_BONUS = 4; // ancien bonus de la Glaneuse, encore utilisé par l'évaluation du simulateur
 
 type Rnd = () => number;
@@ -69,6 +70,7 @@ function roleBonus(x: X, hand: Card[], gold: number) {
   if (!p.roles.length) return 0;
   if (hasRole(p, 'glaneuse')) b += ADV_BONUS * new Set(hand.filter(c => c.t === 'ing').map(c => (c as { f: Fam }).f)).size;
   if (hasRole(p, 'radine')) b += Math.floor(gold / x.C.roles.radineDiv);
+  if (hasRole(p, 'voleur')) b += x.C.roles.voleurHandPts * hand.length;
   if (hasRole(p, 'archimage')) b += x.C.roles.archimagePerSort * new Set(sortsIn(hand).map(c => c.k)).size;
   return b;
 }
@@ -77,7 +79,7 @@ function endWeight(x: X) {
   return x.pr.objectif * (tl === 0 ? 1 : tl === 1 ? 0.75 : tl === 2 ? 0.4 : 0.15) + (tl === 0 ? 0.3 * x.pr.reflexion : 0);
 }
 const roleDelta = (x: X, c: Card) => x.p.roles.length ? (roleBonus(x, [...x.p.hand, c], x.p.gold) - roleBonus(x, x.p.hand, x.p.gold)) * endWeight(x) : 0;
-const necroEnd = (x: X, done: Command[]) => done.reduce((s, c) => s + c.need.O, 0) >= x.C.roles.necroOccThr ? x.C.roles.necroOccPts : 0;
+const necroEnd = (x: X, done: Command[]) => x.C.roles.necroOccPer * done.reduce((s, c) => s + c.need.O, 0);
 
 // ---------- commandes visées ----------
 function occJoker(x: X, nd: Need, h: Need) {
@@ -85,12 +87,14 @@ function occJoker(x: X, nd: Need, h: Need) {
   const spare = Math.max(0, h.O - nd.O), gap = Math.max(0, nd.H - h.H) + Math.max(0, nd.M - h.M);
   return Math.min(spare, gap, x.C.roles.necroJoker);
 }
+/** la commande compte-t-elle pour le bonus de l'Ingénieuse (raretés retenues) */
+const ingCounts = (C: Config, cmd: Command) => RARITY_ORDER.indexOf(cmd.rarity) < C.roles.ingenieuseUpTo;
 function scoreCmd(x: X, cmd: Command, avail: Need) {
   let miss = 0; for (const f of FAMS) miss += Math.max(0, cmd.need[f] - avail[f]);
   miss -= occJoker(x, cmd.need, avail);
   if (miss > (turnsLeft(x) + 1) * 1.5 + 0.5) return -1;
   let s = cmdValue(x.C, cmd) / (1 + miss * 0.9);
-  if (hasRole(x.p, 'ingenieuse')) s *= 1 + x.pr.objectif * (cmdSize(cmd) <= 3 ? 0.6 : -0.2);
+  if (hasRole(x.p, 'ingenieuse') && ingCounts(x.C, cmd)) s *= 1 + x.pr.objectif * (cmdSize(cmd) <= 3 ? 0.6 : -0.2);
   if (hasRole(x.p, 'alchimiste')) s *= 1.05;
   return s;
 }
@@ -263,12 +267,13 @@ function mainDecision(x: X): Action {
   const v = coinValue(x);
   let budget = p.gold, gainBuy = 0;
   const cands: { cost: number; val: number }[] = [];
-  for (const c of G.merchant) cands.push(c.t === 'ing' ? { cost: C.price[c.f], val: ingValue(x, c.f, nd) } : c.t === 'bonus' ? { cost: C.price[c.k], val: bonusValue(x, c.k, nd) } : { cost: 99, val: 0 });
-  for (const c of G.magician) cands.push({ cost: C.sorts[c.k][1], val: sortValue(x, c.k) });
+  for (const c of G.merchant) cands.push(c.t === 'ing' ? { cost: buyPrice(C, p.roles, C.price[c.f]), val: ingValue(x, c.f, nd) } : c.t === 'bonus' ? { cost: buyPrice(C, p.roles, C.price[c.k]), val: bonusValue(x, c.k, nd) } : { cost: 99, val: 0 });
+  for (const c of G.magician) cands.push({ cost: buyPrice(C, p.roles, C.sorts[c.k][1]), val: sortValue(x, c.k) });
   cands.map(o => ({ ...o, net: o.val - o.cost * v })).filter(o => o.net > 0).sort((a, b) => b.net - a.net)
     .forEach(o => { if (o.cost <= budget) { budget -= o.cost; gainBuy += o.net; } });
   const nItems = C.draw + (hasRole(p, 'glaneuse') ? C.roles.glaneuseExtraDraw : 0);
-  const gainDraw = (nItems * drawItemValue(x, nd) + avgSortDraw(x)) * TU.drawMul;
+  const nSorts = hasRole(p, 'glaneuse') ? C.roles.glaneuseDrawSorts : 1;
+  const gainDraw = (nItems * drawItemValue(x, nd) + nSorts * avgSortDraw(x)) * TU.drawMul;
   const market = shopTurnsAfter(x) === 0 ? gainBuy > gainDraw : pickSoft(x, [gainDraw, gainBuy]) === 1;
   return market ? { type: 'market' } : { type: 'draw' };
 }
@@ -281,13 +286,13 @@ function buyDecision(x: X): Action {
   const opts: { a: Action; s: number; f?: Fam }[] = [];
   for (const c of G.merchant) {
     if (c.t === 'sort') continue;
-    const cost = c.t === 'ing' ? C.price[c.f] : C.price[c.k];
+    const cost = buyPrice(C, p.roles, c.t === 'ing' ? C.price[c.f] : C.price[c.k]);
     if (p.gold < cost) continue;
     const s = (c.t === 'ing' ? ingValue(x, c.f, nd) : bonusValue(x, c.k, nd)) - cost * cv;
     if (s > 0.05) opts.push({ a: { type: 'buy', card: c.id }, s, f: c.t === 'ing' ? c.f : undefined });
   }
   for (const c of G.magician) {
-    const cost = ticket ? 0 : C.sorts[c.k][1];
+    const cost = ticket ? 0 : buyPrice(C, p.roles, C.sorts[c.k][1]);
     if (p.gold < cost) continue;
     const s = sortValue(x, c.k) - cost * cv;
     if (s > 0.05) opts.push({ a: { type: 'buy', card: c.id, ticket: ticket || undefined }, s });
@@ -298,12 +303,27 @@ function buyDecision(x: X): Action {
   return o.a;
 }
 
+// ---------- Archimage, essai V2.3 : livre de sorts ----------
+const bookOn = (x: X) => hasRole(x.p, 'archimage') && !!x.C.roles.archimageBookPts;
+/** sort dont l'Archimage n'a pas encore d'exemplaire dans son livre */
+const newForBook = (x: X, c: Card) => bookOn(x) && c.t === 'sort' && !x.p.book.some(b => b.t === 'sort' && b.k === c.k);
+/** une attaque « qui vaut beaucoup » : au moins 2 sorts inscrits, et jamais moins de 6 points */
+const bookThreat = (x: X) => Math.max(6, 2 * (x.C.roles.archimageBookPts || 0));
+/** meilleure valeur d'attaque de ce sort contre un adversaire (0 si ce n'est pas une attaque) */
+function attackBest(x: X, c: Extract<Card, { t: 'sort' }>) {
+  if (!OFFENSIVE.includes(c.k)) return 0;
+  let best = 0;
+  for (const q of others(x)) { const v = attackValue(x, q, c.k as AttackKind); if (v > 0) best = Math.max(best, v * (1 - blockChance(x, q, c.k as AttackKind))); }
+  return best;
+}
+
 /** Choix d'un sort : attaque (sort, cible), défense permanente, puis utilitaires. free = sort gratuit de l'Archimage. */
 function spellDecision(x: X, free?: Extract<Card, { t: 'sort' }>): Action | null {
   const { G, C, p } = x;
   const pl = isFullMoon(G);
   const tl = turnsLeft(x);
-  const sorts = free ? [free] : sortsIn(p.hand);
+  // essai V2.3 : l'Archimage garde pour son livre les sorts qu'il n'y a pas encore inscrits (sauf attaque qui vaut beaucoup, plus bas)
+  const sorts = free ? [free] : sortsIn(p.hand).filter(c => !newForBook(x, c) || OFFENSIVE.includes(c.k));
   if (!sorts.length) return null;
   const archiKeep = !free && hasRole(p, 'archimage') && C.roles.archimagePerSort > 0 && (tl === 0 || (tl === 1 && x.r() < x.pr.objectif));
   const wrap = (card: string, params: object): Action => (free ? { type: 'archimage', cast: true, ...params } : { type: 'cast', card, ...params }) as Action;
@@ -313,7 +333,9 @@ function spellDecision(x: X, free?: Extract<Card, { t: 'sort' }>): Action | null
     const cands: { c: typeof offs[number]; q: Player; ev: number }[] = [];
     for (const c of offs) for (const q of others(x)) {
       const v = attackValue(x, q, c.k as AttackKind); if (v <= 0) continue;
-      cands.push({ c, q, ev: v * (1 - blockChance(x, q, c.k as AttackKind)) });
+      const e = v * (1 - blockChance(x, q, c.k as AttackKind));
+      if (!free && newForBook(x, c) && e < bookThreat(x)) continue;
+      cands.push({ c, q, ev: e });
     }
     if (cands.length) {
       let best = cands.reduce((a, b) => (b.ev > a.ev ? b : a));
@@ -415,10 +437,12 @@ function brewDecision(x: X): Action | null {
     for (const { cmd, i } of visibleCmds(G)) {
       let miss = 0; let missF: Fam | null = null;
       for (const f of FAMS) { const d = Math.max(0, cmd.need[f] - h[f]); miss += d; if (d) missF = f; }
+      // l'Alchimiste peut transmuter en Légendaire (V2.3)
+      const alchi = hasRole(p, 'alchimiste');
       let mode: 'full' | 'pierre' | 'pierrePL' | null = null;
       if (miss === 0 || occJoker(x, cmd.need, h) >= miss) mode = 'full';
       else if (miss === 1 && hasPierre && isFullMoon(G)) mode = 'pierrePL';
-      else if (miss === 1 && (hasPierre || hasRole(p, 'alchimiste')) && !G.transmuteUsed && missF !== 'L' && p.hand.some(c => c.t === 'ing' && h[c.f] > cmd.need[c.f])) mode = 'pierre';
+      else if (miss === 1 && (hasPierre || alchi) && !G.transmuteUsed && (missF !== 'L' || (alchi && C.roles.alchiToL)) && p.hand.some(c => c.t === 'ing' && h[c.f] > cmd.need[c.f])) mode = 'pierre';
       if (!mode) continue;
       let s = cmdValue(C, cmd);
       if (hasRole(p, 'glaneuse') && (cmd.rarity === 'Épique' || cmd.rarity === 'Légendaire')) s += C.roles.glaneuseEpicLeg;
@@ -429,7 +453,7 @@ function brewDecision(x: X): Action | null {
         s -= (rb0 - roleBonus(x, left, p.gold)) * endWeight(x);
         if (s <= 0) continue;
       }
-      if (hasRole(p, 'ingenieuse')) s += 3 * x.pr.objectif;
+      if (hasRole(p, 'ingenieuse') && ingCounts(C, cmd)) s += 3 * x.pr.objectif;
       cands.push({ cmd, i, s, mode });
     }
     if (!cands.length) continue;
@@ -453,7 +477,7 @@ function anytimeDecision(x: X): Action | null {
   const { G, C, p } = x;
   const bourse = p.hand.find(c => c.t === 'bonus' && c.k === 'bourse');
   if (bourse && (p.hand.length + 3 <= C.handLimit || isLastPhase(G))) return { type: 'openBourse', card: bourse.id };
-  if (hasRole(p, 'radine') && !G.chestMoved && p.chest.length && p.cauldrons.some(c => c.state === 'empty')) {
+  if (hasRole(p, 'radine') && p.chest.length && p.cauldrons.some(c => c.state === 'empty')) {
     const count = (extra: Card | null) => { const h: Need = { H: 0, O: 0, M: 0, L: 0 }; for (const c of p.hand) if (c.t === 'ing') h[c.f]++; if (extra && extra.t === 'ing') h[extra.f]++; return h; };
     const ready = (h: Need) => visibleCmds(G).some(({ cmd }) => FAMS.every(f => cmd.need[f] <= h[f]));
     if (!ready(count(null))) { const c = p.chest.find(y => y.t === 'ing' && ready(count(y))); if (c) return { type: 'chest', card: c.id, dir: 'take' }; }
@@ -463,8 +487,17 @@ function anytimeDecision(x: X): Action | null {
 
 function endTurnDecision(x: X): Action {
   const { G, C, p } = x;
+  // essai V2.3 : l'Archimage inscrit dans son livre chaque sort de sa main qui n'y est pas encore,
+  // sauf une défense consommable seule en main, gardée pour réagir (il n'inscrit que la 2e)
+  if (bookOn(x)) {
+    const sorts = sortsIn(p.hand);
+    const keepDef = (c: typeof sorts[number]) => CONSUMABLE_DEFS.includes(c.k) && sorts.filter(y => y.k === c.k).length < 2;
+    const pick = sorts.find(c => bookCheck(G, p, c) === null && !keepDef(c));
+    if (pick) return { type: 'book', card: pick.id };
+  }
   if (!hasRole(p, 'radine') || G.chestMoved || p.chest.length >= C.roles.radineChest) return { type: 'endTurn' };
-  // la Radine range l'Item le moins utile (jamais un sort) : +1 pièce par Item au coffre à chaque tour
+  // la Radine range les Items les moins utiles (jamais un sort) jusqu'à remplir le coffre : +1 pièce par Item au coffre à chaque tour.
+  // Elle ne range rien le tour où elle a repris un Item (sinon elle pourrait le reprendre et le ranger sans fin).
   const nd = totalNeeds(x);
   const items = p.hand.filter(c => c.t !== 'sort').sort((a, b) => cardUse(x, a, nd) - cardUse(x, b, nd));
   return items.length ? { type: 'chest', card: items[0].id, dir: 'store' } : { type: 'endTurn' };
@@ -482,11 +515,20 @@ function promptDecision(x: X): Action {
       const gamble = ev * (0.5 + x.pr.agressivite) * (1 + (1 - x.pr.reflexion) * (x.r() - 0.5)) > C.geniePts;
       return { type: 'genie', choice: gamble ? 'wish' : 'prestige' };
     }
-    case 'archimage': return spellDecision(x, pr.card) ?? { type: 'archimage', cast: false };
+    case 'archimage': {
+      // essai V2.3 : livre de sorts — le sort gratuit attaque dès qu'un adversaire est ciblable ; sans cible, il s'inscrit s'il est nouveau
+      if (bookOn(x) && bookCheck(G, p, pr.card) === null && attackBest(x, pr.card) <= 0) return { type: 'archimage', cast: false, book: true };
+      return spellDecision(x, pr.card) ?? { type: 'archimage', cast: false };
+    }
     case 'ghoul': {
-      const nd = totalNeeds(x); const c = pr.card; const u = cardUse(x, c, nd);
-      if (c.t !== 'ing') return { type: 'ghoul', keep: (c.t === 'bonus' && (c.k === 'chaudron' || c.k === 'bourse' || c.k === 'genie')) || u >= 6 || p.hand.length < C.handLimit - 1 };
-      return { type: 'ghoul', keep: u >= 6 || (p.hand.length < C.handLimit - 1 && u >= 2) };
+      const nd = totalNeeds(x);
+      // goule au choix : il prend la carte qui lui sert le plus (objets clés d'abord)
+      const key = (y: Card) => (y.t === 'bonus' && (y.k === 'chaudron' || y.k === 'bourse' || y.k === 'genie') ? 20 : 0) + cardUse(x, y, nd);
+      const c = pr.options ? pr.options.reduce((b, y) => (key(y) > key(b) ? y : b)) : pr.card;
+      const pick = pr.options ? { pick: c.id } : {};
+      const u = cardUse(x, c, nd);
+      if (c.t !== 'ing') return { type: 'ghoul', ...pick, keep: (c.t === 'bonus' && (c.k === 'chaudron' || c.k === 'bourse' || c.k === 'genie')) || u >= 6 || p.hand.length < C.handLimit - 1 };
+      return { type: 'ghoul', ...pick, keep: u >= 6 || (p.hand.length < C.handLimit - 1 && u >= 2) };
     }
     case 'larcin': {
       const nd = totalNeeds(x); let best: Card | null = null, bv = -1;

@@ -1,7 +1,7 @@
 // Fenêtres du plateau : invites du moteur (réaction, contre, Génie, goule…), panier du marché, pleine lune, fin de partie.
 import { useState } from 'react';
 import {
-  DEF_FOR, ROLE_NAME, SORT_NAME, cardName, cardPrice,
+  DEF_FOR, ROLE_NAME, SORT_NAME, buyPrice, cardName, cardPrice,
   type Action, type GameState, type GameView, type Prompt,
 } from '@potion/rules';
 import { Carte } from './Carte';
@@ -83,6 +83,20 @@ export function Dialogs(p: Props) {
         );
       case 'ghoul':
         return (
+          pr.options ? (
+            <Modal label="Goule">
+              <h2>Votre goule ramène {pr.options.length} cartes : prenez-en une</h2>
+              <div className="ligne-btns">
+                {pr.options.map(c => (
+                  <div key={c.id} className="colonne">
+                    <Carte face={c} w={126} />
+                    <button type="button" className="btn rouge" onClick={() => act({ type: 'ghoul', pick: c.id, keep: true })}>Garder</button>
+                    <button type="button" className="btn" onClick={() => act({ type: 'ghoul', pick: c.id, keep: false })}>Revendre (+{V.config.sellPrice} or)</button>
+                  </div>
+                ))}
+              </div>
+            </Modal>
+          ) : (
           <Modal label="Goule" row>
             <Carte face={pr.card} w={126} />
             <div className="colonne">
@@ -93,6 +107,7 @@ export function Dialogs(p: Props) {
               </div>
             </div>
           </Modal>
+          )
         );
       case 'keep':
         return (
@@ -146,6 +161,7 @@ function Archimage({ V, viewer, card, castWith, spellParams, act, take, pick, se
 }) {
   const others = V.players.filter(p => p.seat !== viewer);
   const k = card.k;
+  const canBook = V.config.roles.archimageBookPts > 0 && !V.players[viewer].book?.some(b => b.t === 'sort' && b.k === k);
   const attack = ['souffle', 'surchauffe', 'invisibilite', 'gobelin'].includes(k);
   const needCau = k === 'souffle' || k === 'surchauffe';
   // les défenses (et Distraction) ne servent qu'en réaction : le moteur refuse de les lancer
@@ -162,6 +178,7 @@ function Archimage({ V, viewer, card, castWith, spellParams, act, take, pick, se
             <button key={o.seat + ':' + i} type="button" className="btn rouge" onClick={() => castWith({ target: o.seat, cauldron: i })}>Chaudron de {o.name}{o.cauldrons.length > 1 ? ` (${i + 1})` : ''}</button>
           )))}
           {!attack && !reactOnly && <button type="button" className="btn rouge" disabled={k === 'fouille' && !pick.length} onClick={() => castWith(spellParams())}>Lancer</button>}
+          {canBook && <button type="button" className="btn" onClick={() => act({ type: 'archimage', cast: false, book: true })}>Inscrire au grimoire (+{V.config.roles.archimageBookPts} pts)</button>}
           <button type="button" className="btn" onClick={() => act({ type: 'archimage', cast: false })}>Laisser passer</button>
         </div>
       </div>
@@ -187,7 +204,7 @@ function Panier(p: Props) {
             {spell && (p.hasTicket || b.ticket) && (
               <label className="ticket"><input type="checkbox" checked={b.ticket} onChange={e => setBasket(basket.map(x => (x.id === b.id ? { ...x, ticket: e.target.checked } : x)))} /> ticket</label>
             )}
-            <b>{b.ticket ? 0 : cardPrice(V.config, c)}</b>
+            <b>{b.ticket ? 0 : buyPrice(V.config, me.roles, cardPrice(V.config, c))}</b>
           </div>
         );
       })}

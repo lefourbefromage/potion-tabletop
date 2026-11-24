@@ -2,7 +2,7 @@
 // Toute action passe par applyAction(state, seat, action) qui renvoie un NOUVEL état (l'ancien n'est jamais modifié)
 // ou lève une RuleError avec un message lisible par le joueur.
 import {
-  ATTACKS, COMMANDES, DEF_FOR, FAMS, FAM_NAME, BONUS_NAME, PERM_FOR, PERMANENT, PHASE_NAME, ROLES, ROLE_NAME,
+  ATTACKS, COMMANDES, DEF_FOR, FAMS, FAM_NAME, BONUS_NAME, PERM_FOR, PERMANENT, PHASE_NAME, RARITY_ORDER, ROLES, ROLE_NAME,
   RULES_VERSION, SORT_NAME, defaultConfig,
 } from './data';
 import type {
@@ -100,10 +100,25 @@ function openBourse(G: GameState, p: Player, id: string) {
   for (let i = 0; i < 4; i++) { const x = drawItem(G); if (!x) break; gainCard(G, p, x); }
 }
 
-/** Radine (cartes du 19/11) : pendant son tour, range 1 Item de sa main dans le coffre OU en reprend 1, une fois par tour. */
+/** Archimage (V2.3) : peut-il inscrire ce sort dans son livre ? (un seul exemplaire de chaque sort) */
+export function bookCheck(G: GameState, p: Player, c: Card): string | null {
+  if (!hasRole(p, 'archimage') || !G.config.roles.archimageBookPts) return 'Seul l\'Archimage a un grimoire.';
+  if (c.t !== 'sort') return 'Le grimoire ne contient que des sorts.';
+  if (p.book.some(b => b.t === 'sort' && b.k === c.k)) return 'Ce sort est déjà inscrit dans votre grimoire.';
+  return null;
+}
+
+/** Archimage (V2.3) : pendant son tour, inscrit un sort de sa main dans son livre. Un sort inscrit y reste. */
+function bookStore(G: GameState, p: Player, id: string) {
+  const c = p.hand.find(x => x.id === id) ?? fail('Cette carte n\'est pas dans votre main.');
+  const err = bookCheck(G, p, c); if (err) fail(err);
+  p.book.push(takeFromHand(p, id));
+  ev(G, `${p.name} inscrit un sort dans son grimoire.`, 'archimage');
+}
+
+/** Radine (V2.3) : pendant son tour, range ou reprend autant d'Items qu'elle veut. */
 function chestMove(G: GameState, p: Player, id: string, dir: 'store' | 'take') {
   if (!hasRole(p, 'radine')) fail('Seule la Radine a un coffre.');
-  if (G.chestMoved) fail('Vous avez déjà rangé ou repris un Item ce tour-ci.');
   if (dir === 'store') {
     if (p.chest.length >= G.config.roles.radineChest) fail(`Le coffre contient au plus ${G.config.roles.radineChest} Items.`);
     const c = p.hand.find(x => x.id === id) ?? fail('Cette carte n\'est pas dans votre main.');
@@ -115,8 +130,8 @@ function chestMove(G: GameState, p: Player, id: string, dir: 'store' | 'take') {
     if (i < 0) fail('Cette carte n\'est pas dans votre coffre.');
     p.hand.push(p.chest.splice(i, 1)[0]);
     ev(G, `${p.name} reprend un Item de son coffre.`, 'radine');
+    G.chestMoved = true;
   }
-  G.chestMoved = true;
 }
 
 // ---------- tableau des commandes ----------
@@ -145,6 +160,12 @@ function validate(G: GameState, p: Player, cau: Cauldron | null, cmd: Command, h
   if (ri >= 0) G.board[ri] = { kind: 'free' };
   const real = cau.slots.filter(s => !s.ghost);
   resetCauldron(cau);
+  if (hasRole(p, 'ingenieuse') && G.config.roles.ingenieuseRandom && real.length) {
+    const k = real.splice(randInt(G, real.length), 1)[0];
+    p.hand.push(k); ev(G, `${p.name} reprend un ingrédient de la potion au hasard (${FAM_NAME[k.f]}).`, 'keep');
+    real.forEach(s => toDiscard(G, s));
+    return;
+  }
   if (hasRole(p, 'ingenieuse')) {
     const cands = real.filter(s => s.f !== 'L');
     for (const s of real) if (!cands.includes(s)) toDiscard(G, s);
@@ -192,7 +213,7 @@ export function createGame(players: PlayerSetup[], seed: number, config: Config 
   G.cmdDeck = COMMANDES.map(([rarity, H, O, M, L], i) => ({ id: `c${i + 1}`, rarity, need: { H, O, M, L } }));
   shuffle(G, G.items); shuffle(G, G.sorts); shuffle(G, G.cmdDeck);
   G.players = players.map((pl, seat) => ({
-    seat, name: pl.name || `Joueur ${seat + 1}`, hand: [], chest: [], gold: C.startGold, cauldrons: [newCauldron()],
+    seat, name: pl.name || `Joueur ${seat + 1}`, hand: [], chest: [], book: [], gold: C.startGold, cauldrons: [newCauldron()],
     perms: [], done: [], prestige: 0, roles: [],
   }));
   fillBoard(G);
@@ -253,6 +274,14 @@ function beginTurn(G: GameState) {
   if (hasRole(p, 'necromancien')) {
     for (let k = 0; k < R.necroGhoul; k++) {
       let c: Card | null = null;
+      const pick = Math.min(R.necroGhoulPick, G.discard.length);
+      if (pick > 1) {
+        const options: Card[] = [];
+        for (let i = 0; i < pick; i++) options.push(G.discard.splice(randInt(G, G.discard.length), 1)[0]);
+        G.prompts.push({ kind: 'ghoul', seat: p.seat, card: options[0], options });
+        ev(G, `La goule de ${p.name} ramène ${pick} cartes au choix.`, 'ghoul');
+        continue;
+      }
       if (G.discard.length) c = G.discard.splice(randInt(G, G.discard.length), 1)[0];
       else c = G.items.pop() ?? null;
       if (!c) break;
@@ -323,12 +352,16 @@ function dealRoles(G: GameState) {
 export function roleBonus(C: Config, p: Player): number {
   const R = C.roles;
   let b = 0;
-  if (hasRole(p, 'ingenieuse')) b += Math.floor(p.done.length / R.ingenieuseDiv);
+  if (hasRole(p, 'ingenieuse')) b += R.ingenieusePts * p.done.filter(c => RARITY_ORDER.indexOf(c.rarity) < R.ingenieuseUpTo).length;
   if (hasRole(p, 'glaneuse')) b += R.glaneuseEpicLeg * p.done.filter(c => c.rarity === 'Épique' || c.rarity === 'Légendaire').length;
   if (hasRole(p, 'radine')) b += Math.floor(p.gold / R.radineDiv);
-  if (hasRole(p, 'archimage')) b += R.archimageFixed + R.archimagePerSort * new Set(p.hand.filter(c => c.t === 'sort').map(c => (c as SortCard).k)).size;
+  if (hasRole(p, 'voleur')) b += R.voleurHandPts * p.hand.length;
+  if (hasRole(p, 'archimage')) {
+    b += R.archimageFixed + R.archimagePerSort * new Set(p.hand.filter(c => c.t === 'sort').map(c => (c as SortCard).k)).size;
+    b += R.archimageBookPts * p.book.length;
+  }
   if (hasRole(p, 'alchimiste')) { const d = new Set(p.done.map(c => c.rarity)).size; b += d * R.alchimisteDistinct + (d >= 4 ? R.alchimisteAll : 0); }
-  if (hasRole(p, 'necromancien') && p.done.reduce((s, c) => s + c.need.O, 0) >= R.necroOccThr) b += R.necroOccPts;
+  if (hasRole(p, 'necromancien')) b += R.necroOccPer * p.done.reduce((s, c) => s + c.need.O, 0);
   return b;
 }
 
@@ -504,7 +537,8 @@ function brew(G: GameState, p: Player, a: Extract<Action, { type: 'brew' }>) {
     if (G.transmuteUsed) fail('Une seule transmutation par tour.');
     if (!(hasRole(p, 'alchimiste') || p.hand.some(c => c.t === 'bonus' && c.k === 'pierre'))) fail('Il faut la Pierre philosophale (ou être Alchimiste) pour transmuter.');
     if (!a.cards.includes(a.transmute.card)) fail('La carte transmutée doit faire partie de la potion.');
-    if (a.transmute.to === 'L') fail('On ne transmute jamais en Légendaire.');
+    const canL = hasRole(p, 'alchimiste') && G.config.roles.alchiToL;
+    if (a.transmute.to === 'L' && !canL) fail("Seul l'Alchimiste transmute en Légendaire.");
     asFam[a.transmute.card] = a.transmute.to;
   }
   if (a.pierrePL && !(isFullMoon(G) && p.hand.some(c => c.t === 'bonus' && c.k === 'pierre'))) fail('La Pierre ne remplace un ingrédient qu\'à la pleine lune.');
@@ -561,16 +595,23 @@ function emptyCauldron(G: GameState, p: Player, idx: number) {
 function drawAction(G: GameState, p: Player) {
   const n = G.config.draw + (hasRole(p, 'glaneuse') ? G.config.roles.glaneuseExtraDraw : 0);
   for (let i = 0; i < n; i++) { const c = drawItem(G); if (c) gainCard(G, p, c); }
-  const s = drawSort(G); if (s) p.hand.push(s);
-  ev(G, `${p.name} pioche ${n} Items et 1 sort.`, 'draw', 'all', p.seat);
+  const ns = hasRole(p, 'glaneuse') ? G.config.roles.glaneuseDrawSorts : 1;
+  for (let i = 0; i < ns; i++) { const s = drawSort(G); if (s) p.hand.push(s); }
+  ev(G, `${p.name} pioche ${n} Items${ns ? ` et ${ns} sort${ns > 1 ? 's' : ''}` : ''}.`, 'draw', 'all', p.seat);
   G.step = 'free';
+}
+
+/** Prix payé au marché : la Radine (Marchandage, V2.3) paie moins cher, jamais moins de 1 pièce. */
+export function buyPrice(C: Config, roles: readonly RoleId[] | null | undefined, base: number) {
+  const d = roles?.includes('radine') ? C.roles.radineDiscount : 0;
+  return d ? Math.max(1, base - d) : base;
 }
 
 function buy(G: GameState, p: Player, id: string, ticket?: boolean) {
   const mi = G.merchant.findIndex(c => c.id === id);
   if (mi >= 0) {
     const c = G.merchant[mi];
-    const cost = cardPrice(G.config, c);
+    const cost = buyPrice(G.config, p.roles, cardPrice(G.config, c));
     if (p.gold < cost) fail('Pas assez d\'or.');
     p.gold -= cost; G.merchant.splice(mi, 1);
     ev(G, `${p.name} achète ${cardName(c)} (${cost} or).`, 'buy', 'all', p.seat);
@@ -580,7 +621,7 @@ function buy(G: GameState, p: Player, id: string, ticket?: boolean) {
   const si = G.magician.findIndex(c => c.id === id);
   if (si < 0) fail('Cette carte n\'est pas au marché.');
   const c = G.magician[si];
-  let cost = G.config.sorts[c.k][1];
+  let cost = buyPrice(G.config, p.roles, G.config.sorts[c.k][1]);
   if (ticket) {
     const t = p.hand.find(x => x.t === 'bonus' && x.k === 'ticket') ?? fail('Vous n\'avez pas de Ticket promo.');
     toDiscard(G, takeFromHand(p, t.id)); cost = 0;
@@ -611,6 +652,7 @@ function act(G: GameState, seat: number, a: Action) {
   if (seat !== G.current) fail(`C'est au tour de ${nm(G, G.current)}.`);
   if (a.type === 'openBourse') return openBourse(G, p, a.card);
   if (a.type === 'chest') return chestMove(G, p, a.card, a.dir);
+  if (a.type === 'book') return bookStore(G, p, a.card);
   if (a.type === 'sell') {
     if (!hasRole(p, 'glaneuse')) fail('Seule la Glaneuse peut revendre.');
     const c = takeFromHand(p, a.card);
@@ -655,6 +697,10 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
     }
     case 'archimage': {
       const x = a as Extract<Action, { type: 'archimage' }>;
+      if (!x.cast && x.book) {
+        const err = bookCheck(G, p, pr.card); if (err) fail(err);
+        p.book.push(pr.card); ev(G, `${p.name} inscrit son sort gratuit dans son grimoire.`, 'archimage', [p.seat]); return;
+      }
       if (!x.cast) { toDiscard(G, pr.card); ev(G, `${p.name} laisse passer son sort gratuit.`, 'archimage', [p.seat]); return; }
       p.hand.push(pr.card);
       castSpell(G, p, pr.card, x, true);
@@ -662,6 +708,11 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
     }
     case 'ghoul': {
       const x = a as Extract<Action, { type: 'ghoul' }>;
+      if (pr.options) {
+        const chosen = pr.options.find(c => c.id === x.pick) ?? pr.options[0];
+        for (const c of pr.options) if (c !== chosen) G.discard.push(c);
+        pr.card = chosen;
+      }
       if (x.keep) { gainCard(G, p, pr.card); ev(G, `${p.name} garde ${cardName(pr.card)}.`, 'ghoul', [p.seat]); }
       else { p.gold += G.config.sellPrice; G.discard.push(pr.card); ev(G, `${p.name} revend la trouvaille de sa goule (+${G.config.sellPrice} or).`, 'ghoul'); }
       return;

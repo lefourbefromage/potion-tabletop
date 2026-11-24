@@ -13,9 +13,10 @@ function checkConservation(G: GameState) {
   const ids: string[] = [];
   const add = (cs: { id: string; ghost?: boolean }[]) => cs.forEach(c => { if (!c.ghost) ids.push(c.id); });
   add(G.items); add(G.sorts); add(G.sortDiscard); add(G.discard); add(G.merchant); add(G.magician); add(G.removed.cards);
-  for (const p of G.players) { add(p.hand); add(p.chest); add(p.perms); p.cauldrons.forEach(c => add(c.slots)); expect(p.gold).toBeGreaterThanOrEqual(0); }
+  for (const p of G.players) { add(p.hand); add(p.chest); add(p.book); add(p.perms); p.cauldrons.forEach(c => add(c.slots)); expect(p.gold).toBeGreaterThanOrEqual(0); }
   for (const pr of G.prompts) {
-    if (pr.kind === 'archimage' || pr.kind === 'ghoul') add([pr.card]);
+    if (pr.kind === 'archimage') add([pr.card]);
+    if (pr.kind === 'ghoul') add(pr.options ?? [pr.card]);
     if (pr.kind === 'keep' || pr.kind === 'stagiaire') add(pr.cards);
   }
   const nItems = Object.values(C.deck).reduce((s, x) => s + x, 0);
@@ -343,17 +344,17 @@ describe('règles', () => {
     expect(G.players[t].gold).toBe(goldT);
   });
 
-  it('Radine : 1 Item rangé ou repris par tour, +1 pièce par Item au coffre au début du tour', () => {
+  it('Radine : autant d\'Items rangés ou repris que voulu, +1 pièce par Item au coffre au début du tour', () => {
     let G = clearPrompts(start(2, 10));
     const s = G.current;
     G.players[s].roles = ['radine'];
     G = clearPrompts(act(G, { type: 'draw' }));
     const items = G.players[s].hand.filter(c => c.t !== 'sort');
     G = act(G, { type: 'chest', card: items[0].id, dir: 'store' });
-    expect(G.players[s].chest).toHaveLength(1);
-    expect(() => act(G, { type: 'chest', card: items[1].id, dir: 'store' })).toThrow(/déjà/);
+    G = act(G, { type: 'chest', card: items[1].id, dir: 'store' });
+    expect(G.players[s].chest).toHaveLength(2);
     const sort = G.players[s].hand.find(c => c.t === 'sort');
-    if (sort) { const H = structuredClone(G); H.chestMoved = false; expect(() => act(H, { type: 'chest', card: sort.id, dir: 'store' })).toThrow(/sorts/); }
+    if (sort) expect(() => act(G, { type: 'chest', card: sort.id, dir: 'store' })).toThrow(/sorts/);
     let guard = 0;
     while (G.current === s && guard++ < 5) {
       G = act(G, { type: 'endTurn' });
@@ -365,9 +366,10 @@ describe('règles', () => {
     G = act(G, { type: 'endTurn' });
     if (G.prompts[0]?.kind === 'discard') G = act(G, { type: 'discard', cards: G.players[G.prompts[0].seat].hand.slice(0, G.prompts[0].n).map(c => c.id) });
     expect(G.current).toBe(s);
-    expect(G.players[s].gold).toBe(gold + 1);
-    expect(G.players[s].chest).toHaveLength(1);
+    expect(G.players[s].gold).toBe(gold + 2);
+    expect(G.players[s].chest).toHaveLength(2);
     G = clearPrompts(G);
+    G = act(G, { type: 'chest', card: G.players[s].chest[0].id, dir: 'take' });
     G = act(G, { type: 'chest', card: G.players[s].chest[0].id, dir: 'take' });
     expect(G.players[s].chest).toHaveLength(0);
   });

@@ -1,7 +1,7 @@
 {
  "_genere": "Généré par node outils/regles.js depuis regles/regles.md. Ne pas modifier : changer regles.md puis relancer.",
- "version": "V2.2",
- "date": "2026-11-20",
+ "version": "V2.3",
+ "date": "2026-11-24",
  "phases": 8,
  "fullMoon": 4,
  "startGold": 4,
@@ -504,18 +504,24 @@
   }
  ],
  "roles": {
-  "ingenieuseDiv": 2,
-  "glaneuseExtraDraw": 1,
-  "glaneuseEpicLeg": 1,
-  "radineChest": 3,
+  "ingenieusePts": 2,
+  "ingenieuseUpTo": 2,
+  "ingenieuseRandom": 1,
+  "glaneuseExtraDraw": 2,
+  "glaneuseDrawSorts": 0,
+  "glaneuseEpicLeg": 3,
+  "voleurHandPts": 2,
+  "radineChest": 4,
   "radineIncome": 1,
-  "radineDiv": 2,
-  "archimagePerSort": 2,
-  "alchimisteDistinct": 1,
+  "radineDiv": 1,
+  "radineDiscount": 1,
+  "archimageBookPts": 3,
+  "alchimisteDistinct": 2,
   "alchimisteAll": 2,
+  "alchiToL": 1,
   "necroGhoul": 1,
+  "necroGhoulPick": 2,
   "necroJoker": 1,
-  "necroOccThr": 6,
-  "necroOccPts": 6
+  "necroOccPer": 1
  }
 }

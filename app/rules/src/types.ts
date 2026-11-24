@@ -46,6 +46,8 @@ export type Player = {
   name: string;
   hand: Card[];
   chest: Card[];
+  /** Archimage : livre de sorts inscrits, hors de la main (un sort inscrit y reste) */
+  book: Card[];
   gold: number;
   cauldrons: Cauldron[];
   perms: SortCard[];
@@ -69,7 +71,8 @@ export type AttackCtx = {
 export type Prompt =
   | { kind: 'genie'; seat: number }
   | { kind: 'archimage'; seat: number; card: SortCard }
-  | { kind: 'ghoul'; seat: number; card: Card }
+  /** options : cartes de la défausse montrées par la goule, il en prend 1 (card = la première) */
+  | { kind: 'ghoul'; seat: number; card: Card; options?: Card[] }
   | { kind: 'larcin'; seat: number }
   | { kind: 'keep'; seat: number; cards: IngCard[] }
   | { kind: 'stagiaire'; seat: number; cards: Card[]; keep: number }
@@ -108,7 +111,7 @@ export type GameState = {
   step: Step;
   spellUsed: boolean;
   transmuteUsed: boolean;
-  /** Radine : a déjà rangé ou repris un Item de son coffre ce tour-ci */
+  /** Radine : a repris au moins un Item de son coffre ce tour-ci (information ; ne limite plus rien depuis la V2.3) */
   chestMoved: boolean;
   alchiReuseLeft: number;
   prompts: Prompt[];
@@ -159,22 +162,40 @@ export type Config = {
   /** nombre de rôles par joueur selon le nombre de joueurs (index = nombre de joueurs) */
   rolesPerPlayer: number[];
   roles: {
-    ingenieuseDiv: number;
+    /** points par commande validée (des raretés retenues) */
+    ingenieusePts: number;
+    /** Récupération (V2.3) : 1 = au hasard parmi les ingrédients de la potion, Légendaire compris ; 0 = elle choisit, jamais un Légendaire */
+    ingenieuseRandom: number;
+    /** V2.3 : raretés qui comptent pour son bonus, à partir de Simple (2 = Simple et Rare, 4 = toutes) */
+    ingenieuseUpTo: number;
     glaneuseExtraDraw: number;
+    /** Grand panier (V2.3) : sorts qu'elle prend quand elle pioche (les autres joueurs en prennent 1) */
+    glaneuseDrawSorts: number;
     glaneuseEpicLeg: number;
     voleurIgnoresPerm: boolean;
+    /** Voleur : points par carte en main à la fin */
+    voleurHandPts: number;
     radineChest: number;
     /** Intérêts : pièces par Item au coffre, au début de son tour */
     radineIncome: number;
     radineDiv: number;
+    /** Marchandage : pièces de remise sur chaque achat de la Radine (prix minimum 1) */
+    radineDiscount: number;
     archimageFixed: number;
+    /** ancien bonus : points par sort différent en main (0 depuis la V2.3) */
     archimagePerSort: number;
+    /** livre de sorts (un exemplaire de chaque sort) : points de fin par sort inscrit (0 = pas de livre) */
+    archimageBookPts: number;
     alchimisteDistinct: number;
     alchimisteAll: number;
+    /** Transmutation (V2.3) : 1 = l'Alchimiste peut transmuter en Légendaire */
+    alchiToL: number;
     necroGhoul: number;
+    /** Goule (V2.3) : cartes de la défausse montrées, il en prend 1 (1 = une carte au hasard) */
+    necroGhoulPick: number;
     necroJoker: number;
-    necroOccThr: number;
-    necroOccPts: number;
+    /** points par Occulte demandé par ses commandes validées */
+    necroOccPer: number;
   };
 };
 
@@ -213,12 +234,15 @@ export type Action =
   | { type: 'openBourse'; card: string }
   /** Radine : ranger 1 Item de la main dans le coffre, ou en reprendre 1 (1 fois par tour) */
   | { type: 'chest'; card: string; dir: 'store' | 'take' }
+  | { type: 'book'; card: string }
   | { type: 'endTurn' }
   // réponses aux invites
   /** Fortune (prestige) ou Vœu (1re commande de la pioche des commandes, validée gratuitement) */
   | { type: 'genie'; choice: 'prestige' | 'wish' }
-  | { type: 'archimage'; cast: boolean } & CastParams
-  | { type: 'ghoul'; keep: boolean }
+  /** book : inscrire le sort gratuit dans le livre au lieu de le lancer */
+  | { type: 'archimage'; cast: boolean; book?: boolean } & CastParams
+  /** pick : carte prise parmi les options de la goule */
+  | { type: 'ghoul'; keep: boolean; pick?: string }
   | { type: 'larcin'; card?: string }
   | { type: 'keep'; card: string }
   | { type: 'stagiaire'; cards: string[] }

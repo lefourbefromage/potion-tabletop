@@ -25,6 +25,8 @@ export const ROLE_NAME: Record<RoleId, string> = {
   ingenieuse: 'Ingénieuse', glaneuse: 'Glaneuse', voleur: 'Voleur', radine: 'Radine',
   archimage: 'Archimage', alchimiste: 'Alchimiste', necromancien: 'Nécromancien',
 };
+/** raretés des commandes, de la plus simple à la plus difficile */
+export const RARITY_ORDER: Rarity[] = ['Simple', 'Rare', 'Épique', 'Légendaire'];
 export const ROLES: RoleId[] = ['ingenieuse', 'glaneuse', 'voleur', 'radine', 'archimage', 'alchimiste', 'necromancien'];
 
 export const PHASE_NAME = [
@@ -62,6 +64,7 @@ export function defaultConfig(): Config {
       ...D.roles,
       voleurIgnoresPerm: false,
       archimageFixed: 0,
+      archimagePerSort: 0, // ancien bonus (sorts différents en main), remplacé par le livre en V2.3
     },
   };
 }

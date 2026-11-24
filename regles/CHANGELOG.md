@@ -4,7 +4,43 @@ Une version = une session de travail (règles et équilibrage), enregistrée ici
 
 Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`node outils/roles.js 3000`, moteur de l'appli + IA v2), l'empreinte du moteur (`node outils/empreinte.js`) et le tag git `regles-vX.Y` posé sur `main`.
 
-<!-- Le titre de la version de regles.md (ligne « version: ») doit exister ici : « ## V2.3 — 2026-11-25 » ou « ## V2.3 — en cours ». node outils/regles.js --verifier le contrôle. -->
+<!-- Le titre de la version de regles.md (ligne « version: ») doit exister ici : « ## V2.3 — 2026-11-25 » ou « ## V2.3 — 2026-11-24 ». node outils/regles.js --verifier le contrôle. -->
+
+## V2.3 — 2026-11-24
+
+**Objectif** : équilibrer les rôles et affiner le gameplay.
+
+**Changements par rapport à la V2.2**
+- Voleur : bonus de fin de 2 points par carte dans sa main, sorts compris (avant : aucun bonus).
+- Bonus de fin relevés pour rejoindre le Voleur :
+  - Glaneuse : 3 points par commande Épique ou Légendaire (avant : 1) ;
+  - Radine : 1 point par pièce (avant : 1 pour 2) ;
+  - Alchimiste : 2 points par difficulté validée, +2 avec les 4 (avant : 1 et +2) ;
+  - Nécromancien : 1 point par Occulte demandé par ses commandes validées (avant : +6 dès 6 Occultes).
+- Archimage, Grimoire : à son tour, il glisse sous sa carte Rôle, face cachée, autant de sorts de sa main qu'il veut (un seul exemplaire de chaque sort, un sort inscrit y reste). Il peut aussi y inscrire le sort gratuit de la Prescience au lieu de le lancer. Bonus de fin : 3 points par sort inscrit (avant : 2 points par sort différent en main).
+- Radine, Coffre fort : 4 Items (avant : 3), posés face cachée (les autres joueurs n'en voient pas le contenu) ; à son tour, elle range et reprend autant d'Items qu'elle veut (avant : 1 Item rangé ou repris par tour). Nouveau pouvoir, Marchandage : chaque carte qu'elle achète au marché lui coûte 1 pièce de moins (jamais moins de 1).
+- Glaneuse, Grand panier : quand elle pioche, elle prend 4 Items et aucun sort (avant : 3 Items et 1 sort). Avec la Brocante, elle revend ce qu'elle ne garde pas et achète ses sorts si elle en veut.
+- Nécromancien, Goule : elle lui montre 2 cartes tirées au hasard dans la défausse et il en prend 1, l'autre retourne dans la défausse (avant : 1 carte au hasard).
+- Alchimiste, Transmutation : il peut transmuter un ingrédient en Légendaire (avant : jamais en Légendaire, comme la Pierre philosophale, qui ne change pas).
+- Ingénieuse : Récupération au hasard parmi les ingrédients de la potion, Légendaire compris (avant : 1 ingrédient de son choix, jamais un Légendaire). Bonus de fin : 2 points par commande Simple ou Rare validée (avant : 1 point pour 2 commandes, toutes difficultés) ; l'Épique et le Légendaire restent le terrain de la Glaneuse.
+- Noms des pouvoirs : Coffre fort (ex-Coffre) pour la Radine, Prescience (le sort gratuit) et Grimoire pour l'Archimage, Rituel (ex-Joker) pour le Nécromancien.
+- Cartes Rôle : textes réécrits au vouvoiement, précisions renvoyées au livret ; carte Voleur : le Larcin se fait « chez le commerçant » (la carte disait « du marché »), comme dans les règles.
+
+**Équilibre mesuré** (3 000 parties, 7 rôles ensemble, % de victoire à 2/3/4/5 joueurs ; part équitable 50/33/25/20 ; entre parenthèses, la V2.2)
+
+| Rôle | 2 j | 3 j | 4 j | 5 j | État |
+|---|---|---|---|---|---|
+| Ingénieuse | 43 (47) | 33 (32) | 22 (23) | 18 (19) | OK, un peu bas à 2 j |
+| Glaneuse | 44 (51) | 30 (32) | 24 (25) | 19 (19) | OK, un peu bas à 2 j |
+| Voleur | 53 (47) | 34 (29) | 27 (19) | 23 (15) | OK (était trop faible) |
+| Radine | 55 (42) | 34 (25) | 24 (18) | 19 (13) | OK (était un peu faible) |
+| Archimage | 46 (50) | 33 (35) | 24 (25) | 20 (21) | OK |
+| Alchimiste | 55 (56) | 35 (40) | 27 (32) | 21 (25) | OK (était trop fort) |
+| Nécromancien | 53 (57) | 35 (41) | 26 (33) | 19 (28) | OK (était fort à 4–5 j) |
+
+À 3, 4 et 5 joueurs, tous les rôles sont à 3 points au plus de la part équitable. Score moyen 93/89/70/65 (V2.2 : 74/71/60/57), dont bonus 23,2/22,5/10,4/10,1 (V2.2 : 7,5/7,3/3,2/3,1).
+
+**Empreinte** (`node outils/empreinte.js`) : `9c6b3b51893961407a0f1bbe01af70ee7b037913`.
 
 ## V2.2 — 2026-11-20
 
