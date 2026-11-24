@@ -7,6 +7,7 @@
 // Les images sont produites par les scripts Python habituels (maquette-roles.py, assembler-cartes.py, cartes-commandes.py).
 // Appelé aussi par le hook Claude Code après chaque modification de regles/ (voir outils/regles.js --hook) :
 // dans ce cas, seules les séries déjà exportées une fois sont mises à jour.
+// Les cartes refaites sont ensuite copiées dans l'appli par outils/cartes-appli.py (app/client/public/img/cartes/).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -81,6 +82,11 @@ function reexporter({ tout = false, quiet = false, seulementDejaExportees = quie
     }
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, JSON.stringify(fait, null, 1) + '\n');
+  }
+  // copie les cartes refaites dans l'appli (app/client/public/img/cartes/, .webp)
+  if (refaites.length) {
+    try { python(['outils/cartes-appli.py'], quiet); }
+    catch (e) { refaites.push(`copie dans l'appli (ÉCHEC : ${e.message})`); }
   }
   return refaites;
 }

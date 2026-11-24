@@ -131,3 +131,24 @@ Une fois l'image finie, on **relève les vraies coordonnées des cases** sur l'i
 ## Variante plus sûre : en pièces détachées
 
 Si ChatGPT ne tient pas la composition, générer séparément, chacun sur fond blanc uni, vu du dessus : l'herbe seule (texture qui se répète), une plaque de terre battue, le tableau, les deux étals, la tombe. Puis les assembler aux coordonnées ci-dessus. Plus de travail, mais les zones sont exactes et chaque pièce peut servir dans l'interface (l'étal peut être un élément séparé du fond).
+
+## Carrefour : popup du début de tour (24/11)
+
+Image de la popup « Piocher ou aller au marché » : la forêt à gauche (piocher), le village et son marché à droite. Dans l'appli : [`app/client/public/img/carrefour.webp`](../app/client/public/img/carrefour.webp) (1650 × 921, depuis `essai-1`). Originaux : [`da/plateau/carrefour/`](da/plateau/carrefour/) (`essai-1.png` retenu, `essai-2.png` : variante, panneau plus centré).
+
+Générée avec **OpenArt, Nano Banana Pro en image2image, 2K, 16:9** (40 crédits l'image), projet OpenArt « Potion », 5 références jointes : Glaneuse (forêt), Voleur (marché de nuit), Gobelin, Archimage, Herbe. Le centre (le panneau des commandes s'y pose) et les 20 % du bas (les boutons) sont demandés calmes et sombres.
+
+```
+The five attached images are finished cards from my board game series: use them only as the style reference (do not copy their frames, ribbons or plaques). Create a wide landscape illustration from the same series, by the same illustrator, at the same level of detail: thick, slightly irregular navy-black brush-ink outlines, flat colour areas with at most one darker flat shadow, large simple angular shapes, no gradients, no 3D rendering, no realistic lighting. Dark fairy-tale night mood, slightly eerie but cosy, never gory. Full bleed, no border, no frame.
+
+Scene: a crossroads at night seen from a dirt path in the foreground, the path splits in two.
+- LEFT HALF: a deep, mysterious forest — tall twisted dark trees, ferns, glowing orange mushrooms, roots, a narrow trail disappearing between the trunks. This is where you go to gather ingredients.
+- RIGHT HALF: a small medieval village on a gentle hill — crooked half-timbered houses with pointed roofs, warm lit windows, and in front a lively night market: a few wooden stalls with striped cloth awnings, hanging lanterns, jars and potion bottles on the counters, a merchant's cart. This is where you go to shop.
+- CENTRE: the fork of the path, kept calm, dark and simple (a wooden signpost with two blank boards pointing left and right, low grass), because an interface panel will be placed over the middle third of the image.
+- SKY: deep navy night sky with a large pale full moon above the centre, a few stars.
+- BOTTOM 20%: calm dark ground (the path and grass in deep shadow), low detail, because buttons will be placed over it.
+No characters, no people, no animals except maybe one small crow on the signpost.
+
+Palette: dark navy, blue-greys, forest greens and dark browns like the references; the forest's vivid accent is the orange of the mushrooms, the village's vivid accent is the warm amber of the lanterns and windows. Both halves equally important and balanced.
+No text, no letters, no numbers, no symbols on the signpost or anywhere, no watermark.
+```
