@@ -243,7 +243,7 @@ Les autres chiffres des règles, sous la forme que lit le moteur du jeu. La colo
 | Ingénieuse : points par commande Simple ou Rare validée | 2 | roles.ingenieusePts | ingenieuse |
 | Ingénieuse : raretés qui comptent pour son bonus, à partir de Simple (2 = Simple et Rare) | 2 | roles.ingenieuseUpTo | |
 | Ingénieuse : ingrédient récupéré au hasard, Légendaire compris (1 = oui, 0 = elle choisit, jamais un Légendaire) | 1 | roles.ingenieuseRandom | |
-| Glaneuse : cartes Items piochées en plus | 2 | roles.glaneuseExtraDraw | glaneuse |
+| Glaneuse : cartes Items piochées en plus | 2 | roles.glaneuseExtraDraw | |
 | Glaneuse : sorts piochés par l'action Piocher | 0 | roles.glaneuseDrawSorts | |
 | Glaneuse : points par commande Épique ou Légendaire | 3 | roles.glaneuseEpicLeg | glaneuse |
 | Voleur : points par carte en main à la fin | 2 | roles.voleurHandPts | voleur |

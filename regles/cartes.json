@@ -46,89 +46,99 @@
   "roles": {
     "necromancien": {
       "cle": "necromancien",
-      "valide": true,
+      "valide": false,
       "fr": {
         "titre": "Nécromancien",
         "pouvoir": [
-          "**Goule** : chaque tour, prends 1 carte au hasard dans la défausse. Garde-la ou revends-la {piece:1}.",
-          "**Joker** : dans chaque commande, 1 {occ} peut remplacer 1 ingrédient (sauf {leg})."
+          "**Goule** : chaque tour, tire 2 cartes de la défausse, gardes-en 1 ou revends-la {piece:1}.",
+          "**Joker** : dans chaque commande, 1 {occ} remplace 1 ingrédient (sauf {leg})."
         ],
-        "fin": "+{pts:6} dès 6 {occ} dans tes commandes validées."
+        "fin": "+{pts:1} par {occ} de tes commandes validées."
       },
       "en": {
         "titre": "Necromancer",
         "pouvoir": [
-          "**Ghoul**: each turn, take 1 random card from the discard pile. Keep it or sell it for {piece:1}.",
-          "**Joker**: in each order, 1 {occ} can replace 1 ingredient (not {leg})."
+          "**Ghoul**: each turn, draw 2 cards from the discard pile, keep 1 or sell it for {piece:1}.",
+          "**Joker**: in each order, 1 {occ} replaces 1 ingredient (not {leg})."
         ],
-        "fin": "+{pts:6} if your completed orders total 6+ {occ}."
+        "fin": "+{pts:1} per {occ} in your completed orders."
       },
       "livret": {
-        "fr": "Si la défausse est vide, la goule prend la carte du dessus de la pioche.",
-        "en": "If the discard pile is empty, the ghoul takes the top card of the deck."
+        "fr": "La goule agit au début de ton tour : les 2 cartes sont tirées au hasard, Légendaires compris, et l'autre retourne dans la défausse. S'il n'y a qu'une carte, prends-la ; si la défausse est vide, prends la carte du dessus de la pioche Items.",
+        "en": "The ghoul acts at the start of your turn: the 2 cards are drawn at random, Legendaries included, and the other goes back to the discard pile. If there is only one card, take it; if the discard pile is empty, take the top card of the Item deck."
       }
     },
     "_style": "Titre : Pirata One Regular (docs/da/polices), sans gras. Texte : serif Constantia, mots-clés en gras, 7 pt minimum. Validé par Vincent le 19/11.",
     "archimage": {
       "cle": "archimage",
-      "valide": true,
+      "valide": false,
       "fr": {
         "titre": "Archimage",
         "pouvoir": [
-          "Chaque tour, pioche 1 {sort} bonus : lance-le aussitôt (en plus de ton sort du tour) ou défausse-le."
+          "Chaque tour, pioche 1 {sort} bonus : lance-le en plus du tien, inscris-le ou défausse-le.",
+          "**Livre** : à ton tour, inscris des {sort} de ta main, 1 de chaque. Ils y restent."
         ],
-        "fin": "+{pts:2} par {sort} différent dans ta main."
+        "fin": "+{pts:3} par {sort} inscrit."
       },
       "en": {
         "titre": "Archmage",
         "pouvoir": [
-          "Each turn, draw 1 bonus {sort}: cast it at once (on top of your spell for the turn) or discard it."
+          "Each turn, draw 1 bonus {sort}: cast it on top of yours, write it down or discard it.",
+          "**Spellbook**: on your turn, write {sort} from your hand, 1 of each. They stay there."
         ],
-        "fin": "+{pts:2} per different {sort} in your hand."
+        "fin": "+{pts:3} per {sort} written."
+      },
+      "livret": {
+        "fr": "Le livre est posé face cachée devant toi. Un sort inscrit y reste jusqu'à la fin de la partie.",
+        "en": "The book lies face down in front of you. A written spell stays there until the end of the game."
       }
     },
     "alchimiste": {
       "cle": "alchimiste",
-      "valide": true,
+      "valide": false,
       "fr": {
         "titre": "Alchimiste",
         "pouvoir": [
-          "**Transmutation** : 1 fois par tour, utilise 1 ingrédient comme un autre (pas comme {leg}).",
-          "**Feu vif** : un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt."
+          "**Transmutation** : 1 fois par tour, utilise 1 ingrédient comme un autre ({leg} compris).",
+          "**Feu vif** : un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt."
         ],
-        "fin": "+{pts:1} par difficulté validée, +{pts:2} si les 4."
+        "fin": "+{pts:2} par difficulté validée, +{pts:2} si les 4."
       },
       "en": {
         "titre": "Alchemist",
         "pouvoir": [
-          "**Transmutation**: once per turn, use 1 ingredient as another (not as {leg}).",
+          "**Transmutation**: once per turn, use 1 ingredient as another ({leg} included).",
           "**Quickfire**: reuse at once a cauldron emptied by Moon Water or the new moon."
         ],
-        "fin": "+{pts:1} per difficulty completed, +{pts:2} if all 4."
+        "fin": "+{pts:2} per difficulty completed, +{pts:2} if all 4."
       },
       "livret": {
-        "fr": "Les 4 difficultés : Simple, Rare, Épique, Légendaire. Avec les 4 : 4 + 2 = 6 points.",
-        "en": "The 4 difficulties: Common, Rare, Epic, Legendary. With all 4: 4 + 2 = 6 points."
+        "fr": "Les 4 difficultés : Simple, Rare, Épique, Légendaire. Avec les 4 : 8 + 2 = 10 points. La Pierre philosophale, elle, ne fait jamais de Légendaire.",
+        "en": "The 4 difficulties: Common, Rare, Epic, Legendary. With all 4: 8 + 2 = 10 points. The Philosopher's Stone never makes a Legendary."
       }
     },
     "glaneuse": {
       "cle": "glaneuse",
-      "valide": true,
+      "valide": false,
       "fr": {
         "titre": "Glaneuse",
         "pouvoir": [
-          "**Grand panier** : pioche 3 Items au lieu de 2.",
-          "**Brocante** : à tout moment, revends des cartes de ta main, {piece:1} chacune."
+          "**Grand panier** : pioche 4 Items et aucun {sort}.",
+          "**Brocante** : à tout moment, revends des cartes de ta main, {piece:1} chacune."
         ],
-        "fin": "+{pts:1} par commande Épique ou Légendaire validée."
+        "fin": "+{pts:3} par commande Épique ou Légendaire."
       },
       "en": {
         "titre": "Gleaner",
         "pouvoir": [
-          "**Big Basket**: draw 3 Items instead of 2.",
+          "**Big Basket**: draw 4 Items and no {sort}.",
           "**Peddler**: at any time, sell cards from your hand for {piece:1} each."
         ],
-        "fin": "+{pts:1} per Epic or Legendary order completed."
+        "fin": "+{pts:3} per Epic or Legendary order."
+      },
+      "livret": {
+        "fr": "Les autres joueurs piochent 2 Items et 1 sort.",
+        "en": "Other players draw 2 Items and 1 spell."
       }
     },
     "voleur": {
@@ -151,44 +161,46 @@
     },
     "ingenieuse": {
       "cle": "ingenieuse",
-      "valide": true,
+      "valide": false,
       "fr": {
         "titre": "Ingénieuse",
         "pouvoir": [
-          "**Récupération** : quand tu valides une commande, reprends en main 1 de ses ingrédients (sauf {leg})."
+          "**Récupération** : quand tu valides une commande, reprends en main 1 de ses ingrédients au hasard ({leg} compris)."
         ],
-        "fin": "+{pts:1} pour 2 commandes validées."
+        "fin": "+{pts:2} par commande Simple ou Rare validée."
       },
       "en": {
         "titre": "Engineer",
         "pouvoir": [
-          "**Salvage**: when you complete an order, take 1 of its ingredients back into your hand (not {leg})."
+          "**Salvage**: when you complete an order, take 1 of its ingredients back into your hand at random ({leg} included)."
         ],
-        "fin": "+{pts:1} per 2 completed orders."
+        "fin": "+{pts:2} per Common or Rare order completed."
       }
     },
     "radine": {
       "cle": "radine",
-      "valide": true,
+      "valide": false,
       "fr": {
         "titre": "Radine",
         "pouvoir": [
-          "**Coffre** : jusqu'à 3 Items posés devant toi, intouchables. À ton tour, ranges-y 1 Item ou reprends-en 1.",
-          "**Intérêts** : +{piece:1} par Item au coffre, par tour."
+          "**Coffre** : range jusqu'à 4 Items, intouchables.",
+          "**Intérêts** : +{piece:1} par Item au coffre, par tour.",
+          "**Marchandage** : chaque achat coûte {piece:1} de moins (min. {piece:1})."
         ],
-        "fin": "+{pts:1} pour 2 pièces."
+        "fin": "+{pts:1} par pièce."
       },
       "en": {
         "titre": "Miser",
         "pouvoir": [
-          "**Strongbox**: up to 3 Items set in front of you, untouchable. On your turn, store 1 Item or take 1 back.",
-          "**Interest**: +{piece:1} per stored Item, each turn."
+          "**Strongbox**: store up to 4 untouchable Items.",
+          "**Interest**: +{piece:1} per stored Item, each turn.",
+          "**Haggling**: each purchase costs {piece:1} less (min. {piece:1})."
         ],
-        "fin": "+{pts:1} per 2 coins."
+        "fin": "+{pts:1} per coin."
       },
       "livret": {
-        "fr": "Les Intérêts se touchent au début du tour. Le coffre ne contient que des Items (pas de sorts).",
-        "en": "Interest is gained at the start of your turn. The strongbox holds Items only (no spells)."
+        "fr": "Le coffre est posé devant toi ; à ton tour, tu y ranges et en reprends autant d'Items que tu veux. Les Intérêts se touchent au début du tour. Le coffre ne contient que des Items (pas de sorts) et ne compte pas dans la limite de 7 cartes. Le Marchandage vaut pour chaque carte achetée au marché.",
+        "en": "The strongbox lies in front of you; on your turn, store and take back as many Items as you like. Interest is gained at the start of your turn. The strongbox holds Items only (no spells) and does not count toward the 7-card limit. Haggling applies to each card bought at the market."
       }
     }
   },
