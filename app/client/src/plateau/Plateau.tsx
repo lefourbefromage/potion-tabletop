@@ -517,8 +517,14 @@ export function Plateau(props: PlateauProps) {
                 )}
                 {canEmpty && (
                   <div className="vider">
-                    <button type="button" className="btn rouge" onClick={e => { e.stopPropagation(); if (confirm('Vider ce chaudron ? Les ingrédients partent à la défausse.')) act({ type: 'emptyCauldron', cauldron: i }); }}>Vider le chaudron</button>
-                    <span>Les ingrédients vont à la défausse.</span>
+                    {/* commande en attente après une Surchauffe : le chaudron est déjà vide, on renonce à la commande */}
+                    {c.state === 'pending' ? <>
+                      <button type="button" className="btn rouge" onClick={e => { e.stopPropagation(); if (confirm('Annuler cette commande ? Elle retourne sur le tableau.')) act({ type: 'emptyCauldron', cauldron: i }); }}>Annuler la commande</button>
+                      <span>La commande retourne sur le tableau.</span>
+                    </> : <>
+                      <button type="button" className="btn rouge" onClick={e => { e.stopPropagation(); if (confirm('Vider ce chaudron ? Les ingrédients partent à la défausse.')) act({ type: 'emptyCauldron', cauldron: i }); }}>Vider le chaudron</button>
+                      <span>Les ingrédients vont à la défausse.</span>
+                    </>}
                   </div>
                 )}
               </div>
