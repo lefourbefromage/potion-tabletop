@@ -6,12 +6,28 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 
 <!-- Le titre de la version de regles.md (ligne « version: ») doit exister ici : « ## V2.3 — 2026-11-25 » ou « ## V2.3 — 2026-11-24 ». node outils/regles.js --verifier le contrôle. -->
 
-## V2.3.1 — en cours
+## V2.3.1 — 2026-11-24
 
 **Objectif** : la place d'une commande prise reste vide jusqu'à la fin du tour du joueur.
 
 **Changements par rapport à la V2.3**
 - Commandes : la commande prise n'est plus remplacée aussitôt ; sa place reste vide jusqu'à la fin de votre tour, puis une nouvelle arrive à gauche du tableau (on ne peut donc plus prendre la nouvelle commande dans le même tour).
+
+**Équilibre mesuré** (3 000 parties, 7 rôles ensemble, % de victoire à 2/3/4/5 joueurs ; part équitable 50/33/25/20 ; entre parenthèses, la V2.3)
+
+| Rôle | 2 j | 3 j | 4 j | 5 j | État |
+|---|---|---|---|---|---|
+| Ingénieuse | 43 (43) | 32 (33) | 23 (22) | 19 (18) | OK, un peu bas à 2 j |
+| Glaneuse | 45 (44) | 30 (30) | 25 (24) | 18 (19) | OK, un peu bas à 2 j |
+| Voleur | 53 (53) | 36 (34) | 28 (27) | 23 (23) | OK, en haut de la marge à 3–5 j |
+| Radine | 55 (55) | 35 (34) | 24 (24) | 19 (19) | OK |
+| Archimage | 46 (46) | 32 (33) | 25 (24) | 21 (20) | OK |
+| Alchimiste | 55 (55) | 36 (35) | 25 (27) | 20 (21) | OK |
+| Nécromancien | 53 (53) | 34 (35) | 26 (26) | 20 (19) | OK |
+
+L'équilibre bouge à peine (1 à 2 points) : à 3, 4 et 5 joueurs, tous les rôles restent à 3 points au plus de la part équitable. Score moyen 93/89/69/65 (V2.3 : 93/89/70/65), dont bonus 23,1/22,5/10,4/10,1.
+
+**Empreinte** (`node outils/empreinte.js`) : `6a41143db3171a50666d190e2cd7acd30c24899f`.
 
 ## V2.3 — 2026-11-24
 
