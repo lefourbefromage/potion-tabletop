@@ -98,7 +98,7 @@
         "titre": "Alchimiste",
         "pouvoir": [
           "**Transmutation** : une fois par tour, utilisez 1 ingrédient comme un autre.",
-          "**Feu vif** : un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt."
+          "**Feu vif** : votre Eau de lune valide tout de suite. Un chaudron vidé par elle ou par la nouvelle lune resert aussitôt."
         ],
         "fin": "+{pts:2} par difficulté validée, +{pts:2} si les 4."
       },
@@ -106,7 +106,7 @@
         "titre": "Alchemist",
         "pouvoir": [
           "**Transmutation**: once per turn, use 1 ingredient as another.",
-          "**Quickfire**: reuse at once a cauldron emptied by Moon Water or the new moon."
+          "**Quickfire**: your Moon Water completes at once. A cauldron emptied by it or by the new moon can be reused right away."
         ],
         "fin": "+{pts:2} per difficulty completed, +{pts:2} if all 4."
       },
@@ -244,7 +244,7 @@
       "fr": {
         "titre": "Eau de lune",
         "effet": [
-          "**Ingrédient optionnel** : valide une potion dès que sa décoction est lancée."
+          "**Ingrédient optionnel** : valide une potion à la fin de votre tour, sans décoction."
         ],
         "lune": [
           "Récupère aléatoirement 1 ingrédient de la potion validée."
@@ -253,7 +253,7 @@
       "en": {
         "titre": "Moon Water",
         "effet": [
-          "**Optional ingredient**: completes a potion as soon as its brewing starts."
+          "**Optional ingredient**: completes a potion at the end of your turn, with no brewing."
         ],
         "lune": [
           "Take back 1 random ingredient from the completed potion."
