@@ -9,6 +9,7 @@ import { SeatSelect, type SeatKind } from '../seats';
 import { Carte, type CardFace, type CardState } from './Carte';
 import { Icon } from './Icon';
 import { Dialogs } from './Dialogs';
+import { Duel } from './Duel';
 import { SEAT_COLOR, SORT_TEXT, avatarSrc } from './texts';
 import './plateau.css';
 
@@ -30,6 +31,8 @@ export type PlateauProps = {
   onQuit: () => void;
   onSeat: (seat: number, kind: SeatKind) => void;
   onTextView: () => void;
+  /** une animation d'attaque se joue : les IA attendent */
+  onHold?: (hold: boolean) => void;
 };
 
 const W = 1440, H = 900;
@@ -137,6 +140,8 @@ export function Plateau(props: PlateauProps) {
   const act = props.onAction;
   const prompt = V.prompts[0];
   const myPrompt = prompt && prompt.seat === viewer && !('hidden' in prompt) ? prompt : null;
+  // la réponse à une attaque se fait dans le Duel, pas dans une fenêtre
+  const duelPrompt = myPrompt?.kind === 'react' || myPrompt?.kind === 'counter';
   const myTurn = !V.prompts.length && V.current === viewer && V.step !== 'over';
   const free = myTurn && V.step === 'free';
   const market = myTurn && V.step === 'market';
@@ -544,12 +549,14 @@ export function Plateau(props: PlateauProps) {
 
           {/* ===== Fenêtres ===== */}
           <Dialogs
-            V={V} G={G} viewer={viewer} prompt={myPrompt} sel={sel} act={act} castWith={castWith} spellParams={spellParams}
+            V={V} G={G} viewer={viewer} prompt={duelPrompt ? null : myPrompt} sel={sel} act={act} castWith={castWith} spellParams={spellParams}
             take={take} setTake={setTake} pick={pick} setPick={setPick}
             basket={basket} setBasket={setBasket} basketCost={basketCost} hasTicket={hasTicket} market={market}
             revealRole={revealRole} onRoleSeen={() => setSeenRoles(s => [...s, roleKey])}
             onExport={props.onExport} onQuit={props.onQuit}
           />
+          {/* attaques : animation et réponse (défense, contre) */}
+          <Duel V={V} viewer={viewer} prompt={myPrompt} act={act} onHold={props.onHold} />
 
           {spell?.k === 'fouille' && !revealRole && (
             <div className="popover defausse-vue" role="dialog" aria-label="Fouille" onClick={e => e.stopPropagation()}>
