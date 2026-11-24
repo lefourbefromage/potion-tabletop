@@ -102,7 +102,6 @@
 .opp-chaudron.cible .carte { outline: 3px dashed var(--cible); outline-offset: 3px; }
 .opp-chaudron.cible:hover .carte { outline: 4px solid var(--cible); box-shadow: 0 0 24px 6px rgba(224,72,58,.8); }
 .feu { position: absolute; right: -22px; top: 20px; width: 30px; height: 46px; object-fit: contain; pointer-events: none; }
-.feu.grand { right: auto; left: 38px; top: 136px; width: 44px; height: 66px; }
 .etat { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--nuit-2); border-radius: 999px; padding: 1px 8px; z-index: 2; }
 .chaudron-vide { width: 118px; height: 165px; box-sizing: border-box; border: 2px dashed rgba(241,232,212,.5); border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: rgba(241,232,212,.75); text-align: center; }
 .chaudron-vide.petit { width: 60px; height: 84px; }
@@ -140,12 +139,6 @@
 .pile-vide { font-size: 13px; color: rgba(241,232,212,.6); }
 
 /* ---------- Ma zone ---------- */
-.mon-chaudron { position: absolute; top: 690px; width: 126px; height: 200px; z-index: 8; }
-.mon-chaudron .vider { position: absolute; left: 0; top: 0; width: 118px; height: 165px; border-radius: 10px; background: rgba(20,26,40,.86); border: 3px solid var(--cible); box-sizing: border-box; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px; text-align: center; font-size: 12px; line-height: 1.3; }
-.mon-chaudron:hover .vider { display: flex; }
-.mon-chaudron.cible-bleue { cursor: pointer; }
-.mon-chaudron.cible-bleue .carte, .mon-chaudron.cible-bleue .chaudron-vide { box-shadow: 0 0 0 3px #7FD1E8, 0 0 26px 6px rgba(127,209,232,.8); }
-.mon-chaudron .etat { bottom: 8px; }
 .ingr-poses { position: absolute; left: 4px; top: 4px; display: flex; gap: 2px; background: rgba(20,26,40,.75); padding: 2px 4px; border-radius: 999px; }
 .ingr-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
 .ingr-H { background: #6CC77A; } .ingr-O { background: #B98AF0; } .ingr-M { background: #67B2EA; } .ingr-L { background: #F2C14E; } .ingr-x { background: #888; }

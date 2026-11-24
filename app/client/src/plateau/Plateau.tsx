@@ -1,6 +1,6 @@
 // Plateau de jeu, d'après la maquette Claude Design « Potion — application en ligne » (planche « Plateau · mon tour »).
 // Scène fixe de 1440 × 900 mise à l'échelle de la fenêtre. Le moteur ne change pas : tout passe par viewFor / Action.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ATTACKS, DEF_FOR, FAMS, PHASE_NAME, ROLE_NAME, SORT_NAME, buyPrice, cardPrice, isFullMoon, shopsOpen, viewFor,
   type Action, type AttackKind, type Card, type Command, type Fam, type GameState, type GameView, type SortCard, type SortKind,
@@ -11,8 +11,10 @@ import { Icon } from './Icon';
 import { Dialogs } from './Dialogs';
 import { Carrefour } from './Carrefour';
 import { Duel } from './Duel';
+import { CAU_BOX_H, Chaudron, T_ALLUME, T_ENVOL, T_FONDU, lancementDuree, type Contenu, type Lancement } from './Chaudron';
 import { SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, type SortFam } from './texts';
 import './plateau.css';
+import './chaudron.css';
 
 export type PlateauProps = {
   G: GameState;
@@ -320,8 +322,14 @@ export function Plateau(props: PlateauProps) {
     </div>
   );
 
-  // ---- ma main ----
+  // ---- mes chaudrons (au plus 2) : alignés à droite contre les compteurs, en bas du plateau ----
   const nCau = me.cauldrons.length;
+  const cauRight = 226 + nCau * 136 - 12;
+  const cauW = nCau > 1 ? 228 : 250;
+  const cauLeft = (i: number) => cauRight - (nCau - i) * (cauW + 6);
+  const CAU_TOP = 900 - CAU_BOX_H;
+
+  // ---- ma main ----
   // la main va des compteurs (or, potions) jusqu'à la carte de rôle
   const CARD_W = 120;
   const handLeft = 226 + nCau * 136 + 72;
@@ -342,6 +350,73 @@ export function Plateau(props: PlateauProps) {
   const fanLayout = [...items, ...trier(fanCards.filter(c => c.t === 'sort'))].map((c, i) => ({
     c, k: i, d: i - (n - 1) / 2, x: fanX + i * step + (i >= items.length ? HAND_GAP : 0),
   }));
+
+  // ---- lancement d'une commande : on compare avec le rendu précédent (même joueur vu) ----
+  // un chaudron passe en décoction, ou une commande est validée tout de suite (Eau de lune, nouvelle lune) :
+  // la commande arrivée quitte le tableau, les ingrédients posés sautent depuis leur place dans la main
+  const [launch, setLaunch] = useState<Lancement | null>(null);
+  const [fondu, setFondu] = useState<{ key: number; cmd: Command; pos: number } | null>(null);
+  type Prev = { viewer: number; cauldrons: typeof me.cauldrons; board: typeof V.board; hand: Card[]; done: number; fan: Map<string, { x: number; y: number }> };
+  const prev = useRef<Prev | null>(null);
+  const fanPos = new Map(fanLayout.map(({ c, x }) => [c.id, { x, y: 700 + (sel.includes(c.id) ? -36 : 0) }]));
+  useLayoutEffect(() => {
+    const p = prev.current;
+    prev.current = { viewer, cauldrons: me.cauldrons, board: V.board, hand, done: me.done.length, fan: fanPos };
+    if (!p || p.viewer !== viewer || p.cauldrons === me.cauldrons) return;
+    const key = Date.now();
+    const depart = (ids: string[]) => Object.fromEntries(ids.map((id, k) => [id, p.fan.get(id) ?? { x: 700 + k * 40, y: 720 }]));
+    const quitteTableau = (cmd: Command) => {
+      const pos = p.board.findIndex(e => e.kind === 'cmd' && e.cmd.id === cmd.id);
+      if (pos >= 0) setFondu({ key, cmd, pos });
+    };
+    // potion mise en décoction (nouvelle commande, ou commande en attente complétée)
+    for (const [i, c] of me.cauldrons.entries()) {
+      const was = p.cauldrons[i];
+      if (!was || c.state !== 'decoct' || was.state === 'decoct' || !c.cmd) continue;
+      const newCard = was.cmd?.id !== c.cmd.id;
+      const avant = contenuDe(was);
+      const apres = contenuDe(c);
+      if (newCard) quitteTableau(c.cmd);
+      setLaunch({
+        key, cauldron: i, newCard, phase: 'run',
+        from: depart(apres.ings.filter(g => !avant.ings.some(o => o.id === g.id)).map(g => g.id)),
+        newBonus: apres.bonus.filter(b => !avant.bonus.some(o => o.id === b.id)).map(b => b.id),
+      });
+      return;
+    }
+    // potion validée tout de suite : le chaudron est déjà vide, on rejoue tout depuis la main d'avant
+    if (me.done.length > p.done) {
+      const cmd = me.done[me.done.length - 1];
+      if (p.cauldrons.some(c => c.state === 'decoct' && c.cmd?.id === cmd.id)) return; // décoction arrivée à terme
+      const fromBoard = p.board.some(e => e.kind === 'cmd' && e.cmd.id === cmd.id);
+      let i = p.cauldrons.findIndex(c => c.cmd?.id === cmd.id);
+      if (i < 0 && !fromBoard) return;
+      if (i < 0) i = Math.max(0, me.cauldrons.findIndex((c, k) => c.emptiedThisTurn && !p.cauldrons[k]?.emptiedThisTurn));
+      const inHand = new Set(hand.map(c => c.id));
+      const gone = p.hand.filter(c => !inHand.has(c.id));
+      const ings = gone.filter(c => c.t === 'ing');
+      const bonus: Card[] = gone.filter(c => c.t === 'bonus' && c.k === 'eau');
+      const size = FAMS.reduce((n, f) => n + cmd.need[f], 0);
+      if (ings.length < size && p.hand.some(c => c.t === 'bonus' && c.k === 'pierre')) bonus.unshift({ id: 'pierre-' + key, t: 'bonus', k: 'pierre' });
+      if (fromBoard) quitteTableau(cmd);
+      setLaunch({
+        key, cauldron: i, newCard: p.cauldrons[i]?.cmd?.id !== cmd.id, phase: 'run',
+        from: depart(ings.map(c => c.id)), newBonus: bonus.map(b => b.id), instant: { cmd, ings, bonus },
+      });
+    }
+  });
+  useEffect(() => {
+    if (!launch) return;
+    const next = launch.phase === 'run' ? (launch.instant ? 'lit' : null) : launch.phase === 'lit' ? 'envol' : null;
+    const wait = launch.phase === 'run' ? lancementDuree(launch) : launch.phase === 'lit' ? T_ALLUME : T_ENVOL;
+    const t = setTimeout(() => setLaunch(l => (l?.key !== launch.key ? l : next ? { ...l, phase: next } : null)), wait);
+    return () => clearTimeout(t);
+  }, [launch?.key, launch?.phase]);
+  useEffect(() => {
+    if (!fondu) return;
+    const t = setTimeout(() => setFondu(f => (f?.key === fondu.key ? null : f)), T_FONDU + 50);
+    return () => clearTimeout(t);
+  }, [fondu]);
 
   const handState = (c: Card): CardState => {
     if (discardPrompt) return sel.includes(c.id) ? 'x' : '';
@@ -439,6 +514,15 @@ export function Plateau(props: PlateauProps) {
             );
           })}
 
+          {fondu && (() => {
+            const [x, y, rot] = CMD_POS[fondu.pos] ?? [566 + fondu.pos * 60, 520, 0];
+            return (
+              <div key={fondu.key} className="commande-fondu" style={{ left: x, top: y, transform: `rotate(${rot}deg)`, ['--t' as string]: `${T_FONDU}ms` }} aria-hidden="true">
+                <Carte face={{ t: 'cmd', cmd: fondu.cmd }} w={108} />
+              </div>
+            );
+          })()}
+
           {/* ===== Boutique (commerçant) ===== */}
           <section className={'etal boutique' + (market || myPrompt?.kind === 'larcin' || spell?.k === 'troc' ? ' actif' : '') + (boutiqueClosed ? ' retourne' : '')} aria-label={boutiqueClosed ? `Boutique fermée ${closedTxt}` : 'Boutique'}>
             <div className="etal-dos" aria-hidden="true"><span>Boutique</span><small>Fermée {closedTxt}</small></div>
@@ -502,20 +586,17 @@ export function Plateau(props: PlateauProps) {
             const canEmpty = free && c.state !== 'empty';
             const completes = brewing && c.state === 'pending';
             const pickable = brewing && usable.length > 1 && usable.includes(i);
+            const lancement = launch?.cauldron === i ? launch : null;
             return (
-              <div key={i} className={'mon-chaudron' + (completes || (pickable && brewCau === i) ? ' cible-bleue' : '')} style={{ left: 226 + i * 136 }}
+              <Chaudron key={i} left={cauLeft(i)} top={CAU_TOP} w={cauW} contenu={lancement?.instant ?? contenuDe(c)} launch={lancement}
+                lit={(c.state === 'decoct' && !c.delay && !lancement) || lancement?.phase === 'lit'}
+                cardState={attacked && myPrompt.attack.cauldron === i ? 'target' : ''}
+                className={completes || (pickable && brewCau === i) ? 'cible-bleue' : ''}
                 onClick={completes ? () => brew(i) : pickable ? () => setCauPick(i) : undefined}
-                title={pickable ? 'Choisir ce chaudron pour la potion' : undefined}>
-                {c.cmd ? <Carte face={{ t: 'cmd', cmd: c.cmd }} w={118} state={attacked && myPrompt.attack.cauldron === i ? 'target' : ''} />
-                  : <div className="chaudron-vide"><Icon k="cauldron" size={40} color="rgba(241,232,212,.55)" /><span>Chaudron {nCau > 1 ? i + 1 : ''} libre</span></div>}
-                {c.state === 'decoct' && !c.delay && <img className="feu grand" src="/img/flamme.webp" alt="" />}
+                title={pickable ? 'Choisir ce chaudron pour la potion' : c.state === 'empty' && !lancement ? `Chaudron ${nCau > 1 ? i + 1 + ' ' : ''}libre` : undefined}>
+                {c.state === 'empty' && nCau > 1 && !lancement && <span className="chaudron-libre">Chaudron {i + 1}</span>}
                 {c.state !== 'empty' && <StatePill c={c} />}
-                {c.slots.length > 0 && (
-                  <div className="ingr-poses" title="Ingrédients posés (face cachée pour les autres)">
-                    {c.slots.map(s => <span key={s.id} className={"ingr-dot ingr-" + (s.t === "ing" ? s.f : "x")} />)}
-                  </div>
-                )}
-                {canEmpty && (
+                {canEmpty && !lancement && (
                   <div className="vider">
                     {/* commande en attente après une Surchauffe : le chaudron est déjà vide, on renonce à la commande */}
                     {c.state === 'pending' ? <>
@@ -527,7 +608,7 @@ export function Plateau(props: PlateauProps) {
                     </>}
                   </div>
                 )}
-              </div>
+              </Chaudron>
             );
           })}
           <div className="mes-compteurs" style={{ left: 226 + nCau * 136 - 4 }}>
@@ -768,6 +849,16 @@ function Portrait(p: {
       {p.roles && p.roles.length > 0 && <span className="roles-reveles">{p.roles.join(' + ')}</span>}
     </div>
   );
+}
+
+/** Ce que montre mon chaudron : la recette, les ingrédients debout dedans, les bonus épinglés (Pierre qui remplace un ingrédient). */
+function contenuDe(c: GameView['players'][number]['cauldrons'][number]): Contenu {
+  const ings = c.slots.filter((s): s is Extract<Card, { t: 'ing' }> => s.t === 'ing');
+  return {
+    cmd: c.cmd,
+    ings: ings.filter(s => !s.ghost),
+    bonus: ings.filter(s => s.ghost).map(s => ({ id: 'pierre-' + s.id, t: 'bonus', k: 'pierre' }) as Card),
+  };
 }
 
 function StatePill({ c }: { c: GameView['players'][number]['cauldrons'][number] }) {
