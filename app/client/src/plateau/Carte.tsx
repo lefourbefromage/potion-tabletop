@@ -1,10 +1,11 @@
 // Carte du design : 150 × 210 px à l'échelle 1, réduite ou agrandie selon `w`.
-// Les cartes illustrées sont des images complètes (les commandes portent déjà recette et prestige) ;
-// les sorts n'ont pas encore d'illustration et sont dessinés dans un cadre parchemin.
-import type { CSSProperties, MouseEvent, ReactNode } from 'react';
+// Toutes les cartes sont les images finies de docs/da/<série>/rendu/ (version FR, copiées par outils/cartes-appli.py),
+// texte et prix d'achat compris. La pastille de prix ne s'affiche que si le prix réel diffère du prix imprimé.
+import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { BONUS_NAME, FAM_NAME, ROLE_NAME, SORT_NAME, type Card, type Command, type RoleId } from '@potion/rules';
 import { Icon } from './Icon';
-import { BONUS_TEXT, ROLE_TEXT, SORT_FAM, SORT_FAM_COLOR, SORT_FAM_LABEL, SORT_TEXT } from './texts';
+import { BONUS_TEXT, ROLE_TEXT, SORT_TEXT } from './texts';
 
 export type CardFace =
   | Card
@@ -13,7 +14,7 @@ export type CardFace =
   | { t: 'role'; role: RoleId }
   | { t: 'roleBack' };
 
-export type CardState = '' | 'sel' | 'glow' | 'target' | 'x' | 'dim';
+export type CardState = '' | 'sel' | 'glow' | 'compat' | 'target' | 'x' | 'dim';
 
 type Props = {
   face: CardFace;
@@ -43,10 +44,40 @@ export function cardTitle(face: CardFace): string {
   }
 }
 
+/** Image de la face visible (null pour une carte face cachée). */
+function faceSrc(face: CardFace): string | null {
+  switch (face.t) {
+    case 'cmd': return `${IMG}${face.cmd.id}.webp`;
+    case 'ing': return `${IMG}ing-${face.f}.webp`;
+    case 'bonus': return `${IMG}${face.k}.webp`;
+    case 'role': return `${IMG}role-${face.role}.webp`;
+    case 'sort': return `${IMG}sort-${face.k}.webp`;
+    default: return null;
+  }
+}
+
+/** Position de l'aperçu : à côté de la carte (à droite si la place le permet), à hauteur de la carte sans sortir de l'écran.
+ *  Largeur 340 px d'écran, moins si la fenêtre est basse. */
+function apercuPos(r: DOMRect): CSSProperties {
+  const m = 14;
+  const APERCU_W = Math.min(340, Math.round((window.innerHeight - 2 * m) / 1.4));
+  const APERCU_H = Math.round(APERCU_W * 1.4);
+  const left = r.right + m + APERCU_W <= window.innerWidth ? r.right + m : Math.max(m, r.left - m - APERCU_W);
+  const top = Math.min(Math.max(m, r.top + r.height / 2 - APERCU_H / 2), window.innerHeight - APERCU_H - m);
+  return { left, top, width: APERCU_W, height: APERCU_H };
+}
+
 export function Carte({ face, w = 150, price, state = '', onClick, title, className, style, children }: Props) {
   const k = w / 150;
+  const ref = useRef<HTMLDivElement>(null);
+  const [apercu, setApercu] = useState<CSSProperties | null>(null);
+  const src = faceSrc(face);
+  // loupe sur la partie basse (texte) des cartes affichées en petit
+  const loupe = src && w < 200;
+  const montrer = () => { if (ref.current) setApercu(apercuPos(ref.current.getBoundingClientRect())); };
   return (
     <div
+      ref={ref}
       className={`carte st-${state || 'none'}${onClick ? ' clic' : ''}${className ? ' ' + className : ''}`}
       style={{ width: w, height: Math.round(w * 1.4), ...style }}
       onClick={onClick}
@@ -60,6 +91,12 @@ export function Carte({ face, w = 150, price, state = '', onClick, title, classN
         {state === 'x' && <div className="carte-x"><span><Icon k="x" size={30} color="#F7F0DE" sw={3} /></span></div>}
         {state === 'sel' && <span className="carte-sel"><Icon k="check" size={18} color="#2E1F05" sw={3} /></span>}
       </div>
+      {loupe && (
+        <span className="carte-loupe" onMouseEnter={montrer} onMouseMove={montrer} onMouseLeave={() => setApercu(null)}>
+          <span className="carte-loupe-ic"><Icon k="loupe" size={14} color="#2E1F05" sw={2.4} /></span>
+        </span>
+      )}
+      {loupe && apercu && createPortal(<img className="carte-apercu" src={src} alt="" style={apercu} />, document.body)}
       {children}
     </div>
   );
@@ -74,48 +111,17 @@ function Face({ face }: { face: CardFace }) {
       return (
         <>
           <img className="carte-img" src={`${IMG}ing-${face.f}.webp`} alt={FAM_NAME[face.f]} />
-          <span className="ruban bas">{FAM_NAME[face.f]}</span>
           {face.ghost && <span className="carte-ghost">Pierre</span>}
         </>
       );
-    case 'bonus':
-      return (
-        <>
-          <img className="carte-img" src={`${IMG}${face.k}.webp`} alt={BONUS_NAME[face.k]} />
-          <span className="ruban milieu">{BONUS_NAME[face.k]}</span>
-          <span className="boite">{BONUS_TEXT[face.k]}</span>
-        </>
-      );
+    case 'bonus': return <img className="carte-img" src={`${IMG}${face.k}.webp`} alt={`${BONUS_NAME[face.k]} : ${BONUS_TEXT[face.k]}`} />;
     case 'role': {
       const [power, bonus] = ROLE_TEXT[face.role];
-      return (
-        <>
-          <img className="carte-img" src={`${IMG}role-${face.role}.webp`} alt={ROLE_NAME[face.role]} />
-          <span className="ruban milieu">{ROLE_NAME[face.role]}</span>
-          <span className="boite">{power}<i>{bonus}</i></span>
-        </>
-      );
+      return <img className="carte-img" src={`${IMG}role-${face.role}.webp`} alt={`${ROLE_NAME[face.role]} : ${power} ${bonus}`} />;
     }
     case 'sort': {
-      const fam = SORT_FAM[face.k];
-      const accent = SORT_FAM_COLOR[fam];
       const [txt, moon] = SORT_TEXT[face.k];
-      return (
-        <div className="sort-cadre">
-          <div className="sort-in">
-            <div className="sort-art">
-              <span style={{ opacity: 0.75 }}><Icon k={fam} size={46} color={accent} sw={1.3} /></span>
-              <span className="sort-pastille" style={{ borderColor: accent }}><Icon k={fam} size={13} color={accent} sw={2.2} /></span>
-            </div>
-            <div className="sort-texte">
-              <div className="sort-nom">{SORT_NAME[face.k]}</div>
-              <div className="sort-fam" style={{ color: accent }}>{SORT_FAM_LABEL[fam]}</div>
-              <div className="sort-effet">{txt}</div>
-              <div className="sort-lune"><Icon k="moon" size={9} color="#7A2E22" sw={2.2} /><span>{moon}</span></div>
-            </div>
-          </div>
-        </div>
-      );
+      return <img className="carte-img" src={`${IMG}sort-${face.k}.webp`} alt={`${SORT_NAME[face.k]} : ${txt} ${moon}`} />;
     }
   }
 }

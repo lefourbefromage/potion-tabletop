@@ -9,7 +9,9 @@ import { SeatSelect, type SeatKind } from '../seats';
 import { Carte, type CardFace, type CardState } from './Carte';
 import { Icon } from './Icon';
 import { Dialogs } from './Dialogs';
-import { SEAT_COLOR, SORT_TEXT, avatarSrc } from './texts';
+import { Carrefour } from './Carrefour';
+import { Duel } from './Duel';
+import { SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, type SortFam } from './texts';
 import './plateau.css';
 
 export type PlateauProps = {
@@ -30,6 +32,8 @@ export type PlateauProps = {
   onQuit: () => void;
   onSeat: (seat: number, kind: SeatKind) => void;
   onTextView: () => void;
+  /** une animation d'attaque se joue : les IA attendent */
+  onHold?: (hold: boolean) => void;
 };
 
 const W = 1440, H = 900;
@@ -60,7 +64,8 @@ const SLOT_POS: Record<Slot, { x: number; y: number; side: boolean }> = {
   R: { x: 1206, y: 236, side: true },
 };
 /** Tableau des commandes : 3 cartes en haut, 2 en bas ; la dernière (à droite) sort à la fin du tour de table. */
-const CMD_POS: [number, number, number][] = [[566, 232, -3], [690, 222, 2], [812, 236, 3], [604, 380, -2], [752, 384, 2]];
+// centré entre la Boutique (bord droit 494) et le Magicien (bord gauche 930) : même écart de chaque côté
+const CMD_POS: [number, number, number][] = [[535, 232, -3], [659, 222, 2], [781, 236, 3], [573, 380, -2], [721, 384, 2]];
 
 /** Même calcul que le moteur (brew) : la sélection remplit-elle la recette, avec `ghost` ingrédient(s) remplacé(s) par la Pierre ? */
 function fits(cmd: Command, fams: Fam[], ghost: number, joker: number) {
@@ -73,6 +78,25 @@ function fits(cmd: Command, fams: Fam[], ghost: number, joker: number) {
   let j = Math.min(joker, Math.max(0, cnt.O - cmd.need.O));
   for (const f of ['H', 'M'] as Fam[]) while (j > 0 && def[f] > 0) { def[f]--; j--; }
   return FAMS.reduce((s, f) => s + def[f], 0) === ghost;
+}
+
+/**
+ * La sélection peut-elle encore mener à cette recette en ajoutant des ingrédients ?
+ * Même décompte que `fits` (Occultes en trop comme jokers du Nécromancien), avec au plus une transmutation
+ * pour un ingrédient en trop (vers une famille qui manque encore). La Pierre de pleine lune ne retire rien : sans effet ici.
+ */
+function couldFit(cmd: Command, fams: Fam[], joker: number, transmute: boolean, trFams: Fam[]) {
+  const size = FAMS.reduce((s, f) => s + cmd.need[f], 0);
+  if (fams.length > size) return false;
+  const cnt = { H: 0, O: 0, M: 0, L: 0 } as Record<Fam, number>;
+  for (const f of fams) cnt[f]++;
+  const def = { H: 0, O: 0, M: 0, L: 0 } as Record<Fam, number>;
+  for (const f of FAMS) def[f] = Math.max(0, cmd.need[f] - cnt[f]);
+  let extra = FAMS.reduce((s, f) => s + Math.max(0, cnt[f] - cmd.need[f]), 0);
+  let j = Math.min(joker, Math.max(0, cnt.O - cmd.need.O));
+  for (const f of ['H', 'M'] as Fam[]) while (j > 0 && def[f] > 0) { def[f]--; j--; extra--; }
+  if (extra === 0) return true;
+  return extra === 1 && transmute && trFams.some(f => def[f] > 0);
 }
 
 type BrewOpts = { transmute?: { card: string; to: Fam }; pierrePL?: boolean };
@@ -119,10 +143,13 @@ export function Plateau(props: PlateauProps) {
   const [pierrePL, setPierrePL] = useState(false);
   const [cauPick, setCauPick] = useState<number | null>(null);
   const [journal, setJournal] = useState(() => readPref('potion.journal'));
+  const [triMain, setTriMain] = useState(() => readPref('potion.triMain'));
   const [settings, setSettings] = useState(false);
   const [showChest, setShowChest] = useState(false);
   const [showBook, setShowBook] = useState(false);
   const [seenRoles, setSeenRoles] = useState<string[]>([]);
+  // tour où la popup du carrefour a été fermée (elle revient au tour suivant)
+  const [carrefourFerme, setCarrefourFerme] = useState('');
 
   const resetUi = () => { setSel([]); setBasket([]); setTake(''); setPick([]); setTrCard(''); setEau(false); setPierrePL(false); setCauPick(null); };
   useEffect(resetUi, [viewer, G.events.length]);
@@ -137,6 +164,8 @@ export function Plateau(props: PlateauProps) {
   const act = props.onAction;
   const prompt = V.prompts[0];
   const myPrompt = prompt && prompt.seat === viewer && !('hidden' in prompt) ? prompt : null;
+  // la réponse à une attaque se fait dans le Duel, pas dans une fenêtre
+  const duelPrompt = myPrompt?.kind === 'react' || myPrompt?.kind === 'counter';
   const myTurn = !V.prompts.length && V.current === viewer && V.step !== 'over';
   const free = myTurn && V.step === 'free';
   const market = myTurn && V.step === 'market';
@@ -164,6 +193,14 @@ export function Plateau(props: PlateauProps) {
     pick: spell?.k === 'fouille' ? pick : undefined,
   });
 
+  // marché retourné (dos des planches) : à la nouvelle lune, ou quand le joueur actif a choisi de piocher ce tour-ci.
+  // La Boutique se rouvre le temps d'un Troc ou d'un Larcin, qui y prennent une carte.
+  const lastMain = [...V.events].reverse().find(e => e.seat === V.current && (e.type === 'draw' || e.type === 'market'));
+  const drewThisTurn = V.step === 'free' && lastMain?.type === 'draw';
+  const shopClosed = !shopsOpen(G) || drewThisTurn;
+  const boutiqueClosed = shopClosed && !(shopsOpen(G) && (spell?.k === 'troc' || myPrompt?.kind === 'larcin'));
+  const closedTxt = !shopsOpen(G) ? 'à la nouvelle lune' : 'ce tour-ci';
+
   // chaudrons où poser une potion
   const usable = me.cauldrons.map((c, i) => (c.state === 'empty' && !c.usedThisTurn && (!c.emptiedThisTurn || V.alchiReuseLeft > 0) ? i : -1)).filter(i => i >= 0);
   const brewCau = cauPick != null && usable.includes(cauPick) ? cauPick : usable[0] ?? me.cauldrons.findIndex(c => c.state === 'empty');
@@ -178,6 +215,11 @@ export function Plateau(props: PlateauProps) {
   const solve = (cmd: Command) => solveBrew(cmd, selIngs, {
     forced: forcedTr, canTransmute, fams: trFams, pierreOk: hasPierre && isFullMoon(G), pierreForced: pierrePL, joker,
   });
+  // recette encore atteignable avec cette sélection (mise en avant), sinon estompée
+  const compatible = (cmd: Command) => {
+    const base = selIngs.map(c => (forcedTr && c.id === forcedTr.card ? forcedTr.to : c.f));
+    return couldFit(cmd, base, joker, canTransmute && !forcedTr, trFams);
+  };
   const brew = (cauldron: number, entry?: number, cmd?: Command) => {
     // si la recette n'est complète qu'avec une transmutation ou la Pierre, on les ajoute nous-mêmes
     const o = cmd ? solve(cmd) : null;
@@ -210,6 +252,8 @@ export function Plateau(props: PlateauProps) {
   // Ticket promo hors de l'action marché : on le sélectionne dans sa main, puis on clique sur un sort du magicien
   const ticketTime = myTurn && (V.step === 'main' || V.step === 'free') && shopsOpen(G);
   const ticketSel = ticketTime && selCards.length === 1 && isTicket(selCards[0]);
+  // le Magicien se rouvre le temps d'un Ticket promo, qui y prend un sort
+  const magicienClosed = shopClosed && !ticketSel;
 
   const radine = !!me.roles?.includes('radine');
   const archimage = !!me.roles?.includes('archimage') && C.roles.archimageBookPts > 0;
@@ -233,7 +277,7 @@ export function Plateau(props: PlateauProps) {
   else if (spell?.k === 'troc') hint = { text: 'Troc : cliquez sur un objet de la boutique ; les autres cartes sélectionnées servent de paiement', col: '#C9A15A' };
   else if (spell?.k === 'fouille') hint = { text: 'Fouille : choisissez dans la défausse', col: '#C9A15A' };
   else if (free && V.spellUsed && selCards.some(c => c.t === 'sort') && !selIngs.length) hint = { text: 'Vous avez déjà lancé votre sort ce tour-ci', col: '#E0483A' };
-  else if (brewing) hint = { text: me.cauldrons.some(c => c.state === 'pending') ? 'Cliquez sur votre chaudron en attente pour le compléter' : 'Cliquez sur la commande à brasser (elle brille si la recette est complète)', col: '#2E86A6' };
+  else if (brewing) hint = { text: me.cauldrons.some(c => c.state === 'pending') ? 'Cliquez sur votre chaudron en attente pour le compléter' : 'Les commandes possibles avec ces ingrédients sont mises en avant ; cliquez sur celle qui brille (recette complète)', col: '#2E86A6' };
   else if (ticketSel) hint = { text: 'Ticket promo : cliquez sur un sort du magicien pour le prendre gratuitement · Échap pour annuler', col: '#C9A15A' };
   else if (market && tickets > 0) hint = { text: 'Cliquez sur les cartes des étals ; votre Ticket promo paiera le sort le plus cher du panier', col: '#C9A15A' };
   else if (market) hint = { text: 'Cliquez sur les cartes des étals pour remplir le panier', col: '#C9A15A' };
@@ -284,9 +328,20 @@ export function Plateau(props: PlateauProps) {
   const handRight = 1032;
   const fanCards = discardPrompt ? hand.filter(c => !sel.includes(c.id)) : hand;
   const n = fanCards.length;
-  const step = n > 1 ? Math.min(74, (handRight - handLeft - CARD_W) / (n - 1)) : 0;
-  const fanW = CARD_W + step * Math.max(0, n - 1);
+  // une seule main en éventail, les sorts regroupés à droite avec un petit décalage.
+  // Tri par famille (interrupteur sous la main) : ingrédients H, O, M, L, puis objets, puis sorts attaque, défense, utilitaire.
+  const SORT_ORDER: SortFam[] = ['att', 'dc', 'dp', 'ut'];
+  const rang = (c: Card) => c.t === 'ing' ? FAMS.indexOf(c.f) : c.t === 'bonus' ? 10 : c.t === 'sort' ? 20 + SORT_ORDER.indexOf(SORT_FAM[c.k]) : 30;
+  const nom = (c: Card) => c.t === 'bonus' || c.t === 'sort' ? c.k : '';
+  const trier = (cs: Card[]) => triMain ? [...cs].sort((a, b) => rang(a) - rang(b) || nom(a).localeCompare(nom(b))) : cs;
+  const items = trier(fanCards.filter(c => c.t !== 'sort'));
+  const HAND_GAP = items.length && items.length < n ? 18 : 0;
+  const step = n > 1 ? Math.min(74, (handRight - handLeft - CARD_W - HAND_GAP) / (n - 1)) : 0;
+  const fanW = CARD_W + HAND_GAP + step * Math.max(0, n - 1);
   const fanX = handLeft + (handRight - handLeft - fanW) / 2;
+  const fanLayout = [...items, ...trier(fanCards.filter(c => c.t === 'sort'))].map((c, i) => ({
+    c, k: i, d: i - (n - 1) / 2, x: fanX + i * step + (i >= items.length ? HAND_GAP : 0),
+  }));
 
   const handState = (c: Card): CardState => {
     if (discardPrompt) return sel.includes(c.id) ? 'x' : '';
@@ -305,7 +360,11 @@ export function Plateau(props: PlateauProps) {
   const revealRole = !!me.roles?.length && !over && !seenRoles.includes(roleKey) && V.phase >= C.fullMoon && !market;
   // la révélation passe avant la défausse de fin de tour
   const discardBar = discardPrompt && !revealRole;
-  const backdrop = (market || !!discardBar) && !revealRole;
+  // début de tour : popup du carrefour (forêt = piocher, village = marché), sauf si on l'a fermée pour ce tour
+  const turnKey = `${V.phase}-${V.turnInRound}-${V.current}`;
+  const carrefour = myTurn && V.step === 'main' && !revealRole && !myPrompt && carrefourFerme !== turnKey;
+  const drawLabel = `${C.draw + (glaneuse ? C.roles.glaneuseExtraDraw : 0)} Items${(glaneuse ? C.roles.glaneuseDrawSorts : 1) ? ' + 1 sort' : ''}`;
+  const backdrop = (market || !!discardBar || carrefour) && !revealRole;
 
   return (
     <div className="scene">
@@ -349,15 +408,17 @@ export function Plateau(props: PlateauProps) {
           })}
 
           {/* ===== Titre et tableau des commandes ===== */}
-          <h2 className="titre-commandes">Commandes</h2>
+          {/* pendant le marché ou la défausse, le tableau reste au-dessus du voile : on voit les commandes en choisissant */}
+          <h2 className="titre-commandes" style={backdrop ? { zIndex: 21 } : undefined}>Commandes</h2>
           {V.board.map((e, i) => {
             const [x, y, rot] = CMD_POS[i] ?? [566 + i * 60, 520, 0];
             const last = i === V.board.length - 1;
             let body: ReactNode;
             if (e.kind === 'cmd') {
-              const glow = brewing && !!solve(e.cmd);
+              // recette complète : brille ; encore atteignable : mise en avant ; sinon estompée
+              const st: CardState = !brewing ? '' : solve(e.cmd) ? 'glow' : compatible(e.cmd) ? 'compat' : 'dim';
               const click = brewing && brewCau >= 0 ? () => brew(brewCau, i, e.cmd) : undefined;
-              body = <Carte face={{ t: 'cmd', cmd: e.cmd }} w={108} state={glow ? 'glow' : brewing ? 'dim' : ''} onClick={click} className="zoom" />;
+              body = <Carte face={{ t: 'cmd', cmd: e.cmd }} w={108} state={st} onClick={click} className="zoom" />;
             } else if (e.kind === 'reserved') {
               const cmd = V.players[e.seat].cauldrons.find(c => c.cmd?.id === e.cmdId)?.cmd;
               body = (
@@ -371,7 +432,7 @@ export function Plateau(props: PlateauProps) {
               body = <div className="place-vide"><span>{C.reservePlaces ? 'Validée' : 'Nouvelle commande à la fin du tour'}</span></div>;
             }
             return (
-              <div key={i} className="commande" style={{ left: x, top: y, transform: `rotate(${rot}deg)`, zIndex: 5 + i }}>
+              <div key={i} className="commande" style={{ left: x, top: y, transform: `rotate(${rot}deg)`, zIndex: (backdrop ? 21 : 5) + i }}>
                 {body}
                 {last && e.kind === 'cmd' && <span className="pastille-place sort">Sous la pile à la fin du tour</span>}
               </div>
@@ -379,7 +440,8 @@ export function Plateau(props: PlateauProps) {
           })}
 
           {/* ===== Boutique (commerçant) ===== */}
-          <section className={'etal boutique' + (market || myPrompt?.kind === 'larcin' || spell?.k === 'troc' ? ' actif' : '')} aria-label="Boutique">
+          <section className={'etal boutique' + (market || myPrompt?.kind === 'larcin' || spell?.k === 'troc' ? ' actif' : '') + (boutiqueClosed ? ' retourne' : '')} aria-label={boutiqueClosed ? `Boutique fermée ${closedTxt}` : 'Boutique'}>
+            <div className="etal-dos" aria-hidden="true"><span>Boutique</span><small>Fermée {closedTxt}</small></div>
             <h2>Boutique</h2>
             {!shopsOpen(G) ? <p className="ferme">Fermée à la nouvelle lune</p> : (
               <div className="etal-grille">
@@ -391,14 +453,15 @@ export function Plateau(props: PlateauProps) {
                   if (market) { const tooMuch = tooMuchFor(c.id); state = inBasket ? 'sel' : tooMuch ? 'dim' : ''; click = tooMuch ? undefined : () => toggleBasket(c.id); }
                   else if (myPrompt?.kind === 'larcin') { const ok = !(c.t === 'ing' && c.f === 'L'); state = ok ? 'target' : 'dim'; click = ok ? () => act({ type: 'larcin', card: c.id }) : undefined; }
                   else if (spell?.k === 'troc') { state = take === c.id ? 'sel' : 'target'; click = () => setTake(c.id); }
-                  return <Carte key={c.id} face={c} w={80} price={price} state={state} onClick={click} className="zoom" />;
+                  return <Carte key={c.id} face={c} w={80} price={price !== cardPrice(C, c) ? price : null} state={state} onClick={click} className="zoom" />;
                 })}
               </div>
             )}
           </section>
 
           {/* ===== Magicien ===== */}
-          <section className={'etal magicien' + (market || ticketSel ? ' actif' : '')} aria-label="Magicien">
+          <section className={'etal magicien' + (market || ticketSel ? ' actif' : '') + (magicienClosed ? ' retourne' : '')} aria-label={magicienClosed ? `Magicien fermé ${closedTxt}` : 'Magicien'}>
+            <div className="etal-dos" aria-hidden="true"><span>Magicien</span><small>Fermé {closedTxt}</small></div>
             <h2>Magicien</h2>
             {!shopsOpen(G) ? <p className="ferme">Fermé à la nouvelle lune</p> : (
               <div className="etal-colonne">
@@ -411,7 +474,7 @@ export function Plateau(props: PlateauProps) {
                     : ticketSel ? () => { setSel([]); act({ type: 'buy', card: c.id, ticket: true }); } : undefined;
                   return (
                     <div key={c.id} className="etal-penche" style={{ transform: `rotate(${[-3, 2, -2][i % 3]}deg)` }}>
-                      <Carte face={c} w={80} price={price} state={state} onClick={click} className="zoom" />
+                      <Carte face={c} w={80} price={price !== cardPrice(C, c) ? price : null} state={state} onClick={click} className="zoom" />
                     </div>
                   );
                 })}
@@ -421,13 +484,13 @@ export function Plateau(props: PlateauProps) {
 
           {/* ===== Deux défausses face cachée : Items (ingrédients et objets) et sorts.
                 La défausse des Items ne s'ouvre qu'au lanceur d'une Fouille. ===== */}
-          <div className={'pile' + (spell?.k === 'fouille' ? ' actif' : '')} style={{ left: 566 }}>
+          <div className={'pile' + (spell?.k === 'fouille' ? ' actif' : '')} style={{ left: 556 }}>
             <span className="pile-titre">Ingrédients</span>
             <div className="pile-zone">
               {V.discard.length ? <img src="/img/cartes/dos.webp" alt="Défausse des ingrédients et objets, face cachée" className="pile-dos" /> : <span className="pile-vide">vide</span>}
             </div>
           </div>
-          <div className="pile" style={{ left: 726 }}>
+          <div className="pile" style={{ left: 716 }}>
             <span className="pile-titre">Sorts</span>
             <div className="pile-zone">
               {V.sortDiscard.length ? <img src="/img/cartes/dos.webp" alt="Défausse des sorts, face cachée" className="pile-dos" /> : <span className="pile-vide">vide</span>}
@@ -471,7 +534,7 @@ export function Plateau(props: PlateauProps) {
           {backdrop && <div className="voile" aria-hidden="true" />}
 
           {/* ===== Invite ===== */}
-          {(props.error || hint) && !revealRole && (
+          {(props.error || (hint && !carrefour)) && !revealRole && (
             <div className="invite">
               {props.error ? <span className="erreur">{props.error}</span> : hint && <span style={{ borderColor: hint.col }}>{hint.text}</span>}
             </div>
@@ -479,19 +542,25 @@ export function Plateau(props: PlateauProps) {
 
           {/* ===== Ma main ===== */}
           <div className={'main' + (backdrop ? ' dessus' : '') + (myPrompt?.kind === 'react' || myPrompt?.kind === 'counter' ? ' au-dessus' : '')} aria-label="Ma main">
-            {fanCards.map((c, i) => {
-              const d = i - (n - 1) / 2;
+            {fanLayout.map(({ c, x, d, k: i }) => {
               const st = handState(c);
               let lift = d * d * (n > 8 ? 1.2 : 2);
               if (st === 'sel' || st === 'x') lift -= 36;
               if (st === 'glow') lift -= 30;
               return (
                 <div key={c.id} className="main-carte"
-                  style={{ left: fanX + i * step, zIndex: st && st !== 'dim' ? 20 + i : i, ['--tf' as string]: `rotate(${d * (n > 8 ? 2 : 3)}deg) translateY(${lift}px)` }}>
+                  style={{ left: x, zIndex: st && st !== 'dim' ? 20 + i : i, ['--tf' as string]: `rotate(${d * (n > 8 ? 2 : 3)}deg) translateY(${lift}px)` }}>
                   <Carte face={c} w={CARD_W} state={st} onClick={(handClickable && (st !== 'dim' || glaneuse)) || (ticketTime && isTicket(c)) ? () => toggle(c.id) : undefined} />
                 </div>
               );
             })}
+            {n > 1 && (
+              <button type="button" role="switch" aria-checked={triMain} className={'tri-main' + (triMain ? ' on' : '')}
+                style={{ left: (handLeft + handRight) / 2 }}
+                onClick={() => { setTriMain(!triMain); writePref('potion.triMain', !triMain); }}>
+                <span className="tri-switch" aria-hidden="true" />Trier par famille
+              </button>
+            )}
             {!n && <span className="main-vide" style={{ left: handLeft, width: handRight - handLeft }}>Main vide</span>}
           </div>
 
@@ -513,10 +582,10 @@ export function Plateau(props: PlateauProps) {
           </div>
 
           {/* ===== Boutons d'action ===== */}
-          <div className={'actions-btns' + (backdrop ? ' dessus' : '')}>
+          <div className={'actions-btns' + (backdrop && !carrefour ? ' dessus' : '')}>
             {myPrompt?.kind === 'larcin' && !revealRole && <button type="button" className="bouton" onClick={() => act({ type: 'larcin' })}>Ne rien prendre</button>}
             {myTurn && V.step === 'main' && <>
-              <button type="button" className="bouton" onClick={() => act({ type: 'draw' })}>Piocher <small>{C.draw + (glaneuse ? C.roles.glaneuseExtraDraw : 0)} Items{(glaneuse ? C.roles.glaneuseDrawSorts : 1) ? ' + 1 sort' : ''}</small></button>
+              <button type="button" className="bouton" onClick={() => act({ type: 'draw' })}>Piocher <small>{drawLabel}</small></button>
               <button type="button" className="bouton" disabled={!shopsOpen(G)} onClick={() => act({ type: 'market' })}>Aller au marché</button>
             </>}
             {market && (basket.length
@@ -525,13 +594,19 @@ export function Plateau(props: PlateauProps) {
             {free && radine && selCards.length === 1 && selCards[0].t !== 'sort' && (me.chest?.length ?? 0) < C.roles.radineChest && <button type="button" className="bouton" onClick={() => act({ type: 'chest', card: sel[0], dir: 'store' })}>Ranger au coffre <small>+{C.roles.radineIncome} or/tour</small></button>}
             {free && archimage && selCards.length === 1 && selCards[0].t === 'sort' && !inBook(selCards[0]) && <button type="button" className="bouton" onClick={() => act({ type: 'book', card: sel[0] })}>Inscrire au grimoire <small>+{C.roles.archimageBookPts} pts</small></button>}
             {free && selCards.length === 1 && selCards[0].t === 'bonus' && selCards[0].k === 'bourse' && <button type="button" className="bouton" onClick={() => act({ type: 'openBourse', card: sel[0] })}>Ouvrir la Bourse <small>4 Items</small></button>}
-            {myTurn && glaneuse && selCards.length === 1 && <button type="button" className="bouton" onClick={() => act({ type: 'sell', card: sel[0] })}>Revendre <small>+{C.sellPrice} or</small></button>}
+            {myTurn && glaneuse && selCards.length > 0 && <button type="button" className="bouton" onClick={() => act({ type: 'sell', cards: selCards.map(c => c.id) })}>Revendre{selCards.length > 1 ? ` ${selCards.length} cartes` : ''} <small>+{selCards.length * C.sellPrice} or</small></button>}
             {!myTurn && !over && <>
               <button type="button" className="bouton" disabled>Piocher</button>
               <button type="button" className="bouton" disabled>Aller au marché</button>
             </>}
             <button type="button" className="bouton" disabled={!free} onClick={() => act({ type: 'endTurn' })}>Terminer mon tour</button>
           </div>
+
+          {carrefour && (
+            <Carrefour board={V.board} players={V.players} drawLabel={drawLabel} marketOpen={shopsOpen(G)}
+              merchant={V.merchant} magician={V.magician} priceBadge={c => (myPrice(c) !== cardPrice(C, c) ? myPrice(c) : null)}
+              onDraw={() => act({ type: 'draw' })} onMarket={() => act({ type: 'market' })} onClose={() => setCarrefourFerme(turnKey)} />
+          )}
 
           {/* ===== Barres contextuelles : brassage, sort ===== */}
           {brewing && (canTransmute || hasEau || (hasPierre && isFullMoon(G)) || usable.length > 1) && (
@@ -562,12 +637,14 @@ export function Plateau(props: PlateauProps) {
 
           {/* ===== Fenêtres ===== */}
           <Dialogs
-            V={V} G={G} viewer={viewer} prompt={myPrompt} sel={sel} act={act} castWith={castWith} spellParams={spellParams}
+            V={V} G={G} viewer={viewer} prompt={duelPrompt ? null : myPrompt} sel={sel} act={act} castWith={castWith} spellParams={spellParams}
             take={take} setTake={setTake} pick={pick} setPick={setPick}
             basket={basketT} clearBasket={() => setBasket([])} basketCost={basketCost} market={market}
             revealRole={revealRole} onRoleSeen={() => setSeenRoles(s => [...s, roleKey])}
             onExport={props.onExport} onQuit={props.onQuit}
           />
+          {/* attaques : animation et réponse (défense, contre) */}
+          <Duel V={V} viewer={viewer} prompt={myPrompt} act={act} onHold={props.onHold} />
 
           {spell?.k === 'fouille' && !revealRole && (
             <div className="popover defausse-vue" role="dialog" aria-label="Fouille" onClick={e => e.stopPropagation()}>

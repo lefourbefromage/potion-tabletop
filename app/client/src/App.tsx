@@ -19,6 +19,8 @@ export function App() {
   const [viewer, setViewer] = useState(0);
   const [follow, setFollow] = useState(true);
   const [speed, setSpeed] = useState(300);
+  // animation d'attaque en cours sur le plateau : les IA attendent qu'elle finisse
+  const [hold, setHold] = useState(false);
   const [page, setPage] = useState<'play' | 'stats'>('play');
   // plateau dessiné (maquette Claude Design) ou ancienne vue texte, gardée pour déboguer les règles
   const [textView, setTextView] = useState(false);
@@ -133,13 +135,13 @@ export function App() {
 
   // les IA jouent toutes seules
   useEffect(() => {
-    if (!session || session.G.step === 'over' || session.seats[active] === 'human') return;
+    if (!session || hold || session.G.step === 'over' || session.seats[active] === 'human') return;
     const t = setTimeout(() => {
       const s = botFor(active, session.seats[active]).step(session.G);
       push(session, s.seat, s.action, s.state);
     }, speed);
     return () => clearTimeout(t);
-  }, [session, active, speed]);
+  }, [session, active, speed, hold]);
 
   if (page === 'stats') return <StatsPage onBack={() => setPage('play')} />;
   if (!session) return <Accueil onStart={start} onImport={importLog} onStats={() => setPage('stats')} error={error} />;
@@ -171,5 +173,5 @@ export function App() {
       </>
     );
   }
-  return <Plateau {...common} onActions={as => dispatchMany(viewer, as)} onTextView={() => setTextView(true)} />;
+  return <Plateau {...common} onActions={as => dispatchMany(viewer, as)} onTextView={() => setTextView(true)} onHold={setHold} />;
 }

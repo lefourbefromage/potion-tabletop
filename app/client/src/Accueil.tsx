@@ -101,7 +101,7 @@ export function Accueil({ onStart, onImport, onStats, error }: Props) {
       </main>
 
       <footer className="acc-pied">
-        <span>Prototype de test · règles {RULES_VERSION}</span><span>2 à 5 joueurs · sur ordinateur</span><span className="droite">Un jeu de Vincent et Lisa</span>
+        <span>Prototype de test · règles {RULES_VERSION}</span><span>2 à 5 joueurs · sur ordinateur</span><span className="droite">Un jeu par Le Fourbe Fromage</span>
       </footer>
     </div>
   );

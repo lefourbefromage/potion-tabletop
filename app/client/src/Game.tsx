@@ -119,7 +119,7 @@ export function GameScreen(props: Props) {
             )}
             {myTurn && V.step === 'free' && <FreeStep V={V} G={G} sel={sel} act={act} />}
             {myTurn && me.roles?.includes('glaneuse') && V.step !== 'over' && (
-              <div className="actions"><button disabled={sel.length !== 1} onClick={() => act({ type: 'sell', card: sel[0] })}>Revendre la carte sélectionnée (+1 or)</button></div>
+              <div className="actions"><button disabled={!sel.length} onClick={() => act({ type: 'sell', cards: sel })}>Revendre les cartes sélectionnées (+{sel.length} or)</button></div>
             )}
           </section>
 

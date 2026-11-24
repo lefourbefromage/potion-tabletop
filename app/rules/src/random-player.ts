@@ -45,7 +45,7 @@ function candidates(G: GameState, r: Rnd): Action[] {
     }
   }
   const acts: Action[] = [];
-  if (p.roles.includes('glaneuse') && p.hand.length && r() < 0.1) acts.push({ type: 'sell', card: pick(r, p.hand).id });
+  if (p.roles.includes('glaneuse') && p.hand.length && r() < 0.1) acts.push({ type: 'sell', cards: [pick(r, p.hand).id] });
   { const b = p.hand.find(c => c.t === 'bonus' && c.k === 'bourse'); if (b && r() < 0.3) acts.push({ type: 'openBourse', card: b.id }); }
   if (p.roles.includes('radine') && !G.chestMoved && r() < 0.3) {
     const items = p.hand.filter(c => c.t !== 'sort');
