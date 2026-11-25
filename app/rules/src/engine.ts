@@ -85,7 +85,7 @@ function gainCard(G: GameState, p: Player, c: Card) {
   if (c.t === 'bonus' && c.k === 'genie') {
     G.removed.cards.push(c);
     G.prompts.unshift({ kind: 'genie', seat: p.seat });
-    ev(G, `${p.name} trouve le Génie en bouteille !`, 'genie');
+    ev(G, `${p.name} trouve le Génie en bouteille !`, 'genie', 'all', p.seat, { step: 'found' });
     return;
   }
   p.hand.push(c);
@@ -456,8 +456,10 @@ function castSpell(G: GameState, p: Player, card: SortCard, params: CastParams, 
     remove();
     const cards: Card[] = [];
     for (let i = 0; i < 4; i++) { const c = drawItem(G); if (c) cards.push(c); }
-    ev(G, `${p.name} envoie son Assistant stagiaire.`, 'stagiaire', 'all', p.seat);
-    if (cards.length) G.prompts.unshift({ kind: 'stagiaire', seat: p.seat, cards, keep: Math.min(pl ? 3 : 2, cards.length) });
+    const keep = Math.min(pl ? 3 : 2, cards.length);
+    // données pour l'animation : nombre de cartes tirées et à garder (les cartes ne sont montrées qu'au lanceur, par l'invite)
+    ev(G, `${p.name} envoie son Assistant stagiaire.`, 'stagiaire', 'all', p.seat, { step: 'cast', n: cards.length, keep });
+    if (cards.length) G.prompts.unshift({ kind: 'stagiaire', seat: p.seat, cards, keep });
     return;
   }
   if (k === 'troc') {
@@ -530,20 +532,24 @@ function applyEffect(G: GameState, att: Player, tgt: Player, k: AttackKind, pl: 
     const cau = pickCau();
     if (!cau) { ev(G, `La Surchauffe ne trouve aucune potion chez ${tgt.name}.`, 'effect'); return; }
     const burnt: string[] = [];
-    for (let i = 0; i < x && cau.slots.length; i++) { const s = cau.slots.splice(randInt(G, cau.slots.length), 1)[0]; burnt.push(FAM_NAME[s.f]); toDiscard(G, s); }
+    const burntCards: Card[] = [];
+    for (let i = 0; i < x && cau.slots.length; i++) { const s = cau.slots.splice(randInt(G, cau.slots.length), 1)[0]; burnt.push(FAM_NAME[s.f]); burntCards.push({ ...s }); toDiscard(G, s); }
     const back = cau.slots.filter(s => !s.ghost);
     tgt.hand.push(...back);
     cau.slots = []; cau.asFam = {}; cau.delay = 0; cau.state = 'pending'; cau.pendingFresh = true;
-    ev(G, `Surchauffe : ${tgt.name} perd ${burnt.join(' et ')}, reprend ${back.length} ingrédient(s) en main. La commande attend un tour.`, 'effect');
+    // données pour l'animation : les ingrédients brûlés sont publics, ceux repris en main ne sont montrés qu'à la cible
+    ev(G, `Surchauffe : ${tgt.name} perd ${burnt.join(' et ')}, reprend ${back.length} ingrédient(s) en main. La commande attend un tour.`, 'effect', 'all', undefined, { burnt: burntCards, back: back.length });
+    if (back.length) ev(G, `Ingrédients repris : ${back.map(cardName).join(', ')}.`, 'returned', [tgt.seat], undefined, { cards: back.map(c => ({ ...c })) });
   } else if (k === 'invisibilite') {
     const stolen: Card[] = [];
     for (let i = 0; i < x && tgt.hand.length; i++) { const c = tgt.hand.splice(randInt(G, tgt.hand.length), 1)[0]; att.hand.push(c); stolen.push(c); }
-    ev(G, `${att.name} vole ${stolen.length} carte(s) à ${tgt.name}.`, 'effect');
-    if (stolen.length) ev(G, `Cartes volées : ${stolen.map(cardName).join(', ')}.`, 'stolen', [att.seat, tgt.seat]);
+    // données pour l'animation : le nombre est public, les cartes ne sont montrées qu'au voleur et à la cible
+    ev(G, `${att.name} vole ${stolen.length} carte(s) à ${tgt.name}.`, 'effect', 'all', undefined, { n: stolen.length });
+    if (stolen.length) ev(G, `Cartes volées : ${stolen.map(cardName).join(', ')}.`, 'stolen', [att.seat, tgt.seat], undefined, { cards: stolen.map(c => ({ ...c })) });
   } else {
     const g = Math.min(tgt.gold, 2 * x);
     tgt.gold -= g; att.gold += g;
-    ev(G, `Gobelin : ${att.name} vole ${g} pièce(s) à ${tgt.name}.`, 'effect');
+    ev(G, `Gobelin : ${att.name} vole ${g} pièce(s) à ${tgt.name}.`, 'effect', 'all', undefined, { n: g });
   }
 }
 
@@ -649,7 +655,8 @@ function buy(G: GameState, p: Player, id: string, ticket?: boolean) {
     const cost = buyPrice(G.config, p.roles, cardPrice(G.config, c));
     if (p.gold < cost) fail('Pas assez d\'or.');
     p.gold -= cost; G.merchant.splice(mi, 1);
-    ev(G, `${p.name} achète ${cardName(c)} (${cost} or).`, 'buy', 'all', p.seat);
+    // données pour l'animation des pièces : prix payé et étal
+    ev(G, `${p.name} achète ${cardName(c)} (${cost} or).`, 'buy', 'all', p.seat, { cost, where: 'merchant' });
     gainCard(G, p, c);
     return;
   }
@@ -663,7 +670,7 @@ function buy(G: GameState, p: Player, id: string, ticket?: boolean) {
   }
   if (p.gold < cost) fail('Pas assez d\'or.');
   p.gold -= cost; G.magician.splice(si, 1); p.hand.push(c);
-  ev(G, `${p.name} achète ${SORT_NAME[c.k]} chez le magicien (${ticket ? 'Ticket promo' : cost + ' or'}).`, 'buy', 'all', p.seat);
+  ev(G, `${p.name} achète ${SORT_NAME[c.k]} chez le magicien (${ticket ? 'Ticket promo' : cost + ' or'}).`, 'buy', 'all', p.seat, { cost, where: 'magician' });
 }
 
 // ---------- point d'entrée ----------
@@ -735,11 +742,12 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
   switch (pr.kind) {
     case 'genie': {
       const x = a as Extract<Action, { type: 'genie' }>;
-      if (x.choice === 'prestige') { p.prestige += G.config.geniePts; ev(G, `${p.name} frotte la lampe (Fortune) : +${G.config.geniePts} prestige.`, 'genie'); return; }
+      // données pour l'animation : le choix, les points, la commande du vœu
+      if (x.choice === 'prestige') { p.prestige += G.config.geniePts; ev(G, `${p.name} frotte la lampe (Fortune) : +${G.config.geniePts} prestige.`, 'genie', 'all', p.seat, { step: 'prestige', pts: G.config.geniePts }); return; }
       // Vœu (cartes du 19/11) : la 1re commande de la pioche des commandes est validée gratuitement
       if (!G.cmdDeck.length) { G.prompts.unshift(pr); fail('La pioche des commandes est vide : prenez les points.'); }
       const cmd = G.cmdDeck.pop()!;
-      ev(G, `${p.name} fait un vœu : la première commande de la pioche lui revient.`, 'genie');
+      ev(G, `${p.name} fait un vœu : la première commande de la pioche lui revient.`, 'genie', 'all', p.seat, { step: 'wish', cmd, pts: cmdValue(G.config, cmd) });
       validate(G, p, null, cmd, 'Génie en bouteille (Vœu)');
       return;
     }
@@ -789,6 +797,7 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
       if (x.cards.length !== pr.keep || new Set(x.cards).size !== x.cards.length) fail(`Gardez exactement ${pr.keep} carte(s).`);
       const kept = x.cards.map(id => pr.cards.find(c => c.id === id) ?? fail('Carte inconnue.'));
       for (const c of pr.cards) if (!kept.includes(c)) G.items.unshift(c);
+      ev(G, `${p.name} garde ${kept.length} carte(s) de son stagiaire.`, 'stagiaire', 'all', p.seat, { step: 'kept', n: kept.length });
       for (const c of kept) gainCard(G, p, c);
       return;
     }

@@ -12,6 +12,11 @@ import { Dialogs } from './Dialogs';
 import { Carrefour } from './Carrefour';
 import { Duel } from './Duel';
 import { CAU_BOX_H, Chaudron, T_ALLUME, T_ENVOL, T_FONDU, lancementDuree, type Contenu, type Lancement } from './Chaudron';
+import { Genie } from './AnimGenie';
+import { Stagiaire } from './AnimStagiaire';
+import { VignettePerm } from './VignettePerm';
+import { FioleCommandes } from './FioleCommandes';
+import { FlecheAttaque } from './Fleche';
 import { SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, type SortFam } from './texts';
 import './plateau.css';
 import './chaudron.css';
@@ -34,7 +39,7 @@ export type PlateauProps = {
   onQuit: () => void;
   onSeat: (seat: number, kind: SeatKind) => void;
   onTextView: () => void;
-  /** une animation d'attaque se joue : les IA attendent */
+  /** une animation d'attaque se joue, ou la révélation du rôle est affichée : les IA attendent */
   onHold?: (hold: boolean) => void;
 };
 
@@ -133,6 +138,7 @@ export function Plateau(props: PlateauProps) {
   const me = V.players[viewer];
   const hand = me.hand ?? [];
   const scale = useStageScale();
+  const stageRef = useRef<HTMLDivElement>(null);
 
   // ---- état local de l'interface ----
   const [sel, setSel] = useState<string[]>([]);
@@ -146,12 +152,33 @@ export function Plateau(props: PlateauProps) {
   const [cauPick, setCauPick] = useState<number | null>(null);
   const [journal, setJournal] = useState(() => readPref('potion.journal'));
   const [triMain, setTriMain] = useState(() => readPref('potion.triMain'));
+  // points des adversaires : masqués par défaut (plus de challenge), visibles en fin de partie
+  const [voirPoints, setVoirPoints] = useState(() => readPref('potion.voirPoints'));
   const [settings, setSettings] = useState(false);
   const [showChest, setShowChest] = useState(false);
   const [showBook, setShowBook] = useState(false);
   const [seenRoles, setSeenRoles] = useState<string[]>([]);
   // tour où la popup du carrefour a été fermée (elle revient au tour suivant)
   const [carrefourFerme, setCarrefourFerme] = useState('');
+
+  type Vol = { id: number; cost: number; where: 'merchant' | 'magician' };
+  const [vols, setVols] = useState<Vol[]>([]);
+  const vus = useRef(G.events.length);
+  useEffect(() => { vus.current = G.events.length; setVols([]); }, [viewer]);
+  useEffect(() => {
+    if (G.events.length < vus.current) { vus.current = G.events.length; return; } // annulation
+    const add: Vol[] = [];
+    for (let i = vus.current; i < G.events.length; i++) {
+      const e = G.events[i];
+      const d = e.data as { cost?: number; where?: 'merchant' | 'magician' } | undefined;
+      if (e.type === 'buy' && e.seat === viewer && d?.cost && d.where) add.push({ id: i, cost: d.cost, where: d.where });
+    }
+    vus.current = G.events.length;
+    if (!add.length) return;
+    setVols(v => [...v, ...add]);
+    // pas de nettoyage au rendu suivant : les pièces doivent finir leur vol même si d'autres événements arrivent
+    setTimeout(() => setVols(v => v.filter(x => !add.includes(x))), 2600);
+  }, [G.events.length]);
 
   const resetUi = () => { setSel([]); setBasket([]); setTake(''); setPick([]); setTrCard(''); setEau(false); setPierrePL(false); setCauPick(null); };
   useEffect(resetUi, [viewer, G.events.length]);
@@ -257,6 +284,9 @@ export function Plateau(props: PlateauProps) {
   // le Magicien se rouvre le temps d'un Ticket promo, qui y prend un sort
   const magicienClosed = shopClosed && !ticketSel;
 
+  // 0 or : on ne propose pas le marché (rien à y acheter ; confort de l'appli, pas une règle).
+  // Le Ticket promo n'y change rien : il se joue à tout moment du tour, même après avoir pioché.
+  const noGold = me.gold === 0;
   const radine = !!me.roles?.includes('radine');
   const archimage = !!me.roles?.includes('archimage') && C.roles.archimageBookPts > 0;
   const inBook = (c: Card) => c.t === 'sort' && !!me.book?.some(b => b.t === 'sort' && b.k === c.k);
@@ -279,6 +309,8 @@ export function Plateau(props: PlateauProps) {
   else if (brewing) hint = { text: me.cauldrons.some(c => c.state === 'pending') ? 'Cliquez sur votre chaudron en attente pour le compléter' : 'Les commandes possibles avec ces ingrédients sont mises en avant ; cliquez sur celle qui brille (recette complète)', col: '#2E86A6' };
   else if (ticketSel) hint = { text: 'Ticket promo : cliquez sur un sort du magicien pour le prendre gratuitement · Échap pour annuler', col: '#C9A15A' };
   else if (market && tickets > 0) hint = { text: 'Cliquez sur les cartes des étals ; votre Ticket promo paiera le sort le plus cher du panier', col: '#C9A15A' };
+  else if (market && !basket.length && [...V.merchant, ...V.magician].every(c => tooMuchFor(c.id)))
+    hint = { text: `Pas assez d'or pour acheter (vous avez ${me.gold} or) · Terminez les achats`, col: '#E0483A' };
   else if (market) hint = { text: 'Cliquez sur les cartes des étals pour remplir le panier', col: '#C9A15A' };
   else if (myTurn && V.step === 'main') hint = { text: 'Piochez ou allez au marché', col: '#C9A15A' };
   else if (free && startBonus) hint = { text: `Vous avez commencé avec ${startBonus.k === 'chaudron' ? 'un Chaudron' : 'le Génie en bouteille'} : sélectionnez-le pour l'activer`, col: '#C9A15A' };
@@ -288,14 +320,14 @@ export function Plateau(props: PlateauProps) {
   const others = V.players.map((_, i) => (viewer + 1 + i) % V.players.length).slice(0, V.players.length - 1);
   const slots = SLOTS[others.length] ?? [];
 
-  const seatPortrait = (seat: number) => {
+  const seatPortrait = (seat: number, cote: 'gauche' | 'droite') => {
     const p = V.players[seat];
     const targetable = attackMode && !needCau;
     return (
       <Portrait
-        key={'p' + seat} seat={seat} name={p.name} gold={p.gold} pots={p.done.length} prestige={p.prestige}
+        key={'p' + seat} seat={seat} name={p.name} gold={p.gold} done={p.done} prestige={p.prestige} config={C} points={voirPoints || over} cote={cote}
         active={!over && (V.current === seat || prompt?.seat === seat)} ai={props.seats[seat] !== 'human'}
-        perms={p.perms.map(s => SORT_NAME[s.k])} roles={p.roles?.map(r => ROLE_NAME[r])}
+        perms={p.perms.map(s => s.k)} roles={p.roles?.map(r => ROLE_NAME[r])}
         target={targetable} onClick={targetable ? () => castWith({ target: seat }) : undefined}
       />
     );
@@ -349,6 +381,9 @@ export function Plateau(props: PlateauProps) {
   const fanLayout = [...items, ...trier(fanCards.filter(c => c.t === 'sort'))].map((c, i) => ({
     c, k: i, d: i - (n - 1) / 2, x: fanX + i * step + (i >= items.length ? HAND_GAP : 0),
   }));
+  // départ de la flèche d'attaque : le haut de la carte du sort (relevée), ou la carte de rôle pour le sort gratuit de l'Archimage
+  const castSlot = castCard && fanLayout.find(f => f.c.id === castCard.id);
+  const arrowFrom = castSlot ? { x: castSlot.x + CARD_W / 2, y: 700 - 36 + 10 } : { x: 1040 + 56, y: 720 };
 
   // ---- lancement d'une commande : on compare avec le rendu précédent (même joueur vu) ----
   // un chaudron passe en décoction, ou une commande est validée tout de suite (Eau de lune de l'Alchimiste, nouvelle lune) :
@@ -437,6 +472,12 @@ export function Plateau(props: PlateauProps) {
   // rôle révélé à la pleine lune (une fois par joueur vu)
   const roleKey = `${viewer}:${me.roles?.join('+')}`;
   const revealRole = !!me.roles?.length && !over && !seenRoles.includes(roleKey) && V.phase >= C.fullMoon && !market;
+  // les IA attendent pendant une animation d'attaque, et tant que la révélation du rôle est affichée
+  // (sinon elles jouent, et attaquent, derrière la fenêtre)
+  const [duelHold, setDuelHold] = useState(false);
+  const [genieHold, setGenieHold] = useState(false);
+  const [stagHold, setStagHold] = useState(false);
+  useEffect(() => { props.onHold?.(duelHold || genieHold || stagHold || revealRole); }, [duelHold, genieHold, stagHold, revealRole]);
   // la révélation passe avant la défausse de fin de tour
   const discardBar = discardPrompt && !revealRole;
   // début de tour : popup du carrefour (forêt = piocher, village = marché), sauf si on l'a fermée pour ce tour
@@ -448,7 +489,7 @@ export function Plateau(props: PlateauProps) {
   return (
     <div className="scene">
       <div className="scene-cadre" style={{ width: W * scale, height: H * scale }}>
-        <div className="planches" style={{ transform: `scale(${scale})` }}>
+        <div className={'planches' + (attackMode ? ' en-visee' : '')} ref={stageRef} style={{ transform: `scale(${scale})` }}>
 
           {/* ===== Barre du haut ===== */}
           {/* barre du haut : à gauche le joueur actif, au centre la phase au-dessus des lunes, à droite les boutons */}
@@ -478,7 +519,7 @@ export function Plateau(props: PlateauProps) {
             const p = V.players[seat];
             return (
               <div key={seat} className={'adversaire ' + (pos.side ? 'cote' : 'haut')} style={{ left: pos.x, top: pos.y }}>
-                {seatPortrait(seat)}
+                {seatPortrait(seat, slot === 'TL' || slot === 'L' ? 'gauche' : 'droite')}
                 <div className="adv-zone">
                   {backs(p.handCount)}
                   {p.chestCount > 0 && <span className="coffre-n" title={`Coffre : ${p.chestCount} objet(s)`}><Icon k="chest" size={14} color="#1B2233" sw={2.2} />{p.chestCount}</span>}
@@ -620,12 +661,25 @@ export function Plateau(props: PlateauProps) {
           })}
           <div className="mes-compteurs" style={{ left: 226 + nCau * 136 - 4 }}>
             <span className="piece" title="Or"><img src="/img/piece.webp" alt="" /><b>{me.gold}</b></span>
-            <span className="fiole" title="Potions validées"><img src="/img/potion.webp" alt="" /><b>{me.done.length}</b></span>
-            <span className="prestige" title="Prestige">{me.prestige} pts</span>
-            {me.perms.map(s => <span key={s.id} className="perm" title={`${SORT_NAME[s.k]} : ${SORT_TEXT[s.k][0]}`}><Icon k="dp" size={15} color="#4B5BB8" sw={2.2} /></span>)}
+            <FioleCommandes className="fiole" done={me.done} prestige={me.prestige} config={C} points><img src="/img/potion.webp" alt="" /><b>{me.done.length}</b></FioleCommandes>
+            {/* le prestige est dans l'infobulle de la fiole (total en bas) */}
+            {/* protections permanentes posées : vignettes, la carte en grand au survol */}
+            {/* côte à côte sous les compteurs (la colonne fait 70 px : plus petites quand il y en a deux) */}
+            {me.perms.length > 0 && <span className="mes-perms">{me.perms.map(s => <VignettePerm key={s.id} k={s.k} size={me.perms.length > 1 ? 33 : 44} />)}</span>}
           </div>
 
           {backdrop && <div className="voile" aria-hidden="true" />}
+
+          {/* achat : les pièces glissent de ma bourse jusque sous l'étal (Boutique ou Magicien) */}
+          {vols.map(v => {
+            const from = { x: 226 + nCau * 136 - 4 + 35, y: 712 };
+            const to = v.where === 'merchant' ? { x: 358, y: 672 } : { x: 1046, y: 672 };
+            return Array.from({ length: Math.min(v.cost, 8) }, (_, i) => (
+              <img key={`${v.id}-${i}`} className="piece-vol" src="/img/duel/piece.webp" alt=""
+                style={{ left: from.x - 18, top: from.y - 16, animationDelay: `${i * 110}ms`,
+                  ['--dx' as string]: `${to.x - from.x + (i - (Math.min(v.cost, 8) - 1) / 2) * 16}px`, ['--dy' as string]: `${to.y - from.y}px` }} />
+            ));
+          })}
 
           {/* ===== Invite ===== */}
           {(props.error || (hint && !carrefour)) && !revealRole && (
@@ -680,7 +734,7 @@ export function Plateau(props: PlateauProps) {
             {myPrompt?.kind === 'larcin' && !revealRole && <button type="button" className="bouton" onClick={() => act({ type: 'larcin' })}>Ne rien prendre</button>}
             {myTurn && V.step === 'main' && <>
               <button type="button" className="bouton" onClick={() => act({ type: 'draw' })}>Piocher <small>{drawLabel}</small></button>
-              <button type="button" className="bouton" disabled={!shopsOpen(G)} onClick={() => act({ type: 'market' })}>Aller au marché</button>
+              <button type="button" className="bouton" disabled={!shopsOpen(G) || noGold} title={noGold ? 'Vous n’avez pas d’or' : undefined} onClick={() => act({ type: 'market' })}>Aller au marché{noGold && shopsOpen(G) ? <small>pas d’or</small> : null}</button>
             </>}
             {market && (basket.length
               ? <button type="button" className="bouton" disabled={basketCost > me.gold} onClick={() => props.onActions([...basketT.map(b => ({ type: 'buy', card: b.id, ticket: b.ticket || undefined }) as Action), { type: 'endMarket' }])}>Acheter · {basketCost}</button>
@@ -699,7 +753,7 @@ export function Plateau(props: PlateauProps) {
           </div>
 
           {carrefour && (
-            <Carrefour board={V.board} players={V.players} drawLabel={drawLabel} marketOpen={shopsOpen(G)}
+            <Carrefour board={V.board} players={V.players} drawLabel={drawLabel} marketOpen={shopsOpen(G)} noGold={noGold}
               merchant={V.merchant} magician={V.magician} priceBadge={c => (myPrice(c) !== cardPrice(C, c) ? myPrice(c) : null)}
               onDraw={() => act({ type: 'draw' })} onMarket={() => act({ type: 'market' })} onClose={() => setCarrefourFerme(turnKey)} />
           )}
@@ -731,16 +785,22 @@ export function Plateau(props: PlateauProps) {
             </div>
           )}
 
+          {attackMode && !revealRole && <FlecheAttaque from={arrowFrom} stage={stageRef} scale={scale} />}
+
           {/* ===== Fenêtres ===== */}
           <Dialogs
-            V={V} G={G} viewer={viewer} prompt={duelPrompt ? null : myPrompt} sel={sel} act={act} castWith={castWith} spellParams={spellParams}
+            V={V} G={G} viewer={viewer} prompt={duelPrompt || myPrompt?.kind === 'genie' || myPrompt?.kind === 'stagiaire' ? null : myPrompt} sel={sel} act={act} castWith={castWith} spellParams={spellParams}
             take={take} setTake={setTake} pick={pick} setPick={setPick}
             basket={basketT} clearBasket={() => setBasket([])} basketCost={basketCost} market={market}
             revealRole={revealRole} onRoleSeen={() => setSeenRoles(s => [...s, roleKey])}
             onExport={props.onExport} onQuit={props.onQuit}
           />
           {/* attaques : animation et réponse (défense, contre) */}
-          <Duel V={V} viewer={viewer} prompt={myPrompt} act={act} onHold={props.onHold} />
+          <Duel V={V} viewer={viewer} prompt={myPrompt} act={act} onHold={setDuelHold} />
+          {/* Génie en bouteille : animation et choix (Vœu ou Fortune) */}
+          {/* Assistant stagiaire : animation et choix des cartes ; le Génie éventuellement gardé attend la fin */}
+          <Stagiaire V={V} viewer={viewer} act={act} onHold={setStagHold} />
+          <Genie V={V} viewer={viewer} act={act} onHold={setGenieHold} busy={stagHold} />
 
           {spell?.k === 'fouille' && !revealRole && (
             <div className="popover defausse-vue" role="dialog" aria-label="Fouille" onClick={e => e.stopPropagation()}>
@@ -814,6 +874,7 @@ export function Plateau(props: PlateauProps) {
                 </select>
               </label>
               <label><input type="checkbox" checked={props.follow} onChange={e => props.onFollow(e.target.checked)} /> suivre le joueur actif</label>
+              <label><input type="checkbox" checked={voirPoints} onChange={e => { setVoirPoints(e.target.checked); writePref('potion.voirPoints', e.target.checked); }} /> voir les points des adversaires</label>
               <label>Vitesse des IA{' '}
                 <select value={props.speed} onChange={e => props.onSpeed(+e.target.value)}>
                   <option value={1200}>lente</option><option value={300}>normale</option><option value={30}>rapide</option>
@@ -842,19 +903,21 @@ export function Plateau(props: PlateauProps) {
 }
 
 function Portrait(p: {
-  seat: number; name: string; gold: number; pots: number; prestige: number; active: boolean; ai: boolean;
-  perms: string[]; roles?: string[]; target: boolean; onClick?: () => void;
+  seat: number; name: string; gold: number; done: Command[]; prestige: number; config: GameView['config']; points: boolean; active: boolean; ai: boolean;
+  /** côté de l'écran : l'infobulle de la fiole s'ouvre vers l'intérieur */
+  cote: 'gauche' | 'droite';
+  perms: SortKind[]; roles?: string[]; target: boolean; onClick?: () => void;
 }) {
   return (
-    <div className={'portrait' + (p.target ? ' cible' : '')} onClick={p.onClick} title={`${p.name} · ${p.prestige} prestige${p.ai ? ' · IA' : ''}`}>
+    <div className={'portrait' + (p.target ? ' cible' : '')} onClick={p.onClick} title={`${p.name}${p.points ? ` · ${p.prestige} prestige` : ''}${p.ai ? ' · IA' : ''}`}>
       <div className={'portrait-rond' + (p.active ? ' actif' : '')}><img src={avatarSrc(p.seat)} alt="" /></div>
       <div className="plaque">{p.name}</div>
-      <span className="fiole" title="Potions validées"><img src="/img/potion.webp" alt="" /><b>{p.pots}</b></span>
+      <FioleCommandes className="fiole" done={p.done} prestige={p.prestige} config={p.config} points={p.points} dessous aligne={p.cote}><img src="/img/potion.webp" alt="" /><b>{p.done.length}</b></FioleCommandes>
       <span className="piece" title="Or"><img src="/img/piece.webp" alt="" /><b>{p.gold}</b></span>
-      <span className="prestige-adv">{p.prestige} pts</span>
+      {p.points && <span className="prestige-adv">{p.prestige} pts</span>}
       {p.active && <span className="joue">Joue…</span>}
       {p.ai && <span className="ia" title="Joué par une IA"><Icon k="robot" size={13} color="#1B2233" sw={2.2} /></span>}
-      {p.perms.length > 0 && <span className="perm adv" title={p.perms.join(', ')}><Icon k="dp" size={15} color="#4B5BB8" sw={2.2} />{p.perms.length > 1 ? p.perms.length : ''}</span>}
+      {p.perms.length > 0 && <span className="perms-adv">{p.perms.map((k, i) => <VignettePerm key={i} k={k} size={38} />)}</span>}
       {p.roles && p.roles.length > 0 && <span className="roles-reveles">{p.roles.join(' + ')}</span>}
     </div>
   );

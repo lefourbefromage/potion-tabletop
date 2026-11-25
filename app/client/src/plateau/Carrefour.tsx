@@ -13,6 +13,8 @@ type Props = {
   players: ViewPlayer[];
   drawLabel: string;
   marketOpen: boolean;
+  /** 0 or : le marché n'est pas proposé (confort de l'appli, pas une règle) */
+  noGold?: boolean;
   merchant: Card[];
   magician: Card[];
   /** prix réel pour ce joueur, ou null s'il est celui imprimé sur la carte */
@@ -24,13 +26,14 @@ type Props = {
 
 const ROT = [-3, 2, -2, 3, -1];
 
-export function Carrefour({ board, players, drawLabel, marketOpen, merchant, magician, priceBadge, onDraw, onMarket, onClose }: Props) {
+export function Carrefour({ board, players, drawLabel, marketOpen, noGold, merchant, magician, priceBadge, onDraw, onMarket, onClose }: Props) {
   const [side, setSide] = useState<'' | 'foret' | 'village'>('');
+  const canGo = marketOpen && !noGold;
   return (
     <div className={'carrefour' + (side ? ' ' + side : '')} role="dialog" aria-label="Début du tour : piocher ou aller au marché">
       <img className="carrefour-img" src="/img/carrefour.webp" alt="" />
       <button type="button" className="carrefour-moitie gauche" onMouseEnter={() => setSide('foret')} onMouseLeave={() => setSide('')} onClick={onDraw} aria-label={`Piocher : ${drawLabel}`} />
-      <button type="button" className="carrefour-moitie droite" disabled={!marketOpen} onMouseEnter={() => marketOpen && setSide('village')} onMouseLeave={() => setSide('')} onClick={onMarket} aria-label="Aller au marché" />
+      <button type="button" className="carrefour-moitie droite" disabled={!canGo} onMouseEnter={() => canGo && setSide('village')} onMouseLeave={() => setSide('')} onClick={onMarket} aria-label="Aller au marché" />
 
       <div className="carrefour-commandes">
         <h3>Commandes</h3>
@@ -49,7 +52,7 @@ export function Carrefour({ board, players, drawLabel, marketOpen, merchant, mag
         </div>
       </div>
 
-      <div className="carrefour-etals" onMouseEnter={() => marketOpen && setSide('village')} onMouseLeave={() => setSide('')}>
+      <div className="carrefour-etals" onMouseEnter={() => canGo && setSide('village')} onMouseLeave={() => setSide('')}>
         {marketOpen ? <>
           <div className="carrefour-marche">
             <h3>Marché</h3>
@@ -70,8 +73,8 @@ export function Carrefour({ board, players, drawLabel, marketOpen, merchant, mag
         <button type="button" className={'bouton' + (side === 'foret' ? ' visible' : '')} onMouseEnter={() => setSide('foret')} onClick={onDraw}>
           Piocher <small>{drawLabel}</small>
         </button>
-        <button type="button" className={'bouton' + (side === 'village' ? ' visible' : '')} disabled={!marketOpen} onMouseEnter={() => marketOpen && setSide('village')} onClick={onMarket}>
-          Aller au marché <small>{marketOpen ? 'commerçant et magicien' : 'fermé à la nouvelle lune'}</small>
+        <button type="button" className={'bouton' + (side === 'village' ? ' visible' : '')} disabled={!canGo} onMouseEnter={() => canGo && setSide('village')} onClick={onMarket}>
+          Aller au marché <small>{!marketOpen ? 'fermé à la nouvelle lune' : noGold ? 'vous n’avez pas d’or' : 'commerçant et magicien'}</small>
         </button>
       </div>
 

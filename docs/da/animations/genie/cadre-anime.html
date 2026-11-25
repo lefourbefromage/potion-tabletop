@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Cadre à volutes animé — aperçu</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #f4efe4; color: #222; }
+  body.sombre { background: #2b2233; color: #eee; }
+  .scene { position: relative; width: min(96vw, calc(85vh * 3035 / 1882)); aspect-ratio: 3035 / 1882; margin: 2vh auto 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .scene .contenu { position: absolute; inset: 25% 20%; display: grid; place-items: center; text-align: center; opacity: .55; font-size: 1.4em; }
+  .reglages { display: flex; flex-wrap: wrap; gap: 18px 28px; justify-content: center; padding: 14px; }
+  label { display: flex; flex-direction: column; gap: 4px; min-width: 180px; }
+  output { font-variant-numeric: tabular-nums; opacity: .7; }
+  button { padding: 6px 12px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="scene">
+  <canvas id="c"></canvas>
+  <div class="contenu">Contenu (le centre reste transparent)</div>
+</div>
+
+<div class="reglages">
+  <label>Amplitude <output id="vAmp"></output><input id="amp" type="range" min="0" max="40" step="1" value="14"></label>
+  <label>Durée d'une boucle (s) <output id="vPer"></output><input id="per" type="range" min="2" max="20" step="1" value="8"></label>
+  <label>Taille des remous <output id="vTaille"></output><input id="taille" type="range" min="1" max="10" step="0.5" value="4"></label>
+  <label>Fond
+    <select id="fond"><option value="">Clair</option><option value="sombre">Sombre</option></select>
+  </label>
+  <button id="pause">Pause</button>
+  <label>Export
+    <select id="defExport"><option value="1280">1280 px de large</option><option value="1920" selected>1920 px de large</option><option value="3035">3035 px (taille de l'image)</option></select>
+  </label>
+  <button id="exporter">Exporter une boucle (WebM transparent)</button>
+  <span id="etat"></span>
+</div>
+
+<script>
+// Animation du cadre : chaque pixel est déplacé par un champ de « remous »
+// (rotationnel d'une somme de sinus). Les fréquences temporelles sont des
+// entiers : la boucle revient exactement à son point de départ.
+const IMAGE = 'background.png';
+const canvas = document.getElementById('c');
+const gl = canvas.getContext('webgl', { premultipliedAlpha: false, alpha: true });
+
+const vs = `attribute vec2 p; varying vec2 uv;
+void main(){ uv = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0.,1.); }`;
+
+const fs = `precision highp float;
+varying vec2 uv;
+uniform sampler2D img;
+uniform float t;        // phase 0..2π
+uniform float amp;      // amplitude en pixels de l'image
+uniform float freq;     // taille des remous
+uniform vec2 taille;    // taille de l'image en pixels
+// fonction de courant psi = somme de sinus ; vitesse = (dpsi/dy, -dpsi/dx)
+vec2 remous(vec2 q){
+  vec2 v = vec2(0.);
+  // k (direction*fréquence), w (tours par boucle), phi (décalage)
+  vec2 k1 = vec2( 1.0,  0.6)*freq; float a1 = sin(dot(k1,q) + 1.*t + 0.3); float c1 = cos(dot(k1,q) + 1.*t + 0.3);
+  vec2 k2 = vec2(-0.7,  1.1)*freq; float c2 = cos(dot(k2,q) - 1.*t + 1.7);
+  vec2 k3 = vec2( 1.6, -1.3)*freq; float c3 = cos(dot(k3,q) + 2.*t + 4.1);
+  vec2 k4 = vec2( 0.4,  2.1)*freq; float c4 = cos(dot(k4,q) - 2.*t + 2.6);
+  v += vec2( k1.y, -k1.x) * c1 * 1.0;
+  v += vec2( k2.y, -k2.x) * c2 * 0.9;
+  v += vec2( k3.y, -k3.x) * c3 * 0.45;
+  v += vec2( k4.y, -k4.x) * c4 * 0.4;
+  return v / freq;
+}
+void main(){
+  vec2 q = uv * vec2(taille.x/taille.y, 1.);
+  vec2 d = remous(q) * amp / taille.y;
+  gl_FragColor = texture2D(img, uv + d);
+}`;
+
+function shader(type, src){
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, shader(gl.VERTEX_SHADER, vs));
+gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, fs));
+gl.linkProgram(prog); gl.useProgram(prog);
+
+const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+const loc = gl.getAttribLocation(prog, 'p');
+gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+const U = n => gl.getUniformLocation(prog, n);
+gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+const el = id => document.getElementById(id);
+const amp = el('amp'), per = el('per'), taille = el('taille');
+function maj(){ el('vAmp').textContent = amp.value + ' px'; el('vPer').textContent = per.value + ' s'; el('vTaille').textContent = taille.value; }
+[amp, per, taille].forEach(i => i.addEventListener('input', maj)); maj();
+el('fond').addEventListener('change', e => document.body.className = e.target.value);
+
+let enPause = false, phase = 0, avant = performance.now();
+el('pause').onclick = () => { enPause = !enPause; el('pause').textContent = enPause ? 'Reprendre' : 'Pause'; };
+
+const img = new Image();
+img.onload = () => {
+  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.uniform2f(U('taille'), img.width, img.height);
+  requestAnimationFrame(dessiner);
+};
+img.src = IMAGE;
+
+function dessiner(now){
+  const dt = (now - avant) / 1000; avant = now;
+  if (!enPause) phase = (phase + dt * 2 * Math.PI / +per.value) % (2 * Math.PI);
+  const r = Math.min(devicePixelRatio || 1, 2);
+  let w = Math.round(canvas.clientWidth * r), h = Math.round(canvas.clientHeight * r);
+  if (tailleExport) { w = tailleExport.w; h = tailleExport.h; }
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform1f(U('t'), phase);
+  gl.uniform1f(U('amp'), +amp.value);
+  gl.uniform1f(U('freq'), +taille.value);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  requestAnimationFrame(dessiner);
+}
+
+// Export : enregistre exactement une boucle (de la phase 0 à 2π) en WebM VP9
+// avec couche alpha, à la taille choisie.
+let tailleExport = null;
+el('exporter').onclick = () => {
+  const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+  if (!mime) { el('etat').textContent = 'Ce navigateur ne sait pas enregistrer en WebM (utiliser Chrome ou Edge).'; return; }
+  const largeur = +el('defExport').value;
+  tailleExport = { w: largeur, h: Math.round(largeur * img.height / img.width) };
+  const duree = +per.value;
+  const flux = canvas.captureStream(30);
+  const rec = new MediaRecorder(flux, { mimeType: mime, videoBitsPerSecond: largeur >= 1920 ? 16e6 : 8e6 });
+  const morceaux = [];
+  rec.ondataavailable = e => e.data.size && morceaux.push(e.data);
+  rec.onstop = () => {
+    tailleExport = null;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(morceaux, { type: 'video/webm' }));
+    a.download = `cadre-volutes-${largeur}px-${duree}s.webm`;
+    a.click();
+    el('etat').textContent = 'Export terminé : ' + a.download;
+    el('exporter').disabled = false;
+  };
+  enPause = false; el('pause').textContent = 'Pause';
+  phase = 0; avant = performance.now();
+  el('exporter').disabled = true;
+  el('etat').textContent = `Enregistrement… (${duree} s)`;
+  rec.start();
+  setTimeout(() => rec.stop(), duree * 1000);
+};
+</script>
+</body>
+</html>

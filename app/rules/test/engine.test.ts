@@ -218,6 +218,12 @@ describe('règles', () => {
     G = clearPrompts(act(G, { type: 'cast', card: 'sur', target: t }));
     expect(G.players[t].cauldrons[0].state).toBe('pending');
     expect(G.players[t].hand.length).toBe(handBefore + cards.length - 1);
+    // données de l'animation : l'ingrédient brûlé est public, ceux repris ne sont montrés qu'à la cible
+    const eff = G.events.filter(e => e.type === 'effect').at(-1)!;
+    expect((eff.data as { burnt: unknown[]; back: number }).burnt).toHaveLength(1);
+    expect((eff.data as { back: number }).back).toBe(cards.length - 1);
+    expect(viewFor(G, t).events.some(e => e.type === 'returned')).toBe(true);
+    expect(viewFor(G, a).events.some(e => e.type === 'returned')).toBe(false);
     // on va jusqu'à la fin du tour suivant de t sans reposer : la commande revient à sa place
     let guard = 0;
     while (!(G.current === t && G.step === 'free') && guard++ < 50) {

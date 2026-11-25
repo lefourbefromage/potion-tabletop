@@ -39,6 +39,8 @@ Choix d'interprétation (à valider) :
 - Défense en réaction : on ne demande à la cible que si elle a la bonne défense. En ligne, le serveur ajoutera une fenêtre factice pour ne rien trahir.
 - Bourse et coffre « à tout moment » : seulement pendant son propre tour (pas en réaction au tour d'un autre).
 - Ticket promo : la carte ne le limite pas à l'action marché, donc il sert à tout moment de son tour, même après avoir pioché (pas à la nouvelle lune, magicien fermé). Au marché, il paie d'office le sort le plus cher du panier.
+- Confort de l'appli, pas une règle : avec 0 or, « Aller au marché » est grisé (rien à y acheter ; le Ticket promo, lui, se joue aussi après avoir pioché). Avec de vraies cartes, le joueur le voit lui-même.
+- Points des adversaires masqués sur le plateau (plus de challenge), visibles en fin de partie ou en cochant « voir les points des adversaires » dans les réglages. Au survol de la fiole : ses commandes validées avec leurs points ; pour un adversaire, sans les points.
 
 
 ## IA v2 : fidélité et premier constat sur la V2.1

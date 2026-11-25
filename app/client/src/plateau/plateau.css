@@ -87,11 +87,39 @@
 .portrait .fiole b { font-size: 17px; color: #FFF; margin-bottom: 6px; text-shadow: 0 1px 2px #000; }
 .portrait .piece { right: -16px; top: 32px; width: 40px; height: 32px; align-items: center; }
 .portrait .piece b { font-size: 17px; color: #3A2205; margin-top: -2px; }
+/* infobulle des commandes validées (FioleCommandes.tsx), au-dessus de la fiole */
+.fiole-infobulle { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); z-index: 80; min-width: 230px; max-width: 300px;
+  display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 10px; background: rgba(14,19,32,.96); border: 1px solid rgba(227,194,126,.55);
+  box-shadow: 0 10px 24px rgba(0,0,0,.6); color: #F1E8D4; font-family: var(--texte); font-size: 14px; text-align: left; pointer-events: none; white-space: nowrap; }
+.fiole-infobulle.dessous { bottom: auto; top: calc(100% + 10px); }
+.fiole-infobulle.gauche { left: -6px; transform: none; }
+.fiole-infobulle.droite { left: auto; right: -6px; transform: none; }
+.fiole-infobulle .fiole-titre { font-family: var(--titre); font-weight: 400; font-size: 18px; color: var(--or); margin-bottom: 2px; }
+.fiole-ligne { display: flex; justify-content: space-between; gap: 14px; }
+.fiole-nom { display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; }
+.fiole-nom i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.fiole-ligne.autre .fiole-nom { color: #C9C3B2; font-style: italic; }
+.fiole-pts { font-weight: 700; font-variant-numeric: tabular-nums; }
+.fiole-total { display: flex; justify-content: space-between; margin-top: 4px; padding-top: 5px; border-top: 1px solid rgba(227,194,126,.4); font-family: var(--titre); font-size: 18px; color: var(--or); }
+.fiole-vide { color: #C9C3B2; font-style: italic; }
+.fiole { cursor: help; }
+/* l'infobulle reste prise dans la couche de sa colonne : celle-ci passe au-dessus de la main et des commandes le temps du survol */
+.mes-compteurs:has(.fiole-infobulle), .adversaire:has(.fiole-infobulle) { z-index: 61; }
+/* achat : pièces qui glissent de la bourse vers l'étal */
+.piece-vol { position: absolute; z-index: 52; width: 36px; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); animation: piece-vol 1.5s cubic-bezier(.45,0,.35,1) both; }
+@keyframes piece-vol { 0% { transform: translate(0, 0) scale(.7); opacity: 0; } 8% { opacity: 1; } 45% { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5 - 90px)) scale(1.05) rotate(180deg); } 70% { transform: translate(var(--dx), var(--dy)) scale(.9) rotate(360deg); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.9) rotate(360deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .piece-vol { display: none; } }
 .prestige-adv { position: absolute; left: 50%; top: 110px; transform: translateX(-50%); white-space: nowrap; font-family: var(--titre); font-size: 16px; color: var(--or); text-shadow: 0 2px 0 #141A28; }
 .joue { position: absolute; left: 50%; top: -22px; transform: translateX(-50%); white-space: nowrap; font-family: var(--titre); font-size: 16px; color: var(--nuit-2); background: var(--or); border-radius: 6px; padding: 0 8px; }
 .ia { position: absolute; right: 2px; top: 60px; width: 22px; height: 22px; border-radius: 50%; background: #9ED6EA; border: 2px solid var(--nuit-2); display: flex; align-items: center; justify-content: center; }
 .perm { width: 28px; height: 28px; border-radius: 50%; background: var(--parchemin); border: 2px solid #4B5BB8; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; color: #4B5BB8; font-size: 11px; font-weight: 800; }
 .perm.adv { position: absolute; right: -30px; top: -4px; }
+/* protections permanentes : vignettes (VignettePerm.tsx) */
+.vignette-perm { display: inline-block; flex: none; cursor: zoom-in; transition: transform .12s; filter: drop-shadow(0 3px 5px rgba(0,0,0,.6)); }
+.vignette-perm:hover { transform: scale(1.12); }
+.vignette-perm img { display: block; width: 100%; height: 100%; }
+.mes-perms { display: flex; gap: 4px; justify-content: center; margin-top: 2px; }
+.perms-adv { position: absolute; right: -44px; top: -6px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
 .roles-reveles { position: absolute; left: 50%; top: 132px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 800; color: var(--nuit-2); background: var(--or); border-radius: 999px; padding: 1px 8px; }
 .dos-main { position: relative; display: flex; padding-left: 26px; height: 74px; align-items: flex-start; }
 .dos-main img { width: 52px; height: 73px; margin-left: -26px; border-radius: 5px; box-shadow: -3px 2px 6px rgba(0,0,0,.5); }
@@ -112,7 +140,7 @@
 .titre-commandes { position: absolute; left: 532px; width: 360px; top: 168px; margin: 0; text-align: center; font-family: var(--titre); font-weight: 400; font-size: 46px; color: var(--parchemin); text-shadow: 0 3px 0 #141A28; }
 .commande { position: absolute; }
 /* au survol, la commande passe devant ses voisines */
-.commande:hover { z-index: 30 !important; }
+.planches:not(.en-visee) .commande:hover { z-index: 30 !important; }
 .place-vide { width: 108px; height: 151px; box-sizing: border-box; border: 2px dashed rgba(241,232,212,.5); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-family: var(--titre); font-size: 18px; color: rgba(241,232,212,.6); text-align: center; padding: 0 10px; line-height: 1.1; }
 .place-reservee { position: relative; }
 .pastille-place { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 800; color: var(--nuit-2); border-radius: 999px; padding: 2px 9px; border: 2px solid var(--nuit-2); z-index: 3; }
@@ -156,7 +184,7 @@
 /* L'éventail (--tf) reste sur le conteneur, qui ne bouge pas au survol : seule la carte se soulève.
    Ainsi la zone survolée reste sous la souris et la carte ne « clignote » plus. */
 .main-carte { position: absolute; top: 0; transform: var(--tf); transform-origin: 50% 130%; transition: transform .15s ease; }
-.main-carte:hover { z-index: 60 !important; }
+.planches:not(.en-visee) .main-carte:hover { z-index: 60 !important; }
 .main-carte:hover > .carte { transform: translateY(-22px) scale(1.07); box-shadow: 0 12px 24px rgba(0,0,0,.6); }
 .tri-main { position: absolute; top: 174px; transform: translateX(-50%); z-index: 30; pointer-events: auto; display: flex; align-items: center; gap: 7px; height: 22px; padding: 0 10px 0 5px; border-radius: 11px; border: 1px solid rgba(227,194,126,.45); background: rgba(14,19,32,.85); color: #E3C27E; font: 600 12px/1 var(--texte); cursor: pointer; }
 .tri-main:hover { border-color: #E3C27E; }
@@ -256,7 +284,7 @@
 .pl-texte .pl-note { font-size: 15px; color: #B8B09C; }
 .pl-cartes { display: flex; perspective: 1200px; }
 .pl-carte { transform: rotateY(-14deg) rotateZ(-2deg); animation: retourne .9s cubic-bezier(.2,.7,.3,1) both; }
-.pl-carte .carte { box-shadow: 0 40px 80px rgba(0,0,0,.6); border-radius: 14px; }
+.pl-carte .carte { box-shadow: 0 40px 80px rgba(0,0,0,.6); }
 @keyframes retourne { from { transform: rotateY(180deg) scale(.6); opacity: 0; } to { transform: rotateY(-14deg) rotateZ(-2deg); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pl-carte, .defausse-carte { animation-duration: 1ms; } .carte, .main-carte { transition: none; } }
 /* fin de partie */
@@ -349,3 +377,30 @@
 .boutique .etal-dos { background: repeating-linear-gradient(90deg, rgba(0,0,0,.25) 0 2px, transparent 2px 34px), #1F1914; }
 .magicien .etal-dos { background: repeating-linear-gradient(90deg, rgba(0,0,0,.25) 0 2px, transparent 2px 34px), #18141F; }
 @media (prefers-reduced-motion: reduce) { .etal { transition-duration: 1ms; } }
+
+/* ===== Flèche d'attaque (de la carte du sort jusqu'à la cible) ===== */
+.fleche-attaque { position: absolute; left: 0; top: 0; z-index: 49; pointer-events: none; overflow: visible; }
+.fleche-attaque path, .fleche-attaque circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.fleche-halo { stroke: rgba(224,72,58,.55); stroke-width: 22; }
+.fleche-corps { stroke: #E0483A; stroke-width: 9; }
+.fleche-pointilles { stroke: #FFD7A8; stroke-width: 3; stroke-dasharray: 2 16; animation: fleche-flux .5s linear infinite; }
+.fleche-attaque .fleche-pointe { fill: #E0483A; stroke: #1B2233; stroke-width: 3; }
+.fleche-attaque .fleche-source { fill: rgba(224,72,58,.35); stroke: #E0483A; stroke-width: 3; animation: fleche-pouls 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.fleche-viseur circle, .fleche-viseur path { stroke: #FFE3B8; stroke-width: 4; }
+.fleche-viseur { animation: fleche-tourne 2.4s linear infinite; transform-box: fill-box; transform-origin: center; }
+.fleche-attaque.verrou .fleche-corps { stroke: #FF6A4D; }
+.fleche-attaque.verrou .fleche-pointe { fill: #FF6A4D; }
+.fleche-attaque.verrou .fleche-halo { stroke: rgba(255,106,77,.85); stroke-width: 28; }
+/* pendant la visée, aucune carte ne grossit au survol (tableau, étals, rôle, main) */
+.en-visee .zoom:hover, .en-visee .zoom-haut:hover, .en-visee .main-carte:hover > .carte { transform: none; box-shadow: none; }
+.en-visee .etal-penche:hover { z-index: auto; }
+.en-visee .carte-loupe { display: none; }
+/* sauf les commandes visables (Souffle, Surchauffe) : elles grossissent au survol pour qu'on lise la recette avant de viser */
+.opp-chaudron.cible:hover { z-index: 5; }
+.opp-chaudron.cible .carte { transition: transform .15s ease; transform-origin: 50% 0; }
+.opp-chaudron.cible:hover .carte { transform: scale(2.2); position: relative; z-index: 4; }
+.portrait.cible:hover .portrait-rond { box-shadow: 0 0 0 3px var(--nuit-2), 0 0 34px 12px rgba(255,106,77,.95); }
+@keyframes fleche-flux { to { stroke-dashoffset: -18; } }
+@keyframes fleche-pouls { 50% { transform: scale(1.35); } }
+@keyframes fleche-tourne { to { transform: rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) { .fleche-pointilles, .fleche-source, .fleche-viseur { animation: none; } }
