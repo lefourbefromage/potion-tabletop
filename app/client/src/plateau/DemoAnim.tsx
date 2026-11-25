@@ -7,27 +7,28 @@ import { AttaqueChaudron, T, finApres, type AttaqueChaudronKind } from './Attaqu
 import { AttaqueVol, TV } from './AttaqueVol';
 import { AttaqueGobelin, finGobelin } from './AttaqueGobelin';
 import { TC, minDecision, type Contre, type DuelAnswer, type ScOutcome } from './DuelCommun';
+import { AnimGenie, TGe, type GenieChoix } from './AnimGenie';
 import './plateau.css';
 
 const W = 1440, H = 900;
 const ing = (f: 'H' | 'O' | 'M' | 'L', i: number): Card => ({ t: 'ing', f, id: `demo-${f}${i}` } as Card);
 const CMD: Command = { id: 'c7', rarity: 'Simple', need: { H: 1, O: 1, M: 0, L: 0 } };
-type Kind = AttaqueChaudronKind | 'invisibilite' | 'gobelin';
+type Kind = AttaqueChaudronKind | 'invisibilite' | 'gobelin' | 'genie';
 const sortCard = (k: string) => ({ t: 'sort', k, id: 'demo-' + k } as Card);
-const DEFENSE: Record<Kind, Card> = { surchauffe: sortCard('souffle'), souffle: sortCard('parefeu'), invisibilite: sortCard('detection'), gobelin: sortCard('parchemin') };
+const DEFENSE: Record<Kind, Card> = { surchauffe: sortCard('souffle'), souffle: sortCard('parefeu'), invisibilite: sortCard('detection'), gobelin: sortCard('parchemin'), genie: sortCard('parchemin') };
 const DISTRACTION = sortCard('distraction');
 type Scenario = 'sans' | 'refus' | 'defense' | 'contre' | 'contre-refus';
 const NOMS: Record<Scenario, string> = {
   sans: 'sans défense possible', refus: 'défense possible, refusée', defense: 'défense jouée',
   contre: 'défense jouée, contrée (Distraction)', 'contre-refus': 'défense jouée, contre possible refusé',
 };
-const ATTAQUES: Record<Kind, string> = { surchauffe: 'Surchauffe', souffle: 'Souffle glacé', invisibilite: 'Invisibilité (vol)', gobelin: 'Gobelin' };
+const ATTAQUES: Record<Kind, string> = { surchauffe: 'Surchauffe', souffle: 'Souffle glacé', invisibilite: 'Invisibilité (vol)', gobelin: 'Gobelin', genie: 'Génie en bouteille' };
 const ATTENTE = 2500;  // celui qu'on ne joue pas « réfléchit » ce temps-là
 const ATTENTE_CONTRE = 2000;
 
 export function DemoAnim() {
   const [run, setRun] = useState(0);
-  const [k, setK] = useState<Kind>(() => (location.hash.includes('souffle') ? 'souffle' : location.hash.includes('vol') ? 'invisibilite' : location.hash.includes('gobelin') ? 'gobelin' : 'surchauffe'));
+  const [k, setK] = useState<Kind>(() => (location.hash.includes('souffle') ? 'souffle' : location.hash.includes('vol') ? 'invisibilite' : location.hash.includes('gobelin') ? 'gobelin' : location.hash.includes('genie') ? 'genie' : 'surchauffe'));
   const [cible, setCible] = useState(true);
   const [pl, setPl] = useState(false);
   const [sc, setSc] = useState<Scenario>('sans');
@@ -38,6 +39,9 @@ export function DemoAnim() {
   const [outcome, setOutcome] = useState<ScOutcome>('hit');
   const [defJouee, setDefJouee] = useState(false);
   const [contree, setContree] = useState(false);
+  // Génie : choix fait en direct (vous cliquez), ou imposé pour le curseur
+  const [geChoix, setGeChoix] = useState<GenieChoix>('pending');
+  const [geFige, setGeFige] = useState<'wish' | 'prestige'>('wish');
   const [scale, setScale] = useState(() => Math.min(window.innerWidth / W, window.innerHeight / H));
   useEffect(() => {
     const f = () => setScale(Math.min(window.innerWidth / W, window.innerHeight / H));
@@ -68,7 +72,7 @@ export function DemoAnim() {
 
   // l'issue repart de zéro à chaque lecture (avant le rendu, pour que l'animation ne voie jamais l'ancienne)
   const rejouer = (s2: Scenario = sc) => {
-    setAt(null); setFini(false); setDefJouee(false); setContree(false);
+    setAt(null); setFini(false); setDefJouee(false); setContree(false); setGeChoix('pending');
     setOutcome(s2 === 'sans' ? 'hit' : 'pending'); setRun(r => r + 1);
   };
 
@@ -93,7 +97,10 @@ export function DemoAnim() {
   const back = brule ? [ing('H', 1), ing('M', 2)] : [ing('H', 1), ing('O', 1), ing('M', 2)];
   const volees = pl ? [ing('O', 1), ing('L', 1)] : [ing('O', 1)];
   const finDe = k === 'gobelin' ? finGobelin(finale, pl ? 4 : 2) : k === 'invisibilite' ? (finale === 'hit' ? (pl ? 15000 : 11000) : TV.defFin) : finApres(finale, 2, k as AttaqueChaudronKind);
-  const total = decideAt + (sc === 'contre' ? TC.yeux : 0) + finDe + T.sortie;
+  const geDecide = TGe.choixMin + 1500;
+  const total = k === 'genie' ? geDecide + (geFige === 'wish' ? TGe.finVoeu : TGe.finFortune) + TGe.sortie
+    : decideAt + (sc === 'contre' ? TC.yeux : 0) + finDe + T.sortie;
+  const CMD_VOEU: Command = { id: 'c34', rarity: 'Légendaire', need: { H: 2, O: 1, M: 1, L: 1 } };
 
   const key = `${k}${run}${cible}${pl}${sc}${frozen}`;
   const common = {
@@ -107,16 +114,25 @@ export function DemoAnim() {
         <div className="planches" style={{ transform: `scale(${scale})` }}>
           {(!fini || frozen) && k === 'invisibilite' && <AttaqueVol key={key} {...common} handCount={6} stolen={volees} seed={run + 2} />}
           {(!fini || frozen) && k === 'gobelin' && <AttaqueGobelin key={key} {...common} n={pl ? 4 : 2} />}
-          {(!fini || frozen) && k !== 'invisibilite' && k !== 'gobelin' && (
+          {(!fini || frozen) && k === 'genie' && (
+            <AnimGenie key={key + geFige} seat={0} name="Merlin" pts={8} cmd={CMD_VOEU} cmdPts={18}
+              choix={frozen ? (at < geDecide ? 'pending' : geFige) : geChoix}
+              onChoose={frozen ? undefined : c => setGeChoix(c)} onDone={() => setFini(true)} at={at ?? undefined} decideAt={geDecide} />
+          )}
+          {(!fini || frozen) && k !== 'invisibilite' && k !== 'gobelin' && k !== 'genie' && (
             <AttaqueChaudron key={key} {...common} k={k as AttaqueChaudronKind} cmd={CMD} burnt={burnt} back={cible ? back : back.map(() => null)} />
           )}
           <div style={{ position: 'absolute', left: 16, bottom: 16, zIndex: 100, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', maxWidth: 1400, background: 'rgba(14,19,32,.92)', padding: '8px 12px', borderRadius: 10, color: '#E3C27E' }}>
             <select value={k} onChange={e => { setK(e.target.value as Kind); rejouer(); }}>
               {(Object.keys(ATTAQUES) as Kind[]).map(x => <option key={x} value={x}>{ATTAQUES[x]}</option>)}
             </select>
-            <select value={sc} onChange={e => { setSc(e.target.value as Scenario); rejouer(e.target.value as Scenario); }}>
-              {(Object.keys(NOMS) as Scenario[]).map(x => <option key={x} value={x}>{NOMS[x]}</option>)}
-            </select>
+            {k === 'genie'
+              ? <select value={geFige} onChange={e => setGeFige(e.target.value as 'wish' | 'prestige')} title="choix montré par le curseur (en lecture, vous cliquez)">
+                  <option value="wish">curseur : Vœu (commande gratuite)</option><option value="prestige">curseur : Fortune (prestige)</option>
+                </select>
+              : <select value={sc} onChange={e => { setSc(e.target.value as Scenario); rejouer(e.target.value as Scenario); }}>
+                  {(Object.keys(NOMS) as Scenario[]).map(x => <option key={x} value={x}>{NOMS[x]}</option>)}
+                </select>}
             <button type="button" className="btn clair" onClick={() => rejouer()}>Rejouer</button>
             <label><input type="checkbox" checked={boucle} onChange={e => setBoucle(e.target.checked)} /> en boucle</label>
             <label><input type="checkbox" checked={cible} onChange={e => { setCible(e.target.checked); rejouer(); }} /> vu par la cible</label>

@@ -85,7 +85,7 @@ function gainCard(G: GameState, p: Player, c: Card) {
   if (c.t === 'bonus' && c.k === 'genie') {
     G.removed.cards.push(c);
     G.prompts.unshift({ kind: 'genie', seat: p.seat });
-    ev(G, `${p.name} trouve le Génie en bouteille !`, 'genie');
+    ev(G, `${p.name} trouve le Génie en bouteille !`, 'genie', 'all', p.seat, { step: 'found' });
     return;
   }
   p.hand.push(c);
@@ -727,11 +727,12 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
   switch (pr.kind) {
     case 'genie': {
       const x = a as Extract<Action, { type: 'genie' }>;
-      if (x.choice === 'prestige') { p.prestige += G.config.geniePts; ev(G, `${p.name} frotte la lampe (Fortune) : +${G.config.geniePts} prestige.`, 'genie'); return; }
+      // données pour l'animation : le choix, les points, la commande du vœu
+      if (x.choice === 'prestige') { p.prestige += G.config.geniePts; ev(G, `${p.name} frotte la lampe (Fortune) : +${G.config.geniePts} prestige.`, 'genie', 'all', p.seat, { step: 'prestige', pts: G.config.geniePts }); return; }
       // Vœu (cartes du 19/11) : la 1re commande de la pioche des commandes est validée gratuitement
       if (!G.cmdDeck.length) { G.prompts.unshift(pr); fail('La pioche des commandes est vide : prenez les points.'); }
       const cmd = G.cmdDeck.pop()!;
-      ev(G, `${p.name} fait un vœu : la première commande de la pioche lui revient.`, 'genie');
+      ev(G, `${p.name} fait un vœu : la première commande de la pioche lui revient.`, 'genie', 'all', p.seat, { step: 'wish', cmd, pts: cmdValue(G.config, cmd) });
       validate(G, p, null, cmd, 'Génie en bouteille (Vœu)');
       return;
     }

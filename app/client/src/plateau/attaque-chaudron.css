@@ -151,3 +151,33 @@
 .sc-main-gob { position: absolute; z-index: 5; left: 855px; top: 300px; width: 380px; pointer-events: none; animation: sc-main-gob 1.4s cubic-bezier(.3,.6,.4,1) both; }
 .sc-main-gob img { display: block; width: 100%; transform: scaleX(-1); filter: drop-shadow(0 8px 14px rgba(0,0,0,.5)); }
 @keyframes sc-main-gob { 0% { transform: translate(520px, -420px); opacity: 1; } 40% { transform: translate(0, 0); } 52% { transform: translate(80px, -60px); } 64% { transform: translate(30px, -20px); opacity: 1; } 100% { transform: translate(110px, -90px); opacity: 0; } }
+
+/* ===== Génie en bouteille (AnimGenie.tsx) : fumée, génie, deux choix, résultat ===== */
+.sc-ge-avatar-petit { transform: scale(.72) translateY(-10px); transition: transform .5s ease; }
+.sc-ge-cadre { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; animation: sc-entree .7s ease-out both; }
+.sc-ge-scene { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.sc-ge-genie { position: absolute; left: 555px; top: 250px; width: 330px; filter: drop-shadow(0 0 30px rgba(110,220,210,.45)); animation: sc-pop .6s cubic-bezier(.2,.8,.3,1.2) both, sc-ge-flotte 3s .6s ease-in-out infinite; }
+.sc-banderole { position: absolute; top: 368px; width: 330px; height: 72px; border: 0; padding: 0 44px; pointer-events: auto;
+  background: linear-gradient(#F6EBCF, #E9D6A8); color: #1B2233; font: 400 32px/72px var(--titre); white-space: nowrap; cursor: default;
+  clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%); filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)); }
+.sc-banderole.gauche { left: 220px; animation: sc-ge-gauche .5s .3s cubic-bezier(.2,.8,.3,1.1) both; }
+.sc-banderole.droite { left: 890px; animation: sc-ge-droite .5s .3s cubic-bezier(.2,.8,.3,1.1) both; }
+.sc-banderole.clic { cursor: pointer; }
+.sc-banderole.clic:hover { background: linear-gradient(#FFF6DD, #F3E2B6); filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(255,226,140,.9)); }
+.sc-banderole:disabled { opacity: 1; }
+.sc-ge-attente { position: absolute; left: 0; right: 0; top: 660px; text-align: center; font-family: var(--titre); font-size: 40px; color: #F1E3C2; text-shadow: 0 3px 0 #05080F; }
+.sc-ge-commande { position: absolute; z-index: 9; left: 585px; top: 236px; width: 270px; height: 378px; perspective: 1400px; }
+.sc-ge-arrive { width: 100%; height: 100%; animation: sc-arrive .55s cubic-bezier(.2,.7,.3,1) both, sc-ge-lueur .9s .95s ease-out both; }
+.sc-ge-retourne { animation: sc-montre .55s .65s ease-in-out both; }
+.sc-ge-gain { position: absolute; z-index: 11; left: 50%; top: 652px; width: 600px; margin-left: -300px; padding: 10px 70px; box-sizing: border-box; text-align: center;
+  background: linear-gradient(#F6EBCF, #E9D6A8); clip-path: polygon(0 0, 100% 0, 93% 50%, 100% 100%, 0 100%, 7% 50%);
+  filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)); animation: sc-pop .45s cubic-bezier(.2,.8,.3,1.2) both; }
+.sc-ge-gain b { display: block; font: 400 38px/1.1 var(--titre); color: #1B2233; }
+.sc-ge-gain span { display: block; font: 400 32px/1.1 var(--titre); color: #3E7A2E; }
+.sc-ge-livre { position: absolute; z-index: 9; left: 520px; top: 230px; width: 400px; filter: drop-shadow(0 0 34px rgba(255,214,90,.7)); animation: sc-pop .5s cubic-bezier(.2,.8,.3,1.25) both; }
+@keyframes sc-ge-flotte { 0%, 100% { translate: 0 0; } 50% { translate: 0 -14px; } }
+@keyframes sc-ge-gauche { from { transform: translateX(-160px); opacity: 0; } }
+@keyframes sc-ge-droite { from { transform: translateX(160px); opacity: 0; } }
+@keyframes sc-ge-lueur { from { filter: drop-shadow(0 0 0 transparent); } 40% { filter: drop-shadow(0 0 60px var(--lueur)) drop-shadow(0 0 20px var(--lueur)); } to { filter: drop-shadow(0 0 36px var(--lueur)); } }
+/* les boutons du plateau imposent la police du texte (.planches button) : les bandeaux gardent celle des titres */
+.sc .sc-banderole, .sc .sc-ruban { font-family: var(--titre); }

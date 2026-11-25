@@ -11,6 +11,7 @@ import { Icon } from './Icon';
 import { Dialogs } from './Dialogs';
 import { Carrefour } from './Carrefour';
 import { Duel } from './Duel';
+import { Genie } from './AnimGenie';
 import { FlecheAttaque } from './Fleche';
 import { SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, type SortFam } from './texts';
 import './plateau.css';
@@ -372,7 +373,8 @@ export function Plateau(props: PlateauProps) {
   // les IA attendent pendant une animation d'attaque, et tant que la révélation du rôle est affichée
   // (sinon elles jouent, et attaquent, derrière la fenêtre)
   const [duelHold, setDuelHold] = useState(false);
-  useEffect(() => { props.onHold?.(duelHold || revealRole); }, [duelHold, revealRole]);
+  const [genieHold, setGenieHold] = useState(false);
+  useEffect(() => { props.onHold?.(duelHold || genieHold || revealRole); }, [duelHold, genieHold, revealRole]);
   // la révélation passe avant la défausse de fin de tour
   const discardBar = discardPrompt && !revealRole;
   // début de tour : popup du carrefour (forêt = piocher, village = marché), sauf si on l'a fermée pour ce tour
@@ -661,7 +663,7 @@ export function Plateau(props: PlateauProps) {
 
           {/* ===== Fenêtres ===== */}
           <Dialogs
-            V={V} G={G} viewer={viewer} prompt={duelPrompt ? null : myPrompt} sel={sel} act={act} castWith={castWith} spellParams={spellParams}
+            V={V} G={G} viewer={viewer} prompt={duelPrompt || myPrompt?.kind === 'genie' ? null : myPrompt} sel={sel} act={act} castWith={castWith} spellParams={spellParams}
             take={take} setTake={setTake} pick={pick} setPick={setPick}
             basket={basketT} clearBasket={() => setBasket([])} basketCost={basketCost} market={market}
             revealRole={revealRole} onRoleSeen={() => setSeenRoles(s => [...s, roleKey])}
@@ -669,6 +671,8 @@ export function Plateau(props: PlateauProps) {
           />
           {/* attaques : animation et réponse (défense, contre) */}
           <Duel V={V} viewer={viewer} prompt={myPrompt} act={act} onHold={setDuelHold} />
+          {/* Génie en bouteille : animation et choix (Vœu ou Fortune) */}
+          <Genie V={V} viewer={viewer} act={act} onHold={setGenieHold} />
 
           {spell?.k === 'fouille' && !revealRole && (
             <div className="popover defausse-vue" role="dialog" aria-label="Fouille" onClick={e => e.stopPropagation()}>

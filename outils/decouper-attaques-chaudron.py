@@ -4,7 +4,7 @@
 #   Pour le chaudron en feu, l'avant garde aussi les flammes de l'ouverture (devant les cartes), sans le bord arrière.
 #   Chaudron gelé : docs/da/animations/souffle/chaudron-gele.webp ; tant qu'il manque, le chaudron sans feu teinté de bleu.
 # - épées croisées, souffle glacé et jet de feu (défenses), voleur caché et visible (Invisibilité),
-#   bourse, pièce et bouclier (Gobelin), recadrés.
+#   bourse, pièce et bouclier (Gobelin), génie et livre de prestige (Génie en bouteille), recadrés ; cadre de fumée du Génie.
 from PIL import Image, ImageFilter, ImageChops
 from collections import deque
 import os
@@ -129,10 +129,16 @@ for src, name, w in (('docs/da/animations/epees.webp', 'epees', 320), ('docs/da/
                      ('docs/da/animations/gobelin/bourse.webp', 'bourse', 260),
                      ('docs/da/animations/gobelin/piece.webp', 'piece', 90),
                      ('docs/da/animations/gobelin/bouclier.webp', 'bouclier', 640),
-                     ('docs/da/animations/gobelin/main.webp', 'main-gobelin', 420)):
+                     ('docs/da/animations/gobelin/main.webp', 'main-gobelin', 420),
+                     ('docs/da/animations/genie/genie.webp', 'genie', 460),
+                     ('docs/da/animations/genie/prestige.webp', 'prestige', 460)):
     if not os.path.exists(src): print('absent :', src); continue
     im = Image.open(src).convert('RGBA')
     im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 16 else 0).getbbox())
     im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
     if name in ('souffle', 'jet-feu'): im = im.transpose(Image.FLIP_LEFT_RIGHT)  # pointe vers la carte de défense (à droite), volutes sur le chaudron
     im.save(f'{OUT}/{name}.webp', 'WEBP', quality=88, method=6); print(name, im.size)
+
+# cadre de fumée du Génie : plein écran, sans recadrage
+im = Image.open('docs/da/animations/genie/cadre-genie.webp').convert('RGBA')
+im.resize((1440, round(im.height * 1440 / im.width)), Image.LANCZOS).save(f'{OUT}/cadre-genie.webp', 'WEBP', quality=86, method=6)
