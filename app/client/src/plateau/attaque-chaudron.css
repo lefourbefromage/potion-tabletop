@@ -150,7 +150,7 @@
 
 /* ===== Génie en bouteille (AnimGenie.tsx) : fumée, génie, deux choix, résultat ===== */
 .sc-ge-avatar-petit { transform: scale(.72) translateY(-10px); transition: transform .5s ease; }
-.sc-ge-cadre { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; animation: sc-entree .7s ease-out both; }
+.sc-ge-cadre { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: fill; z-index: 1; pointer-events: none; animation: sc-entree .7s ease-out both; }
 .sc-ge-scene { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .sc-ge-genie { position: absolute; left: 555px; top: 250px; width: 330px; filter: drop-shadow(0 0 30px rgba(110,220,210,.45)); animation: sc-pop .6s cubic-bezier(.2,.8,.3,1.2) both, sc-ge-flotte 3s .6s ease-in-out infinite; }
 .sc-banderole.gauche { left: 205px; animation: sc-ge-gauche .5s .3s cubic-bezier(.2,.8,.3,1.1) both; }

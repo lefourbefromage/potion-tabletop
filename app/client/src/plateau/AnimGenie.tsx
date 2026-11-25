@@ -98,7 +98,8 @@ export function AnimGenie(p: Props) {
       </div>
 
       {/* la fumée autour de l'écran */}
-      {genieOn && <img className="sc-ge-cadre" src="/img/duel/cadre-genie.webp" alt="" data-t0={TGe.genie} />}
+      {/* boucle vidéo transparente (docs/da/animations/genie/cadre-anime.html) ; l'image fixe sert d'affiche */}
+      {genieOn && <video className="sc-ge-cadre" src="/img/duel/cadre-genie.webm" poster="/img/duel/cadre-genie.webp" autoPlay loop muted playsInline data-t0={TGe.genie} />}
 
       {/* 1. la carte du Génie : arrive du bas, se retourne, flotte ; s'efface quand le génie sort */}
       <div className={'sc-sortie' + (genieOn ? ' sc-efface' : '')} data-t0={genieOn ? TGe.genie : 0}>
