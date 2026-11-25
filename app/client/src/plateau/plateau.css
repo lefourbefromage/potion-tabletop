@@ -101,6 +101,8 @@
 .fiole-total { display: flex; justify-content: space-between; margin-top: 4px; padding-top: 5px; border-top: 1px solid rgba(227,194,126,.4); font-family: var(--titre); font-size: 18px; color: var(--or); }
 .fiole-vide { color: #C9C3B2; font-style: italic; }
 .fiole { cursor: help; }
+/* l'infobulle reste prise dans la couche de sa colonne : celle-ci passe au-dessus de la main et des commandes le temps du survol */
+.mes-compteurs:has(.fiole-infobulle), .adversaire:has(.fiole-infobulle) { z-index: 61; }
 /* achat : pièces qui glissent de la bourse vers l'étal */
 .piece-vol { position: absolute; z-index: 52; width: 36px; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); animation: piece-vol 1.5s cubic-bezier(.45,0,.35,1) both; }
 @keyframes piece-vol { 0% { transform: translate(0, 0) scale(.7); opacity: 0; } 8% { opacity: 1; } 45% { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5 - 90px)) scale(1.05) rotate(180deg); } 70% { transform: translate(var(--dx), var(--dy)) scale(.9) rotate(360deg); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.9) rotate(360deg); opacity: 0; } }
