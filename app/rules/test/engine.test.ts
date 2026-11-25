@@ -460,3 +460,34 @@ describe('règles', () => {
   });
 
 });
+
+describe('appli : Chaudron gardé en main à la donne (keepStartBonus)', () => {
+  it('reste en main, puis donne un 2e chaudron quand on l\'active', () => {
+    // une graine où J1 reçoit un Chaudron dans sa donne
+    let seed = 1, G: GameState | null = null;
+    for (; seed < 5000; seed++) {
+      const g = createGame([{ name: 'J1', keepStartBonus: true }, { name: 'J2' }], seed);
+      if (g.players[0].hand.some(c => c.t === 'bonus' && c.k === 'chaudron')) { G = g; break; }
+    }
+    expect(G).not.toBeNull();
+    const without = createGame([{ name: 'J1' }, { name: 'J2' }], seed);
+    expect(without.players[0].cauldrons.length).toBe(2); // sans l'option : posé tout de suite, comme la règle
+    expect(G!.players[0].cauldrons.length).toBe(1);
+    checkConservation(G!);
+    // jouer jusqu'au tour de J1 (étape libre), puis activer le Chaudron
+    let g = G!;
+    for (let i = 0; i < 400 && !(g.current === 0 && g.step === 'free' && !g.prompts.length); i++) {
+      const s = activeSeat(g);
+      if (s === 0 && g.current === 0 && g.step === 'main' && !g.prompts.length) { g = applyAction(g, 0, { type: 'draw' }); continue; }
+      g = randomStep(g, xorshift(seed + i)).state;
+    }
+    const card = g.players[0].hand.find(c => c.t === 'bonus' && c.k === 'chaudron');
+    expect(card).toBeDefined();
+    if (card) {
+      g = applyAction(g, 0, { type: 'useBonus', card: card.id });
+      expect(g.players[0].cauldrons.length).toBe(2);
+      expect(g.players[0].hand.some(c => c.id === card.id)).toBe(false);
+      checkConservation(g);
+    }
+  });
+});

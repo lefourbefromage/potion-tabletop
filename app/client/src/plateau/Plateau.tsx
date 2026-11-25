@@ -265,13 +265,10 @@ export function Plateau(props: PlateauProps) {
   const reactDef = myPrompt?.kind === 'react' ? DEF_FOR[myPrompt.attack.k] : null;
 
   // ---- textes de la barre du haut et de l'invite ----
-  const lastEv = V.events.filter(e => e.vis === 'all' || e.seat != null).slice(-1)[0];
   const attacked = myPrompt?.kind === 'react';
-  const turnLabel = over ? 'Partie terminée'
-    : attacked ? 'Vous êtes visé !'
-    : prompt && prompt.seat !== viewer ? `${V.players[prompt.seat].name} réfléchit…`
-    : V.current === viewer ? 'À vous de jouer' : `Tour de ${V.players[V.current].name}`;
 
+  // Chaudron ou Génie gardé en main depuis la donne de départ (à activer soi-même)
+  const startBonus = hand.find((c): c is Extract<Card, { t: 'bonus' }> => c.t === 'bonus' && (c.k === 'genie' || (c.k === 'chaudron' && me.cauldrons.length < 2)));
   let hint: { text: string; col: string } | null = null;
   if (myPrompt?.kind === 'larcin') hint = { text: 'Larcin : cliquez sur un objet de la boutique (pas de Légendaire)', col: '#E0483A' };
   else if (discardPrompt) hint = null;
@@ -284,6 +281,7 @@ export function Plateau(props: PlateauProps) {
   else if (market && tickets > 0) hint = { text: 'Cliquez sur les cartes des étals ; votre Ticket promo paiera le sort le plus cher du panier', col: '#C9A15A' };
   else if (market) hint = { text: 'Cliquez sur les cartes des étals pour remplir le panier', col: '#C9A15A' };
   else if (myTurn && V.step === 'main') hint = { text: 'Piochez ou allez au marché', col: '#C9A15A' };
+  else if (free && startBonus) hint = { text: `Vous avez commencé avec ${startBonus.k === 'chaudron' ? 'un Chaudron' : 'le Génie en bouteille'} : sélectionnez-le pour l'activer`, col: '#C9A15A' };
   else if (free) hint = { text: 'Sélectionnez des ingrédients pour brasser, ou un sort à lancer', col: '#C9A15A' };
 
   // ---- adversaires ----
@@ -453,17 +451,19 @@ export function Plateau(props: PlateauProps) {
         <div className="planches" style={{ transform: `scale(${scale})` }}>
 
           {/* ===== Barre du haut ===== */}
+          {/* barre du haut : à gauche le joueur actif, au centre la phase au-dessus des lunes, à droite les boutons */}
           <header className="barre">
-            <div className="lunes" role="img" aria-label={`Phase de la lune : ${PHASE_NAME[V.phase]}`}>
-              {PHASE_NAME.slice(1).map((name, i) => (
-                <span key={i} title={name} className={'lune' + (i + 1 === V.phase ? ' cur' : '') + (i + 1 < V.phase ? ' passee' : '')}>
-                  <img src={`/img/lune/${i + 1}.webp`} alt="" />
-                </span>
-              ))}
+            <span className="tour">{over ? 'Partie terminée' : <>Tour de <b style={{ color: SEAT_COLOR[V.current % SEAT_COLOR.length] }}>{V.players[V.current].name}</b></>}</span>
+            <div className="barre-lune">
+              <span className="phase">{PHASE_NAME[V.phase]}{isFullMoon(G) ? ' · sorts renforcés' : ''}{!shopsOpen(G) ? ' · marché fermé' : ''}</span>
+              <div className="lunes" role="img" aria-label={`Phase de la lune : ${PHASE_NAME[V.phase]}`}>
+                {PHASE_NAME.slice(1).map((name, i) => (
+                  <span key={i} title={name} className={'lune' + (i + 1 === V.phase ? ' cur' : '') + (i + 1 < V.phase ? ' passee' : '')}>
+                    <img src={`/img/lune/${i + 1}.webp`} alt="" />
+                  </span>
+                ))}
+              </div>
             </div>
-            <span className="phase">{PHASE_NAME[V.phase]}{isFullMoon(G) ? ' · sorts renforcés' : ''}{!shopsOpen(G) ? ' · marché fermé' : ''}</span>
-            <span className="dernier">{lastEv && <><b style={{ color: lastEv.seat != null ? SEAT_COLOR[lastEv.seat % SEAT_COLOR.length] : '#E3C27E' }}>[{lastEv.phase}]</b> {lastEv.text}</>}</span>
-            <span className={'tour' + (V.current === viewer && !over ? '' : ' autre')}>{turnLabel}</span>
             <div className="barre-btns">
               <button type="button" className="icone-btn" onClick={props.onUndo} title="Annuler (revient à la dernière action d'un humain)" aria-label="Annuler"><Icon k="undo" color="#E3C27E" /></button>
               <button type="button" className={'icone-btn' + (journal ? ' on' : '')} onClick={() => { setJournal(!journal); writePref('potion.journal', !journal); }} title="Journal" aria-label="Journal des actions"><Icon k="log" color="#E3C27E" /></button>
@@ -687,6 +687,8 @@ export function Plateau(props: PlateauProps) {
               : <button type="button" className="bouton" onClick={() => act({ type: 'endMarket' })}>Terminer les achats</button>)}
             {free && radine && selCards.length === 1 && selCards[0].t !== 'sort' && (me.chest?.length ?? 0) < C.roles.radineChest && <button type="button" className="bouton" onClick={() => act({ type: 'chest', card: sel[0], dir: 'store' })}>Ranger au coffre <small>+{C.roles.radineIncome} or/tour</small></button>}
             {free && archimage && selCards.length === 1 && selCards[0].t === 'sort' && !inBook(selCards[0]) && <button type="button" className="bouton" onClick={() => act({ type: 'book', card: sel[0] })}>Inscrire au grimoire <small>+{C.roles.archimageBookPts} pts</small></button>}
+            {free && selCards.length === 1 && selCards[0].t === 'bonus' && selCards[0].k === 'chaudron' && nCau < 2 && <button type="button" className="bouton" onClick={() => act({ type: 'useBonus', card: sel[0] })}>Poser le Chaudron <small>un 2e chaudron</small></button>}
+            {free && selCards.length === 1 && selCards[0].t === 'bonus' && selCards[0].k === 'genie' && <button type="button" className="bouton" onClick={() => act({ type: 'useBonus', card: sel[0] })}>Libérer le Génie <small>Fortune ou Vœu</small></button>}
             {free && selCards.length === 1 && selCards[0].t === 'bonus' && selCards[0].k === 'bourse' && <button type="button" className="bouton" onClick={() => act({ type: 'openBourse', card: sel[0] })}>Ouvrir la Bourse <small>4 Items</small></button>}
             {myTurn && glaneuse && selCards.length > 0 && <button type="button" className="bouton" onClick={() => act({ type: 'sell', cards: selCards.map(c => c.id) })}>Revendre{selCards.length > 1 ? ` ${selCards.length} cartes` : ''} <small>+{selCards.length * C.sellPrice} or</small></button>}
             {!myTurn && !over && <>

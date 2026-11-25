@@ -91,6 +91,15 @@ function gainCard(G: GameState, p: Player, c: Card) {
   p.hand.push(c);
 }
 
+/** Chaudron ou Génie gardé en main depuis la donne de départ (`keepStartBonus`) : son effet s'applique quand le joueur l'active. */
+function useBonus(G: GameState, p: Player, id: string) {
+  const c = p.hand.find(x => x.id === id) ?? fail('Cette carte n\'est pas dans votre main.');
+  if (!(c.t === 'bonus' && (c.k === 'chaudron' || c.k === 'genie'))) fail('Seuls le Chaudron et le Génie s\'activent ainsi.');
+  if (c.t === 'bonus' && c.k === 'chaudron' && p.cauldrons.length >= 2) fail('Vous avez déjà 2 chaudrons.');
+  takeFromHand(p, id);
+  gainCard(G, p, c);
+}
+
 /** Bourse de composants (cartes du 19/11) : gardée en main, ouverte quand on veut pendant son tour. Défaussée, elle fait piocher 4 cartes Items. */
 function openBourse(G: GameState, p: Player, id: string) {
   const c = p.hand.find(x => x.id === id) ?? fail('Cette carte n\'est pas dans votre main.');
@@ -240,7 +249,9 @@ export function createGame(players: PlayerSetup[], seed: number, config: Config 
   refreshMarket(G);
   ev(G, `Nouvelle partie (${RULES_VERSION}), ${players.length} joueurs.`, 'start');
   for (const p of G.players) {
-    for (let i = 0; i < C.startItems; i++) { const c = drawItem(G); if (c) gainCard(G, p, c); }
+    // appli : un humain garde son Chaudron ou son Génie de départ en main, pour voir d'où il vient et l'activer lui-même
+    const keep = (c: Card) => !!players[p.seat].keepStartBonus && c.t === 'bonus' && (c.k === 'chaudron' || c.k === 'genie');
+    for (let i = 0; i < C.startItems; i++) { const c = drawItem(G); if (c) { if (keep(c)) p.hand.push(c); else gainCard(G, p, c); } }
     for (let i = 0; i < C.startSorts; i++) { const s = drawSort(G); if (s) p.hand.push(s); }
   }
   G.first = randInt(G, G.players.length);
@@ -675,6 +686,7 @@ function act(G: GameState, seat: number, a: Action) {
   }
   if (seat !== G.current) fail(`C'est au tour de ${nm(G, G.current)}.`);
   if (a.type === 'openBourse') return openBourse(G, p, a.card);
+  if (a.type === 'useBonus') return useBonus(G, p, a.card);
   if (a.type === 'chest') return chestMove(G, p, a.card, a.dir);
   if (a.type === 'book') return bookStore(G, p, a.card);
   if (a.type === 'sell') {
