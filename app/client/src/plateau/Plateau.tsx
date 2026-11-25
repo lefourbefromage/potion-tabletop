@@ -320,12 +320,12 @@ export function Plateau(props: PlateauProps) {
   const others = V.players.map((_, i) => (viewer + 1 + i) % V.players.length).slice(0, V.players.length - 1);
   const slots = SLOTS[others.length] ?? [];
 
-  const seatPortrait = (seat: number) => {
+  const seatPortrait = (seat: number, cote: 'gauche' | 'droite') => {
     const p = V.players[seat];
     const targetable = attackMode && !needCau;
     return (
       <Portrait
-        key={'p' + seat} seat={seat} name={p.name} gold={p.gold} done={p.done} prestige={p.prestige} config={C} points={voirPoints || over}
+        key={'p' + seat} seat={seat} name={p.name} gold={p.gold} done={p.done} prestige={p.prestige} config={C} points={voirPoints || over} cote={cote}
         active={!over && (V.current === seat || prompt?.seat === seat)} ai={props.seats[seat] !== 'human'}
         perms={p.perms.map(s => s.k)} roles={p.roles?.map(r => ROLE_NAME[r])}
         target={targetable} onClick={targetable ? () => castWith({ target: seat }) : undefined}
@@ -439,7 +439,7 @@ export function Plateau(props: PlateauProps) {
             const p = V.players[seat];
             return (
               <div key={seat} className={'adversaire ' + (pos.side ? 'cote' : 'haut')} style={{ left: pos.x, top: pos.y }}>
-                {seatPortrait(seat)}
+                {seatPortrait(seat, slot === 'TL' || slot === 'L' ? 'gauche' : 'droite')}
                 <div className="adv-zone">
                   {backs(p.handCount)}
                   {p.chestCount > 0 && <span className="coffre-n" title={`Coffre : ${p.chestCount} objet(s)`}><Icon k="chest" size={14} color="#1B2233" sw={2.2} />{p.chestCount}</span>}
@@ -816,13 +816,15 @@ export function Plateau(props: PlateauProps) {
 
 function Portrait(p: {
   seat: number; name: string; gold: number; done: Command[]; prestige: number; config: GameView['config']; points: boolean; active: boolean; ai: boolean;
+  /** côté de l'écran : l'infobulle de la fiole s'ouvre vers l'intérieur */
+  cote: 'gauche' | 'droite';
   perms: SortKind[]; roles?: string[]; target: boolean; onClick?: () => void;
 }) {
   return (
     <div className={'portrait' + (p.target ? ' cible' : '')} onClick={p.onClick} title={`${p.name}${p.points ? ` · ${p.prestige} prestige` : ''}${p.ai ? ' · IA' : ''}`}>
       <div className={'portrait-rond' + (p.active ? ' actif' : '')}><img src={avatarSrc(p.seat)} alt="" /></div>
       <div className="plaque">{p.name}</div>
-      <FioleCommandes className="fiole" done={p.done} prestige={p.prestige} config={p.config} points={p.points} dessous><img src="/img/potion.webp" alt="" /><b>{p.done.length}</b></FioleCommandes>
+      <FioleCommandes className="fiole" done={p.done} prestige={p.prestige} config={p.config} points={p.points} dessous aligne={p.cote}><img src="/img/potion.webp" alt="" /><b>{p.done.length}</b></FioleCommandes>
       <span className="piece" title="Or"><img src="/img/piece.webp" alt="" /><b>{p.gold}</b></span>
       {p.points && <span className="prestige-adv">{p.prestige} pts</span>}
       {p.active && <span className="joue">Joue…</span>}

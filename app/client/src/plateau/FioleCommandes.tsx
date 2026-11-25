@@ -7,7 +7,7 @@ import { COMMANDE_NOMS, cmdValue, type Command, type Config } from '@potion/rule
 export const RARETE_COULEUR: Record<string, string> = { Simple: '#D9D2BF', Rare: '#5FC3E8', 'Épique': '#B67BE8', 'Légendaire': '#F2C14E' };
 const nomCommande = (cmd: Command) => COMMANDE_NOMS[+cmd.id.slice(1) - 1] ?? cmd.id;
 
-export function FioleCommandes({ done, prestige, config, points, className, children, dessous }: {
+export function FioleCommandes({ done, prestige, config, points, className, children, dessous, aligne }: {
   done: Command[];
   /** prestige total (commandes, Génie, grimoire…) */
   prestige: number;
@@ -18,14 +18,17 @@ export function FioleCommandes({ done, prestige, config, points, className, chil
   children: ReactNode;
   /** infobulle sous la fiole (adversaires, en haut de l'écran) au lieu d'au-dessus */
   dessous?: boolean;
+  /** joueur au bord de l'écran : l'infobulle part de la fiole vers l'intérieur (gauche → s'étend à droite) */
+  aligne?: 'gauche' | 'droite';
 }) {
   const [open, setOpen] = useState(false);
   const somme = done.reduce((s, c) => s + cmdValue(config, c), 0);
   return (
-    <span className={className} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+    // title vide : l'infobulle native du portrait (« nom · IA ») ne s'affiche pas par-dessus
+    <span className={className} title="" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       {children}
       {open && (
-        <span className={'fiole-infobulle' + (dessous ? ' dessous' : '')} role="tooltip">
+        <span className={'fiole-infobulle' + (dessous ? ' dessous' : '') + (aligne ? ' ' + aligne : '')} role="tooltip">
           <span className="fiole-titre">Commandes validées</span>
           {done.length === 0 && <span className="fiole-vide">Aucune pour l'instant</span>}
           {done.map(c => (
