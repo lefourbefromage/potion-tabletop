@@ -576,7 +576,7 @@ export function Plateau(props: PlateauProps) {
           <div className="mes-compteurs" style={{ left: 226 + nCau * 136 - 4 }}>
             <span className="piece" title="Or"><img src="/img/piece.webp" alt="" /><b>{me.gold}</b></span>
             <FioleCommandes className="fiole" done={me.done} prestige={me.prestige} config={C} points><img src="/img/potion.webp" alt="" /><b>{me.done.length}</b></FioleCommandes>
-            <span className="prestige" title="Prestige">{me.prestige} pts</span>
+            {/* le prestige est dans l'infobulle de la fiole (total en bas) */}
             {/* protections permanentes posées : vignettes, la carte en grand au survol */}
             {/* côte à côte sous les compteurs (la colonne fait 70 px : plus petites quand il y en a deux) */}
             {me.perms.length > 0 && <span className="mes-perms">{me.perms.map(s => <VignettePerm key={s.id} k={s.k} size={me.perms.length > 1 ? 33 : 44} />)}</span>}
