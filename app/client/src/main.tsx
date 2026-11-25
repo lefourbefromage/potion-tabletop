@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react';
 import { App } from './App';
 import { DemoAnim } from './plateau/DemoAnim';
 import { EnLigne } from './online/EnLigne';
+import { Musique } from './Musique';
 import './style.css';
 
 const SALON = '#/salon/';
 
 // Adresse (#) : #anim… page de démonstration des animations ; #/salon/<id> : jeu en ligne ; sinon l'accueil local.
-// La musique d'ambiance reste sur toutes les pages.
+// La musique d'ambiance (Musique) reste sur toutes les pages.
 function Racine() {
   const [h, setH] = useState(location.hash);
   useEffect(() => {
@@ -22,5 +23,8 @@ function Racine() {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <Racine />,
+  <>
+    <Racine />
+    <Musique />
+  </>,
 );
