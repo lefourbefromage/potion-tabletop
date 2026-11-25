@@ -257,6 +257,9 @@ export function Plateau(props: PlateauProps) {
   // le Magicien se rouvre le temps d'un Ticket promo, qui y prend un sort
   const magicienClosed = shopClosed && !ticketSel;
 
+  // 0 or : on ne propose pas le marché (rien à y acheter ; confort de l'appli, pas une règle).
+  // Le Ticket promo n'y change rien : il se joue à tout moment du tour, même après avoir pioché.
+  const noGold = me.gold === 0;
   const radine = !!me.roles?.includes('radine');
   const archimage = !!me.roles?.includes('archimage') && C.roles.archimageBookPts > 0;
   const inBook = (c: Card) => c.t === 'sort' && !!me.book?.some(b => b.t === 'sort' && b.k === c.k);
@@ -605,7 +608,7 @@ export function Plateau(props: PlateauProps) {
             {myPrompt?.kind === 'larcin' && !revealRole && <button type="button" className="bouton" onClick={() => act({ type: 'larcin' })}>Ne rien prendre</button>}
             {myTurn && V.step === 'main' && <>
               <button type="button" className="bouton" onClick={() => act({ type: 'draw' })}>Piocher <small>{drawLabel}</small></button>
-              <button type="button" className="bouton" disabled={!shopsOpen(G)} onClick={() => act({ type: 'market' })}>Aller au marché</button>
+              <button type="button" className="bouton" disabled={!shopsOpen(G) || noGold} title={noGold ? 'Vous n’avez pas d’or' : undefined} onClick={() => act({ type: 'market' })}>Aller au marché{noGold && shopsOpen(G) ? <small>pas d’or</small> : null}</button>
             </>}
             {market && (basket.length
               ? <button type="button" className="bouton" disabled={basketCost > me.gold} onClick={() => props.onActions([...basketT.map(b => ({ type: 'buy', card: b.id, ticket: b.ticket || undefined }) as Action), { type: 'endMarket' }])}>Acheter · {basketCost}</button>
@@ -622,7 +625,7 @@ export function Plateau(props: PlateauProps) {
           </div>
 
           {carrefour && (
-            <Carrefour board={V.board} players={V.players} drawLabel={drawLabel} marketOpen={shopsOpen(G)}
+            <Carrefour board={V.board} players={V.players} drawLabel={drawLabel} marketOpen={shopsOpen(G)} noGold={noGold}
               merchant={V.merchant} magician={V.magician} priceBadge={c => (myPrice(c) !== cardPrice(C, c) ? myPrice(c) : null)}
               onDraw={() => act({ type: 'draw' })} onMarket={() => act({ type: 'market' })} onClose={() => setCarrefourFerme(turnKey)} />
           )}
