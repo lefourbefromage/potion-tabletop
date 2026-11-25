@@ -1,6 +1,6 @@
 // Plateau de jeu, d'après la maquette Claude Design « Potion — application en ligne » (planche « Plateau · mon tour »).
 // Scène fixe de 1440 × 900 mise à l'échelle de la fenêtre. Le moteur ne change pas : tout passe par viewFor / Action.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ATTACKS, DEF_FOR, FAMS, PHASE_NAME, ROLE_NAME, SORT_NAME, buyPrice, cardPrice, isFullMoon, shopsOpen, viewFor,
   type Action, type AttackKind, type Card, type Command, type Fam, type GameState, type GameView, type SortCard, type SortKind,
@@ -11,6 +11,7 @@ import { Icon } from './Icon';
 import { Dialogs } from './Dialogs';
 import { Carrefour } from './Carrefour';
 import { Duel } from './Duel';
+import { FlecheAttaque } from './Fleche';
 import { SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, type SortFam } from './texts';
 import './plateau.css';
 
@@ -131,6 +132,7 @@ export function Plateau(props: PlateauProps) {
   const me = V.players[viewer];
   const hand = me.hand ?? [];
   const scale = useStageScale();
+  const stageRef = useRef<HTMLDivElement>(null);
 
   // ---- état local de l'interface ----
   const [sel, setSel] = useState<string[]>([]);
@@ -343,6 +345,9 @@ export function Plateau(props: PlateauProps) {
   const fanLayout = [...items, ...trier(fanCards.filter(c => c.t === 'sort'))].map((c, i) => ({
     c, k: i, d: i - (n - 1) / 2, x: fanX + i * step + (i >= items.length ? HAND_GAP : 0),
   }));
+  // départ de la flèche d'attaque : le haut de la carte du sort (relevée), ou la carte de rôle pour le sort gratuit de l'Archimage
+  const castSlot = castCard && fanLayout.find(f => f.c.id === castCard.id);
+  const arrowFrom = castSlot ? { x: castSlot.x + CARD_W / 2, y: 700 - 36 + 10 } : { x: 1040 + 56, y: 720 };
 
   const handState = (c: Card): CardState => {
     if (discardPrompt) return sel.includes(c.id) ? 'x' : '';
@@ -370,7 +375,7 @@ export function Plateau(props: PlateauProps) {
   return (
     <div className="scene">
       <div className="scene-cadre" style={{ width: W * scale, height: H * scale }}>
-        <div className="planches" style={{ transform: `scale(${scale})` }}>
+        <div className={'planches' + (attackMode ? ' en-visee' : '')} ref={stageRef} style={{ transform: `scale(${scale})` }}>
 
           {/* ===== Barre du haut ===== */}
           <header className="barre">
@@ -642,6 +647,8 @@ export function Plateau(props: PlateauProps) {
               <button type="button" className="btn" onClick={resetUi}>Annuler</button>
             </div>
           )}
+
+          {attackMode && !revealRole && <FlecheAttaque from={arrowFrom} stage={stageRef} scale={scale} />}
 
           {/* ===== Fenêtres ===== */}
           <Dialogs

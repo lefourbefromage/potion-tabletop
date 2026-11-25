@@ -1,0 +1,153 @@
+/* Animations des attaques sur un chaudron (voir AttaqueChaudron.tsx). Les étapes se suivent par des délais (--t = début de l'étape). */
+.sc { position: absolute; inset: 0; z-index: 70; overflow: hidden; background: rgba(8,12,22,.82); animation: sc-entree .4s ease-out both; transition: opacity .5s ease; }
+.sc.sc-fin { opacity: 0; }
+
+/* 1. avatars et épées */
+/* avatars et épées sous les cartes (z 2–3) : la carte qui brûle monte devant eux ; ils ne touchent pas le chaudron */
+.sc-avatar { position: absolute; z-index: 1; box-sizing: border-box; border-radius: 50%; overflow: hidden; border: 7px solid #F1E3C2; background: #1B2233; box-shadow: 0 0 0 3px #0E1626, 0 10px 26px rgba(0,0,0,.55); animation: sc-pop .45s cubic-bezier(.2,.8,.3,1.2) both; }
+.sc-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sc-epees { position: absolute; z-index: 1; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); animation: sc-pop .45s .25s cubic-bezier(.2,.8,.3,1.3) both; }
+
+/* chaudron en deux calques, calme puis en feu */
+/* le chaudron est là d'emblée (pas d'entrée animée) */
+.sc-chaudron { position: absolute; z-index: 1; }
+.sc-chaudron.sc-devant { z-index: 4; }
+.sc-calque { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transition: opacity .35s ease; }
+.sc-feu { opacity: 0; }
+.sc-gele { opacity: 0; }
+.sc-en-feu .sc-feu, .sc-en-gel .sc-gele { opacity: 1; }
+.sc-en-feu .sc-calme, .sc-en-gel .sc-calme { opacity: 0; }
+.sc-en-gel .sc-gele { animation: sc-secoue .45s ease-out both; filter: drop-shadow(0 0 16px rgba(127,209,232,.55)); }
+/* secousse et vacillement sur les deux calques du feu (arrière et avant), identiques pour qu'ils bougent ensemble */
+.sc-en-feu .sc-feu { animation: sc-secoue .45s ease-out both; }
+.sc-vacille { transform-origin: 50% 85%; }
+.sc-en-feu .sc-feu.sc-vacille { animation: sc-secoue .45s ease-out both, sc-vacille .5s .45s ease-in-out infinite alternate; }
+.sc-commande { position: absolute; left: 50%; top: 50%; transform: translateX(-50%) rotate(-4deg); filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+
+/* ingrédients dans le chaudron */
+.sc-carte { position: absolute; transform: rotate(var(--r)); transform-origin: 50% 100%; perspective: 1000px; }
+.sc-brulure { width: 100%; height: 100%; }
+.sc-flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.sc-flip.dos { transform: rotateY(180deg); }
+.sc-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.sc-verso { transform: rotateY(180deg); }
+
+/* 4. l'ingrédient sort, noircit et brûle (du bas vers le haut) */
+.sc-brule { animation: sc-monte .45s var(--t) cubic-bezier(.2,.7,.3,1) both; }
+.sc-brule .sc-montre { animation: sc-montre .4s var(--t) ease-in-out both; }
+.sc-brule .sc-brulure { animation: sc-noircit .6s calc(var(--t) + 450ms) ease-in forwards, sc-consume .75s calc(var(--t) + 1000ms) ease-in forwards; }
+
+/* 5. les ingrédients restants partent sous le profil de la cible en se retournant */
+.sc-vole { transform-origin: 50% 50%; animation: sc-vol .75s var(--t) cubic-bezier(.4,0,.3,1) both; }
+.sc-vole .sc-cache { animation: sc-cache .5s calc(var(--t) + 200ms) ease-in-out both; }
+
+/* 3. fumée */
+.sc-fumee { position: absolute; z-index: 5; width: 0; height: 0; pointer-events: none; }
+.sc-fumee span { position: absolute; top: 0; margin-left: -40px; border-radius: 50%; background: radial-gradient(circle, rgba(120,116,128,.75) 0%, rgba(90,86,98,.45) 45%, rgba(60,58,70,0) 70%); filter: blur(5px); opacity: 0; animation: sc-fume 1.7s ease-out infinite both; }
+
+/* 2. la carte d'attaque */
+/* boîtes de la scène entière : la carte s'efface (sc-sortie) ou se range à gauche (sc-gauche-box) sans relancer son entrée */
+.sc-sortie, .sc-gauche-box { position: absolute; inset: 0; z-index: 9; pointer-events: none; }
+.sc-efface { animation: sc-efface .4s ease-in forwards; }
+.sc-gauche { animation: sc-gauche .6s cubic-bezier(.3,.7,.3,1) forwards; }
+.sc-attaque { position: absolute; left: 585px; top: 236px; width: 270px; height: 378px; animation: sc-arrive .55s var(--t) cubic-bezier(.2,.7,.3,1) both; }
+.sc-flotte { width: 100%; height: 100%; perspective: 1400px; animation: sc-flotte 2.2s calc(var(--t) + 500ms) ease-in-out both; filter: drop-shadow(0 18px 30px rgba(0,0,0,.6)); }
+.sc-retourne { animation: sc-montre .55s calc(var(--t) + 650ms) ease-in-out both; }
+
+/* défense : la carte de la cible (en bas, cliquable 10 s), puis à droite ; le souffle glacé ; les titres */
+.sc-def { position: absolute; z-index: 10; left: 605px; top: 640px; width: 230px; height: 322px; transform-origin: 50% 50%; }
+.sc-def-bas { animation: sc-def-bas .5s cubic-bezier(.2,.7,.3,1) both; }
+.sc-def-tombe { animation: sc-def-tombe .5s ease-in forwards; }
+.sc-def-droite { animation: sc-def-droite .6s cubic-bezier(.3,.7,.3,1) forwards; }
+.sc-def-arrive.sc-def-droite { animation: sc-def-arrive .6s cubic-bezier(.2,.7,.3,1) both; }
+.sc-def-carte { filter: drop-shadow(0 14px 26px rgba(0,0,0,.6)); }
+.sc-def-clic { cursor: pointer; animation: sc-def-pulse 1.3s ease-in-out infinite; }
+.sc-def-clic:hover { transform: translateY(-10px); transition: transform .15s; }
+.sc-ruban { position: absolute; left: 50%; top: 196px; transform: translateX(-50%); width: 540px; height: 84px; border: 0; padding: 0 60px; cursor: pointer;
+  background: linear-gradient(#F6EBCF, #E9D6A8); color: #1B2233; font: 400 46px/84px var(--titre); white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%); filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)); }
+.sc-ruban:hover { background: linear-gradient(#FFF6DD, #F1DFB3); }
+.sc-passer { position: absolute; left: 50%; top: 286px; transform: translateX(-50%); white-space: nowrap; background: rgba(14,19,32,.85); border: 1px solid rgba(241,227,194,.5); color: #F1E3C2; font: 600 14px var(--texte); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.sc-givre { position: absolute; z-index: 6; left: 520px; top: 322px; width: 560px; transform-origin: 100% 50%; pointer-events: none; filter: drop-shadow(0 0 18px rgba(127,209,232,.8)); animation: sc-givre 1.3s ease-out both; }
+.sc-givre.sc-jet-feu { filter: drop-shadow(0 0 18px rgba(255,140,40,.85)); }
+.sc-titre { position: absolute; z-index: 11; left: 0; right: 0; top: 645px; text-align: center; font-family: var(--titre); font-size: 52px; color: #F1E3C2; text-shadow: 0 4px 0 #05080F; line-height: 1.05; pointer-events: none; animation: sc-pop .45s cubic-bezier(.2,.8,.3,1.2) both; }
+.sc-sous-titre { display: block; font-size: 42px; color: #F0927E; }
+.sc-eteint { filter: brightness(.45) saturate(.6); opacity: .8; transition: filter .6s, opacity .6s; }
+.sc-passe { position: absolute; inset: 0; z-index: 50; cursor: pointer; }
+
+@keyframes sc-entree { from { opacity: 0; } }
+@keyframes sc-gauche { to { transform: translate(-353px, -4px) scale(.72) rotate(-5deg); } }
+@keyframes sc-def-bas { from { transform: translateY(420px); opacity: 0; } }
+@keyframes sc-def-tombe { to { transform: translateY(440px); opacity: 0; } }
+@keyframes sc-def-droite { to { transform: translate(var(--def-dx, 353px), var(--def-dy, -366px)) scale(var(--def-s, .85)) rotate(var(--def-r, 4deg)); } }
+@keyframes sc-def-arrive { from { transform: translate(900px, var(--def-dy, -366px)) scale(var(--def-s, .85)) rotate(14deg); } to { transform: translate(var(--def-dx, 353px), var(--def-dy, -366px)) scale(var(--def-s, .85)) rotate(var(--def-r, 4deg)); } }
+@keyframes sc-def-pulse { 0%, 100% { filter: drop-shadow(0 0 10px rgba(127,209,232,.5)) drop-shadow(0 14px 26px rgba(0,0,0,.6)); } 50% { filter: drop-shadow(0 0 30px rgba(127,209,232,1)) drop-shadow(0 14px 26px rgba(0,0,0,.6)); } }
+@keyframes sc-givre { 0% { transform: translateX(260px) scaleX(.15); opacity: 0; } 25% { transform: none; opacity: 1; } 75% { transform: translateX(-50px); opacity: 1; } 100% { transform: translateX(-110px) scaleX(1.05); opacity: 0; } }
+@keyframes sc-pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes sc-arrive { 0% { transform: translateY(640px) rotate(8deg); opacity: 0; } 30% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes sc-efface { to { opacity: 0; } }
+@keyframes sc-flotte { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-12px) rotate(-1.5deg); } 50% { transform: translateY(-4px) rotate(1deg); } 75% { transform: translateY(-14px) rotate(1.5deg); } }
+@keyframes sc-montre { from { transform: rotateY(180deg); } to { transform: rotateY(0); } }
+@keyframes sc-cache { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+@keyframes sc-secoue { 0%, 100% { translate: 0 0; } 20% { translate: -6px 0; } 40% { translate: 6px -2px; } 60% { translate: -4px 0; } 80% { translate: 3px 0; } }
+@keyframes sc-vacille { from { transform: scale(1, 1); } to { transform: scale(1.012, 1.03); } }
+@keyframes sc-monte { from { transform: rotate(var(--r)); } to { transform: translateY(-60px) rotate(calc(var(--r) * .3)) scale(1.6); } }
+@keyframes sc-noircit { to { filter: brightness(.22) sepia(.7) saturate(1.4); } }
+@keyframes sc-consume { from { clip-path: inset(0 0 0 0); } 85% { opacity: 1; } to { clip-path: inset(0 0 100% 0); opacity: 0; } }
+@keyframes sc-vol { 0% { transform: rotate(var(--r)); } 35% { transform: translate(0, -170px) rotate(0) scale(.9); } 100% { transform: translate(var(--dx), var(--dy)) scale(.42); } }
+@keyframes sc-fume { 0% { transform: translateY(0) scale(.5); opacity: 0; } 20% { opacity: .9; } 100% { transform: translateY(-240px) scale(2.2); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sc *, .sc { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}
+
+/* ===== Invisibilité (AttaqueVol.tsx) : main de la cible, tirage, voleur, rayon de la Détection ===== */
+.sc-main-carte { position: absolute; z-index: 3; transform-origin: 50% 100%; transition: transform .14s ease-out; filter: drop-shadow(0 8px 14px rgba(0,0,0,.5)); }
+.sc-carte-3d { width: 100%; height: 100%; perspective: 1000px; }
+.sc-main-carte .sc-montre { animation: sc-montre .45s ease-in-out both; }
+.sc-vol-part { animation: sc-vol-part .75s cubic-bezier(.4,0,.3,1) forwards; }
+/* le voleur passe derrière les cartes de la main (z 3), devant les avatars */
+.sc-voleur { position: absolute; z-index: 2; pointer-events: none; transition: left .7s ease-in-out, top .7s ease-in-out, opacity .5s; animation: sc-voleur-entree .6s ease-out both; }
+.sc-voleur.parti { opacity: 0; }
+.sc-voleur-flotte { position: relative; width: 100%; height: 100%; animation: sc-voleur-flotte 2.6s ease-in-out infinite; }
+.sc-voleur-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity .35s; }
+.sc-voleur-img.cache { opacity: 0; }
+.sc-voleur.sc-fuit { animation: sc-fuit .9s cubic-bezier(.5,0,.8,.4) forwards; }
+.sc-rayon { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(rgba(248,196,40,.92), rgba(232,170,10,.85));
+  clip-path: polygon(22% 0, 70% 0, 47% 100%); animation: sc-rayon .7s steps(1) both; }
+.sc-rayon.fixe { animation: none; }
+
+@keyframes sc-vol-part { from { transform: rotate(var(--r)); } 30% { transform: translate(0, -60px) rotate(0); } to { transform: translate(var(--dx), var(--dy)) scale(.42); } }
+@keyframes sc-voleur-entree { from { opacity: 0; transform: scale(.9); } }
+@keyframes sc-voleur-flotte { 0%, 100% { transform: translate(0, 0) rotate(-2deg); } 50% { transform: translate(10px, -14px) rotate(2deg); } }
+@keyframes sc-fuit { to { transform: translateY(-900px) scale(.9); } }
+@keyframes sc-rayon { 0% { opacity: .9; } 15% { opacity: 0; } 30% { opacity: .9; } 45% { opacity: 0; } 60% { opacity: .9; } 75% { opacity: .2; } 90% { opacity: .9; } }
+
+/* ===== Gobelin (AttaqueGobelin.tsx) : bourse, pièces volées, bouclier du Parchemin ===== */
+.sc-bourse { position: absolute; z-index: 2; filter: drop-shadow(0 12px 18px rgba(0,0,0,.55)); animation: sc-pop .45s .15s cubic-bezier(.2,.8,.3,1.2) both; }
+.sc-bourse.attente { animation: sc-pop .45s .15s cubic-bezier(.2,.8,.3,1.2) both, sc-bourse-tremble 1.6s 1s ease-in-out infinite; }
+.sc-piece { position: absolute; z-index: 8; width: 64px; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); animation: sc-piece .8s cubic-bezier(.4,0,.4,1) both; }
+.sc-bouclier { position: absolute; z-index: 4; pointer-events: none; transform-origin: 50% 85%; filter: drop-shadow(0 0 30px rgba(255,214,90,.55)); animation: sc-bouclier .55s cubic-bezier(.2,.8,.3,1.25) both; }
+@keyframes sc-bourse-tremble { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-3deg); } 40% { transform: rotate(3deg); } 60% { transform: rotate(-2deg); } 80% { transform: rotate(1deg); } }
+@keyframes sc-piece { 0% { transform: translate(0, 0) scale(.6) rotate(0); opacity: 0; } 12% { opacity: 1; } 45% { transform: translate(calc(var(--dx) * .4), calc(var(--dy) * .4 - 120px)) scale(1.1) rotate(200deg); } 92% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.7) rotate(420deg); opacity: 0; } }
+@keyframes sc-bouclier { from { transform: scale(.3); opacity: 0; } 60% { opacity: 1; } }
+
+/* ===== Contre (Distraction) : bandeau de l'attaquant, écran d'yeux, défense qui brûle ===== */
+.sc-contre .sc-def-clic { animation: sc-contre-pulse 1.3s ease-in-out infinite; }
+.sc-def.sc-def-dessus { z-index: 31; }
+.sc-def-brule { animation: sc-noircit .5s ease-in forwards, sc-consume .7s .45s ease-in forwards; }
+.sc-yeux { position: absolute; inset: 0; z-index: 30; background: rgba(30,14,44,.82); pointer-events: none; animation: sc-fond-yeux 2.4s ease-in-out both; }
+.sc-oeil { position: absolute; display: block; animation: sc-oeil-pop .45s cubic-bezier(.2,.8,.3,1.2) both; }
+.sc-cligne { display: block; transform-origin: 50% 50%; animation: sc-cligne 1.6s ease-in-out infinite; }
+.sc-yeux-centre { position: absolute; left: 607px; top: 250px; display: flex; flex-direction: column; align-items: center; gap: 12px; animation: sc-yeux-centre .6s cubic-bezier(.2,.7,.3,1) both; }
+.sc-yeux-centre > span { font-family: var(--titre); font-size: 44px; color: #E3C27E; text-shadow: 0 3px 0 #05080F; }
+@keyframes sc-contre-pulse { 0%, 100% { filter: drop-shadow(0 0 10px rgba(227,194,126,.5)) drop-shadow(0 14px 26px rgba(0,0,0,.6)); } 50% { filter: drop-shadow(0 0 30px rgba(227,194,126,1)) drop-shadow(0 14px 26px rgba(0,0,0,.6)); } }
+@keyframes sc-fond-yeux { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sc-oeil-pop { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes sc-cligne { 0%, 42%, 52%, 100% { transform: scaleY(1); } 47% { transform: scaleY(.08); } }
+@keyframes sc-yeux-centre { 0% { transform: scale(.3) rotate(-12deg); opacity: 0; } 55% { transform: scale(1.12) rotate(3deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
+
+/* main du gobelin (image retournée horizontalement : bras à droite, doigts vers la bourse) */
+.sc-main-gob { position: absolute; z-index: 5; left: 855px; top: 300px; width: 380px; pointer-events: none; animation: sc-main-gob 1.4s cubic-bezier(.3,.6,.4,1) both; }
+.sc-main-gob img { display: block; width: 100%; transform: scaleX(-1); filter: drop-shadow(0 8px 14px rgba(0,0,0,.5)); }
+@keyframes sc-main-gob { 0% { transform: translate(520px, -420px); opacity: 1; } 40% { transform: translate(0, 0); } 52% { transform: translate(80px, -60px); } 64% { transform: translate(30px, -20px); opacity: 1; } 100% { transform: translate(110px, -90px); opacity: 0; } }

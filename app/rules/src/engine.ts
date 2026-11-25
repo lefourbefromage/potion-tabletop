@@ -519,20 +519,24 @@ function applyEffect(G: GameState, att: Player, tgt: Player, k: AttackKind, pl: 
     const cau = pickCau();
     if (!cau) { ev(G, `La Surchauffe ne trouve aucune potion chez ${tgt.name}.`, 'effect'); return; }
     const burnt: string[] = [];
-    for (let i = 0; i < x && cau.slots.length; i++) { const s = cau.slots.splice(randInt(G, cau.slots.length), 1)[0]; burnt.push(FAM_NAME[s.f]); toDiscard(G, s); }
+    const burntCards: Card[] = [];
+    for (let i = 0; i < x && cau.slots.length; i++) { const s = cau.slots.splice(randInt(G, cau.slots.length), 1)[0]; burnt.push(FAM_NAME[s.f]); burntCards.push({ ...s }); toDiscard(G, s); }
     const back = cau.slots.filter(s => !s.ghost);
     tgt.hand.push(...back);
     cau.slots = []; cau.asFam = {}; cau.delay = 0; cau.state = 'pending'; cau.pendingFresh = true;
-    ev(G, `Surchauffe : ${tgt.name} perd ${burnt.join(' et ')}, reprend ${back.length} ingrédient(s) en main. La commande attend un tour.`, 'effect');
+    // données pour l'animation : les ingrédients brûlés sont publics, ceux repris en main ne sont montrés qu'à la cible
+    ev(G, `Surchauffe : ${tgt.name} perd ${burnt.join(' et ')}, reprend ${back.length} ingrédient(s) en main. La commande attend un tour.`, 'effect', 'all', undefined, { burnt: burntCards, back: back.length });
+    if (back.length) ev(G, `Ingrédients repris : ${back.map(cardName).join(', ')}.`, 'returned', [tgt.seat], undefined, { cards: back.map(c => ({ ...c })) });
   } else if (k === 'invisibilite') {
     const stolen: Card[] = [];
     for (let i = 0; i < x && tgt.hand.length; i++) { const c = tgt.hand.splice(randInt(G, tgt.hand.length), 1)[0]; att.hand.push(c); stolen.push(c); }
-    ev(G, `${att.name} vole ${stolen.length} carte(s) à ${tgt.name}.`, 'effect');
-    if (stolen.length) ev(G, `Cartes volées : ${stolen.map(cardName).join(', ')}.`, 'stolen', [att.seat, tgt.seat]);
+    // données pour l'animation : le nombre est public, les cartes ne sont montrées qu'au voleur et à la cible
+    ev(G, `${att.name} vole ${stolen.length} carte(s) à ${tgt.name}.`, 'effect', 'all', undefined, { n: stolen.length });
+    if (stolen.length) ev(G, `Cartes volées : ${stolen.map(cardName).join(', ')}.`, 'stolen', [att.seat, tgt.seat], undefined, { cards: stolen.map(c => ({ ...c })) });
   } else {
     const g = Math.min(tgt.gold, 2 * x);
     tgt.gold -= g; att.gold += g;
-    ev(G, `Gobelin : ${att.name} vole ${g} pièce(s) à ${tgt.name}.`, 'effect');
+    ev(G, `Gobelin : ${att.name} vole ${g} pièce(s) à ${tgt.name}.`, 'effect', 'all', undefined, { n: g });
   }
 }
 
