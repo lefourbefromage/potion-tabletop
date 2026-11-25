@@ -1,0 +1,342 @@
+// Salon et partie en ligne : logique pure, sans entrées-sorties. worker.ts (Durable Object) la branche sur les WebSockets.
+// Règles retenues (questions de Vincent, 25/11) :
+// - le gérant (siège 0) ajoute des sièges IA puis lance ; la partie compte les places présentes (humains + IA, 2 à 5) ;
+// - pas de minuteur de tour ; une réaction (contre) a 10 s, sinon elle est refusée ;
+// - kick : plus de 80 % des autres humains le demandent ;
+// - déconnexion : 10 min pour revenir, puis le siège passe à l'IA ;
+// - chat libre, effacé à la fin de la partie ;
+// - la partie garde la version des règles de son lancement (RULES_VERSION, figée dans le journal).
+import {
+  AI_PROFILES, RULES_VERSION, RuleError, activeSeat, applyAction, createBot, createGame, defaultConfig, viewFor,
+  type Action, type Bot, type GameLog, type GameState, type PlayerSetup,
+} from '@potion/rules';
+import type { ChatMsg, PublicSeat, ServerMsg } from './protocol';
+
+export const MAX_SEATS = 5;
+export const MIN_PLAYERS = 2;
+export const RECONNECT_MS = 10 * 60_000;
+export const REACTION_MS = 10_000;
+export const KICK_RATIO = 0.8;
+const CHAT_KEEP = 200;
+const CHAT_LEN = 300;
+
+export type HumanSeat = { kind: 'human'; name: string; token: string; online: boolean; offlineSince: number | null; avatar: number };
+export type AiSeat = { kind: 'ai'; name: string; profile: number; botSeed: number; avatar: number };
+export type SeatInfo = HumanSeat | AiSeat;
+export type SalonState = 'lobby' | 'playing' | 'over';
+
+export type SalonSnapshot = {
+  id: string;
+  state: SalonState;
+  seats: SeatInfo[];
+  G: GameState | null;
+  log: GameLog | null;
+  chat: ChatMsg[];
+  votes: Record<number, number[]>;
+  reaction: { key: string; since: number } | null;
+};
+
+const newToken = () => globalThis.crypto.randomUUID();
+
+/** nombre de portraits proposés aux joueurs (client : app/client/src/online/portraits.ts) */
+export const AVATAR_COUNT = 10;
+const avatarIndex = (n: number) => (Number.isInteger(n) && n >= 0 && n < AVATAR_COUNT ? n : 0);
+
+function cleanName(name: string): string {
+  const n = (name ?? '').replace(/\s+/g, ' ').trim().slice(0, 20);
+  if (!n) throw new RuleError('Donnez un pseudo.');
+  return n;
+}
+
+export class Salon {
+  state: SalonState = 'lobby';
+  seats: SeatInfo[] = [];
+  G: GameState | null = null;
+  log: GameLog | null = null;
+  chat: ChatMsg[] = [];
+  /** votes d'expulsion : siège visé -> sièges qui ont voté pour */
+  votes: Record<number, number[]> = {};
+  /** réaction en attente (contre ou réaction) : clé de l'invite et heure d'apparition */
+  reaction: { key: string; since: number } | null = null;
+  private bots = new Map<number, Bot>();
+
+  constructor(
+    readonly id: string,
+    private random: () => number = Math.random,
+  ) {}
+
+  // ----- lecture -----
+
+  humanIndex(token: string | null | undefined): number {
+    if (!token) return -1;
+    return this.seats.findIndex(s => s.kind === 'human' && s.token === token);
+  }
+
+  isHost(token: string | null | undefined): boolean {
+    const h = this.seats[0];
+    return !!token && !!h && h.kind === 'human' && h.token === token;
+  }
+
+  publicSeats(): PublicSeat[] {
+    return this.seats.map((s, i) => ({
+      seat: i, name: s.name, kind: s.kind === 'human' ? 'human' : 'ai',
+      online: s.kind === 'human' ? s.online : true, avatar: s.avatar,
+    }));
+  }
+
+  /** Aucun message ne contient de jeton, ni de vue d'un autre siège. Un spectateur (seat null) ne reçoit jamais de vue de partie. */
+  messageFor(seat: number | null): ServerMsg {
+    const kickVotes = Object.fromEntries(Object.entries(this.votes).map(([k, v]) => [k, v.length]));
+    if (this.state === 'lobby' || !this.G) {
+      return { t: 'lobby', state: 'lobby', you: seat, seats: this.publicSeats(), chat: this.chat, rulesVersion: RULES_VERSION, kickVotes };
+    }
+    return {
+      t: 'partie', state: this.state, you: seat, seats: this.publicSeats(),
+      view: seat == null ? null : viewFor(this.G, seat),
+      chat: this.chat, rulesVersion: this.log?.rulesVersion ?? RULES_VERSION, kickVotes,
+    };
+  }
+
+  /** Faut-il réveiller le serveur sans message (IA à jouer, réaction en cours, déconnexion à surveiller) ? */
+  needsTick(): boolean {
+    if (this.state === 'lobby') return this.seats.some(s => s.kind === 'human' && !s.online);
+    if (this.state !== 'playing' || !this.G) return false;
+    return this.aiTurn() || this.G.prompts.length > 0 || this.seats.some(s => s.kind === 'human' && !s.online);
+  }
+
+  private aiTurn(): boolean {
+    if (!this.G || this.G.step === 'over' || this.state !== 'playing') return false;
+    return this.seats[activeSeat(this.G)]?.kind === 'ai';
+  }
+
+  // ----- salon -----
+
+  join(name: string, token: string | null, now: number, avatar = 0): { seat: number; token: string } {
+    if (token) {
+      const i = this.humanIndex(token);
+      if (i >= 0) {
+        const s = this.seats[i] as HumanSeat;
+        s.online = true;
+        s.offlineSince = null;
+        return { seat: i, token };
+      }
+    }
+    const clean = cleanName(name);
+    if (this.state !== 'lobby') throw new RuleError('La partie a déjà commencé : on ne peut plus la rejoindre.');
+    if (this.seats.length >= MAX_SEATS) throw new RuleError('Le salon est plein (5 places).');
+    const t = newToken();
+    this.seats.push({ kind: 'human', name: clean, token: t, online: true, offlineSince: null, avatar: avatarIndex(avatar) });
+    void now;
+    return { seat: this.seats.length - 1, token: t };
+  }
+
+  /** Connexion coupée : en salon le siège est libéré ; en partie il reste 10 min. */
+  disconnect(token: string, now: number): void {
+    const i = this.humanIndex(token);
+    if (i < 0) return;
+    if (this.state === 'lobby') { this.removeSeat(i); return; }
+    const s = this.seats[i] as HumanSeat;
+    s.online = false;
+    s.offlineSince = now;
+  }
+
+  addAi(token: string): void {
+    this.requireHost(token);
+    this.requireLobby();
+    if (this.seats.length >= MAX_SEATS) throw new RuleError('Le salon est plein (5 places).');
+    const n = this.seats.filter(s => s.kind === 'ai').length;
+    const profile = n % AI_PROFILES.length;
+    this.seats.push({ kind: 'ai', name: AI_PROFILES[profile].name, profile, botSeed: Math.floor(this.random() * 1e9) + 1, avatar: this.seats.length % AVATAR_COUNT });
+  }
+
+  removeAi(token: string): void {
+    this.requireHost(token);
+    this.requireLobby();
+    for (let i = this.seats.length - 1; i >= 0; i--) {
+      if (this.seats[i].kind === 'ai') { this.removeSeat(i); return; }
+    }
+    throw new RuleError('Aucune place IA à retirer.');
+  }
+
+  start(token: string, now: number): void {
+    this.requireHost(token);
+    this.requireLobby();
+    if (this.seats.length < MIN_PLAYERS) throw new RuleError('Il faut au moins 2 joueurs pour lancer la partie.');
+    const seed = Math.floor(this.random() * 4294967296) >>> 0 || 1;
+    const config = defaultConfig();
+    const players: PlayerSetup[] = this.seats.map(s => (s.kind === 'human' ? { name: s.name, keepStartBonus: true } : { name: s.name }));
+    this.G = createGame(players, seed, config);
+    this.log = { rulesVersion: RULES_VERSION, config, seed, players, actions: [] };
+    this.bots.clear();
+    this.votes = {};
+    this.reaction = null;
+    this.state = 'playing';
+    void now;
+  }
+
+  // ----- partie -----
+
+  /** Action d'un joueur : le siège vient du jeton de connexion, jamais du message. Lève RuleError si illégale. */
+  act(token: string, action: Action, now: number): void {
+    if (this.state !== 'playing' || !this.G || !this.log) throw new RuleError('La partie n\'est pas en cours.');
+    const seat = this.humanIndex(token);
+    if (seat < 0) throw new RuleError('Vous n\'êtes pas joueur de cette partie.');
+    const G = applyAction(this.G, seat, action);
+    this.commit(seat, action, G, now);
+  }
+
+  /** Un tour d'IA (une action), s'il est à elle de jouer. Renvoie true si elle a joué. */
+  advance(now: number): boolean {
+    if (!this.aiTurn() || !this.G) return false;
+    const seat = activeSeat(this.G);
+    const bot = this.botFor(seat);
+    const s = bot.step(this.G);
+    this.commit(s.seat, s.action, s.state, now);
+    return true;
+  }
+
+  /** Temps qui passe : déconnexions trop longues (IA), réactions sans réponse (refusées). */
+  tick(now: number): void {
+    if (this.state === 'lobby') {
+      for (let i = this.seats.length - 1; i >= 0; i--) {
+        const s = this.seats[i];
+        if (s.kind === 'human' && !s.online && s.offlineSince !== null && now - s.offlineSince >= RECONNECT_MS) this.removeSeat(i);
+      }
+      return;
+    }
+    if (this.state !== 'playing' || !this.G) return;
+    for (let i = 0; i < this.seats.length; i++) {
+      const s = this.seats[i];
+      if (s.kind === 'human' && !s.online && s.offlineSince !== null && now - s.offlineSince >= RECONNECT_MS) this.replaceByAi(i);
+    }
+    const pr = this.G.prompts[0];
+    if (!pr || (pr.kind !== 'react' && pr.kind !== 'counter') || this.seats[pr.seat]?.kind !== 'human') {
+      this.reaction = null;
+      return;
+    }
+    const key = `${pr.kind}:${pr.seat}:${pr.attack.attacker}:${pr.attack.target}:${pr.attack.k}`;
+    if (!this.reaction || this.reaction.key !== key) { this.reaction = { key, since: now }; return; }
+    if (now - this.reaction.since >= REACTION_MS) {
+      const action: Action = { type: pr.kind };
+      this.commit(pr.seat, action, applyAction(this.G, pr.seat, action), now);
+    }
+  }
+
+  /** Vote d'expulsion : plus de 80 % des autres humains. Renvoie true si le siège est expulsé. */
+  kick(token: string, target: number, now: number): boolean {
+    const voter = this.humanIndex(token);
+    if (voter < 0) throw new RuleError('Vous n\'êtes pas joueur de ce salon.');
+    if (this.state === 'over') throw new RuleError('La partie est terminée.');
+    const t = this.seats[target];
+    if (!t || t.kind !== 'human') throw new RuleError('Seul un joueur humain peut être expulsé.');
+    if (target === voter) throw new RuleError('Vous ne pouvez pas voter votre propre expulsion.');
+    const electors = this.seats.filter((s, i) => s.kind === 'human' && i !== target).length;
+    const list = new Set(this.votes[target] ?? []);
+    list.add(voter);
+    this.votes[target] = [...list];
+    if (list.size / electors > KICK_RATIO) {
+      if (this.state === 'lobby') this.removeSeat(target);
+      else this.replaceByAi(target);
+      return true;
+    }
+    void now;
+    return false;
+  }
+
+  /** Après une partie terminée : retour au salon d'attente. Les places restent ; les humains déconnectés sont retirés. */
+  backToLobby(token: string): void {
+    if (this.humanIndex(token) < 0) throw new RuleError("Vous n'êtes pas joueur de ce salon.");
+    if (this.state !== 'over') throw new RuleError("La partie n'est pas terminée.");
+    for (let i = this.seats.length - 1; i >= 0; i--) {
+      const s = this.seats[i];
+      if (s.kind === 'human' && !s.online) this.seats.splice(i, 1);
+    }
+    this.state = 'lobby';
+    this.G = null;
+    this.log = null;
+    this.bots.clear();
+    this.votes = {};
+    this.reaction = null;
+  }
+
+  /** Changer son portrait, à tout moment. */
+  setAvatar(token: string, avatar: number): void {
+    const i = this.humanIndex(token);
+    if (i < 0) throw new RuleError("Vous n'êtes pas joueur de ce salon.");
+    (this.seats[i] as HumanSeat).avatar = avatarIndex(avatar);
+  }
+
+  say(token: string, text: string, now: number): void {
+    const seat = this.humanIndex(token);
+    if (seat < 0) throw new RuleError('Vous n\'êtes pas joueur de ce salon.');
+    const t = (text ?? '').trim().slice(0, CHAT_LEN);
+    if (!t) throw new RuleError('Message vide.');
+    this.chat.push({ seat, name: this.seats[seat].name, text: t, at: now });
+    if (this.chat.length > CHAT_KEEP) this.chat.splice(0, this.chat.length - CHAT_KEEP);
+  }
+
+  // ----- interne -----
+
+  private requireHost(token: string): void {
+    if (!this.isHost(token)) throw new RuleError('Seul le gérant du salon peut faire cela.');
+  }
+
+  private requireLobby(): void {
+    if (this.state !== 'lobby') throw new RuleError('La partie a déjà commencé.');
+  }
+
+  private removeSeat(i: number): void {
+    this.seats.splice(i, 1);
+    this.votes = {};
+  }
+
+  private replaceByAi(i: number): void {
+    const s = this.seats[i];
+    if (s.kind !== 'human') return;
+    this.seats[i] = { kind: 'ai', name: s.name, profile: i % AI_PROFILES.length, botSeed: Math.floor(this.random() * 1e9) + 1, avatar: s.avatar };
+    this.bots.delete(i);
+    delete this.votes[i];
+  }
+
+  private botFor(seat: number): Bot {
+    let bot = this.bots.get(seat);
+    if (!bot) {
+      const s = this.seats[seat];
+      if (s.kind !== 'ai' || !this.G) throw new Error('Pas d\'IA sur ce siège.');
+      bot = createBot('v2', s.botSeed, AI_PROFILES[s.profile]);
+      this.bots.set(seat, bot);
+    }
+    return bot;
+  }
+
+  private commit(seat: number, action: Action, G: GameState, now: number): void {
+    this.G = G;
+    this.log!.actions.push({ seat, action, at: now });
+    this.reaction = null;
+    if (G.step === 'over') {
+      this.state = 'over';
+      this.log!.result = G.result;
+      this.chat = [];
+      this.votes = {};
+    }
+  }
+
+  snapshot(): SalonSnapshot {
+    return {
+      id: this.id, state: this.state, seats: this.seats, G: this.G, log: this.log,
+      chat: this.chat, votes: this.votes, reaction: this.reaction,
+    };
+  }
+
+  static restore(snap: SalonSnapshot, random?: () => number): Salon {
+    const s = new Salon(snap.id, random);
+    s.state = snap.state;
+    s.seats = snap.seats;
+    s.G = snap.G;
+    s.log = snap.log;
+    s.chat = snap.chat;
+    s.votes = snap.votes;
+    s.reaction = snap.reaction;
+    return s;
+  }
+}

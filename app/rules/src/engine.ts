@@ -29,9 +29,9 @@ export const cmdSize = (cmd: Command) => cmd.need.H + cmd.need.O + cmd.need.M + 
 export const cmdValue = (C: Config, cmd: Command) =>
   FAMS.reduce((s, f) => s + cmd.need[f] * C.value[f], 0) + (C.sizeBonus[cmdSize(cmd)] || 0);
 export const hasRole = (p: Player, r: RoleId) => p.roles.includes(r);
-export const isFullMoon = (G: GameState) => G.phase === G.config.fullMoon;
-export const isLastPhase = (G: GameState) => G.phase === G.config.phases;
-export const shopsOpen = (G: GameState) => !isLastPhase(G);
+export const isFullMoon = (G: Pick<GameState, "phase" | "config">) => G.phase === G.config.fullMoon;
+export const isLastPhase = (G: Pick<GameState, "phase" | "config">) => G.phase === G.config.phases;
+export const shopsOpen = (G: Pick<GameState, "phase" | "config">) => !isLastPhase(G);
 export const cardName = (c: Card) => c.t === 'ing' ? FAM_NAME[c.f] : c.t === 'bonus' ? BONUS_NAME[c.k] : SORT_NAME[c.k];
 export const cardPrice = (C: Config, c: Card) => c.t === 'ing' ? C.price[c.f] : c.t === 'bonus' ? C.price[c.k] : C.sorts[c.k][1];
 const P = (G: GameState, seat: number) => G.players[seat] ?? fail('Joueur inconnu.');

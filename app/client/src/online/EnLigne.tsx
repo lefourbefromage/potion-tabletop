@@ -1,0 +1,165 @@
+// Page d'un salon en ligne (#/salon/<id>) : salon d'attente, puis partie (le plateau, avec la vue reçue du serveur).
+import { useEffect, useRef, useState } from 'react';
+import type { Action, GameView } from '@potion/rules';
+import type { ClientMsg, PublicSeat, ServerMsg } from '../../../server/src/protocol';
+import { Plateau } from '../plateau/Plateau';
+import { Connexion, type Statut } from './reseau';
+import { Fil } from './Fil';
+import { Salon } from './Salon';
+import { Rejoindre } from './Rejoindre';
+import './enligne.css';
+
+type Souvenir = { token: string; name: string };
+type Vue = Extract<ServerMsg, { t: 'lobby' | 'partie' }>;
+const cleSalon = (id: string) => `potion.salon.${id}`;
+
+function lireSouvenir(id: string): Souvenir | null {
+  try { return JSON.parse(sessionStorage.getItem(cleSalon(id)) ?? 'null') as Souvenir | null; } catch { return null; }
+}
+
+export function EnLigne({ id }: { id: string }) {
+  const [msg, setMsg] = useState<Vue | null>(null);
+  const [statut, setStatut] = useState<Statut>('connexion');
+  const [erreur, setErreur] = useState<string | null>(null);
+  const cx = useRef<Connexion | null>(null);
+  const nomEnvoye = useRef('');
+  // actions d'un panier du marché : envoyées une à une, chacune après la réponse du serveur à la précédente
+  const file = useRef<Action[]>([]);
+
+  const send = (m: ClientMsg) => cx.current?.send(m);
+
+  useEffect(() => {
+    const c = new Connexion(id, {
+      statut: s => {
+        setStatut(s);
+        if (s !== 'ouvert') return;
+        const sv = lireSouvenir(id);
+        if (sv) {
+          // retour sur la page ou coupure : on reprend sa place avec le jeton gardé dans l'onglet
+          nomEnvoye.current = sv.name;
+          c.send({ t: 'join', name: sv.name, token: sv.token });
+        }
+        // sinon : premier passage par ce lien, la page « Rejoindre la partie » demande le pseudo et le portrait
+      },
+      msg: m => onMsg(m),
+    });
+    cx.current = c;
+    c.open();
+    return () => c.close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  function onMsg(m: ServerMsg) {
+    if (m.t === 'joined') {
+      sessionStorage.setItem(cleSalon(id), JSON.stringify({ token: m.token, name: nomEnvoye.current } satisfies Souvenir));
+      return;
+    }
+    if (m.t === 'error') {
+      file.current = [];
+      setErreur(m.message);
+      window.setTimeout(() => setErreur(null), 6000);
+      return;
+    }
+    setMsg(m);
+    // suite du panier : quand la place reçoit la main et que le plateau ne demande rien d'autre
+    if (m.t === 'partie' && m.view && file.current.length && m.you !== null) {
+      const v = m.view;
+      if (!v.prompts.length && v.current === m.you && v.step !== 'over') {
+        const next = file.current.shift()!;
+        send({ t: 'act', action: next });
+      }
+    }
+  }
+
+  /** depuis la page « Rejoindre la partie » : on garde le pseudo et le portrait, puis on rejoint */
+  function rejoindre(nom: string, portrait: number) {
+    localStorage.setItem('potion.pseudo', nom);
+    localStorage.setItem('potion.portrait', String(portrait));
+    nomEnvoye.current = nom;
+    send({ t: 'join', name: nom, token: null, avatar: portrait });
+  }
+
+  function quitter() {
+    if (msg?.t === 'partie' && msg.state === 'playing' && !confirm("Quitter la partie ? Votre place passera à l'IA au bout de 10 minutes si vous ne revenez pas.")) return;
+    window.location.hash = '';
+  }
+
+  const bandeau = (
+    <span className={'en-ligne-statut ' + statut}>
+      {statut === 'ouvert' ? 'Connecté' : statut === 'connexion' ? 'Connexion…' : 'Connexion perdue, nouvel essai…'}
+    </span>
+  );
+
+  if (!msg) {
+    return <div className="en-ligne-page"><p>Connexion au salon…</p>{bandeau}</div>;
+  }
+
+  const you = msg.you;
+  const seats: PublicSeat[] = msg.seats;
+
+  // ----- salon d'attente -----
+  if (msg.t === 'lobby' && you === null) {
+    return <Rejoindre id={id} bandeau={bandeau} erreur={erreur} joueurs={seats.length} onJoin={rejoindre} />;
+  }
+  if (msg.t === 'lobby') {
+    return (
+      <Salon
+        id={id}
+        seats={seats}
+        you={you}
+        chat={msg.chat}
+        kickVotes={msg.kickVotes}
+        bandeau={bandeau}
+        erreur={erreur}
+        onAddAi={() => send({ t: 'addAi' })}
+        onRemoveAi={() => send({ t: 'removeAi' })}
+        onStart={() => send({ t: 'start' })}
+        onKick={seat => send({ t: 'kick', seat })}
+        onSay={text => send({ t: 'chat', text })}
+        onQuit={quitter}
+        onAvatar={avatar => send({ t: 'avatar', avatar })}
+      />
+    );
+  }
+
+  // ----- partie -----
+  const fil = (
+    <Fil
+      seats={seats}
+      you={you}
+      chat={msg.chat}
+      kickVotes={msg.kickVotes}
+      onSay={text => send({ t: 'chat', text })}
+      onKick={seat => send({ t: 'kick', seat })}
+      repliable
+    />
+  );
+  const view: GameView | null = msg.view;
+  if (!view || you === null) {
+    return (
+      <div className="en-ligne-page">
+        {bandeau}
+        <p>Cette partie a déjà commencé : vous n'y êtes pas inscrit.</p>
+        <button type="button" onClick={() => (window.location.hash = '')}>Retour à l'accueil</button>
+        {fil}
+      </div>
+    );
+  }
+  return (
+    <Plateau
+      V={view}
+      viewer={you}
+      ai={seats.map(s => s.kind === 'ai')}
+      error={erreur}
+      onAction={a => send({ t: 'act', action: a })}
+      onActions={as => {
+        file.current = as.slice(1);
+        if (as[0]) send({ t: 'act', action: as[0] });
+      }}
+      // partie finie : on revient au salon (les mêmes places ; une nouvelle partie se lance du salon)
+      onLeave={() => (msg.state === 'over' ? send({ t: 'retourSalon' }) : quitter())}
+      quitLabel="Retour au salon"
+      overlay={<>{bandeau}{fil}</>}
+    />
+  );
+}

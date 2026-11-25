@@ -1,0 +1,136 @@
+/* Pages du jeu en ligne : salon d'attente, bandeau de connexion, panneau joueurs et discussion. */
+.en-ligne-page { min-height: 100vh; padding: 32px; color: #EAD9B5; font-family: Alegreya, Georgia, serif; background: #1A1424; box-sizing: border-box; max-width: 760px; margin: 0 auto; }
+.en-ligne-page h1 { font-family: 'Pirata One', serif; font-weight: 400; color: #E3C27E; }
+.en-ligne-page code { word-break: break-all; font-size: 13px; }
+.en-ligne-page button { font: inherit; padding: 8px 14px; margin: 4px 6px 4px 0; border: 1px solid #C9A15A; background: #2A2236; color: #EAD9B5; border-radius: 6px; cursor: pointer; }
+.en-ligne-page button:disabled { opacity: 0.45; cursor: default; }
+.en-ligne-page button.primaire { background: #7A4E1E; }
+.en-ligne-page input { font: inherit; padding: 6px 8px; background: #120E1A; color: #EAD9B5; border: 1px solid #C9A15A; border-radius: 4px; }
+.en-ligne-statut { font-size: 13px; margin-bottom: 12px; color: #C9A15A; }
+.en-ligne-statut.coupe { color: #E0483A; }
+.en-ligne-erreur { background: #5A1E1E; border: 1px solid #E0483A; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; }
+.en-ligne-sieges { padding-left: 20px; line-height: 1.9; }
+.en-ligne-sieges small, .en-ligne-attente { color: #B9A88A; }
+.en-ligne-rejoindre label { display: block; margin-bottom: 8px; }
+.en-ligne-gerant { margin: 12px 0; }
+.en-ligne-quitter { margin-top: 12px; }
+.pastille { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #6BBF59; margin-right: 6px; }
+.pastille.coupe { background: #E0483A; }
+/* panneau joueurs et discussion : replié pendant la partie */
+.en-ligne-fil { position: fixed; right: 12px; bottom: 12px; z-index: 50; width: 300px; color: #EAD9B5; font-family: Alegreya, Georgia, serif; }
+.en-ligne-fil.ouvert { background: rgba(20, 16, 30, 0.94); border: 1px solid #C9A15A; border-radius: 8px; padding: 10px; max-height: 80vh; overflow: auto; }
+.en-ligne-fil-onglet { font: inherit; padding: 6px 12px; background: #2A2236; color: #EAD9B5; border: 1px solid #C9A15A; border-radius: 6px; cursor: pointer; }
+.en-ligne-fil-corps h3 { margin: 6px 0; font-size: 15px; color: #E3C27E; }
+.en-ligne-joueurs { list-style: none; padding: 0; margin: 0; }
+.en-ligne-joueurs li { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 14px; }
+.en-ligne-joueurs .nom { flex: 1; }
+.en-ligne-joueurs button { font: inherit; font-size: 12px; padding: 2px 6px; background: #2A2236; color: #EAD9B5; border: 1px solid #C9A15A; border-radius: 4px; cursor: pointer; }
+.en-ligne-chat { max-height: 180px; overflow-y: auto; font-size: 14px; background: #120E1A; border-radius: 4px; padding: 6px; }
+.en-ligne-chat p { margin: 3px 0; }
+.en-ligne-chat .vide { color: #8A7E68; }
+.en-ligne-saisie { display: flex; gap: 6px; margin-top: 6px; }
+.en-ligne-saisie input { flex: 1; min-width: 0; font: inherit; padding: 4px 6px; background: #120E1A; color: #EAD9B5; border: 1px solid #C9A15A; border-radius: 4px; }
+.en-ligne-saisie button { font: inherit; padding: 4px 8px; background: #2A2236; color: #EAD9B5; border: 1px solid #C9A15A; border-radius: 4px; cursor: pointer; }
+/* bandeau de connexion pendant la partie : en bas à gauche, sans gêner le plateau */
+.scene > .en-ligne-statut { position: fixed; left: 12px; bottom: 8px; z-index: 50; background: rgba(20, 16, 30, 0.8); padding: 2px 8px; border-radius: 4px; margin: 0; }
+
+/* entrée du jeu en ligne (#/en-ligne) : champs et portraits sur le parchemin */
+.en-ligne-entree .acc-parchemin { gap: 12px; }
+.en-ligne-champ { display: flex; flex-direction: column; gap: 6px; font-size: 16px; }
+.en-ligne-champ input { font: inherit; font-size: 18px; height: 46px; padding: 0 12px; border-radius: 8px; border: 2px solid #1B2233; background: #FBF6EA; color: #2E241B; box-sizing: border-box; min-width: 0; }
+.en-ligne-champ > div { display: flex; gap: 8px; }
+.en-ligne-portraits { border: 0; margin: 0; padding: 0; min-width: 0; }
+.en-ligne-portraits legend { font-size: 16px; font-weight: 700; padding: 0; margin-bottom: 8px; }
+.en-ligne-portraits div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.en-ligne-portraits button { width: 100%; aspect-ratio: 1; padding: 0; border-radius: 50%; overflow: hidden; border: 3px solid #1B2233; background: #FBF6EA; cursor: pointer; }
+.en-ligne-portraits button.on { border-color: #C2412F; box-shadow: 0 0 0 3px #F6DCD4; }
+.en-ligne-portraits img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.en-ligne-ou { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #5E5040; }
+.en-ligne-ou::before, .en-ligne-ou::after { content: ''; flex: 1; height: 1px; background: #B9A88A; }
+.en-ligne-rejoindre-code input { flex: 1; font: inherit; font-size: 16px; height: 44px; padding: 0 12px; border-radius: 8px; border: 2px solid #1B2233; background: #FBF6EA; color: #2E241B; min-width: 0; }
+.en-ligne-rejoindre-code button { font: inherit; font-weight: 700; height: 44px; padding: 0 16px; border-radius: 8px; border: 2px solid #5A1E1E; background: #C2412F; color: #FBF6EA; cursor: pointer; }
+.en-ligne-rejoindre-code button:hover { filter: brightness(1.08); }
+.en-ligne-entree { min-height: 100vh; }
+.portrait-salon { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 6px; border: 2px solid #1B2233; }
+
+/* salon d'attente (maquette « Création de partie · salon ») */
+.salon-page { min-height: 100vh; }
+.salon-fil { color: #C9C3B2; font-size: 16px; }
+.salon-page .acc-barre nav { display: flex; align-items: center; gap: 10px; }
+.en-ligne-statut { font-size: 13px; color: #C9A15A; }
+.en-ligne-statut.coupe { color: #E0483A; }
+.salon-main { max-width: 1200px; width: 100%; margin: 0 auto; padding: 28px 32px 40px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; align-items: start; }
+.salon-colonne { display: flex; flex-direction: column; gap: 18px; }
+.salon-entete small { font-family: 'Pirata One', serif; font-size: 26px; color: #E3C27E; }
+.salon-entete h1 { margin: 0; font-family: 'Pirata One', serif; font-weight: 400; font-size: 72px; line-height: 1; color: #F1E8D4; text-shadow: 0 4px 0 #0E1626; }
+.salon-entete p { margin: 8px 0 0; font-size: 18px; color: #E4DCC8; }
+.salon-page .acc-parchemin { max-width: none; }
+.salon-page .acc-parchemin h2 small { font-family: Alegreya, serif; font-size: 15px; color: #5E5040; margin-left: 8px; }
+.salon-page .acc-parchemin h2 { display: flex; align-items: baseline; flex-wrap: wrap; }
+.salon-page .acc-parchemin > input, .salon-page .en-ligne-champ input { min-width: 0; }
+.salon-page .en-ligne-champ > div button { font: inherit; font-weight: 700; padding: 0 16px; height: 46px; border-radius: 8px; border: 2px solid #5A1E1E; background: #2A2236; color: #FBF6EA; cursor: pointer; white-space: nowrap; }
+.salon-page .en-ligne-champ > div button.rouge { background: #C2412F; }
+.salon-page .en-ligne-champ > div button:disabled { opacity: .5; cursor: default; }
+.salon-joueurs { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.salon-joueurs li { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 6px 12px; border-radius: 10px; background: #FBF6EA; border: 2px solid #1B2233; box-sizing: border-box; }
+.salon-joueurs li.moi { box-shadow: inset 0 0 0 2px #E3C27E; }
+.salon-joueurs li.libre { background: transparent; border: 2px dashed #8A7E68; }
+.salon-joueurs .acc-avatar { width: 42px; height: 42px; flex: none; }
+.salon-joueurs .acc-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+.salon-vide { width: 42px; height: 42px; border-radius: 50%; border: 2px dashed #8A7E68; flex: none; box-sizing: border-box; }
+.salon-nom { flex: 1; font-weight: 700; font-size: 18px; color: #2E241B; }
+.salon-nom .hote { margin-left: 8px; font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #E3C27E; color: #2E241B; }
+.salon-etat { font-size: 14px; color: #2F7A3A; white-space: nowrap; }
+.salon-etat::before { content: '● '; }
+.salon-etat.coupe { color: #C2412F; }
+.libre .salon-etat, .libre .salon-nom { color: #8A7E68; font-weight: 400; }
+.libre .salon-etat::before { content: none; }
+.salon-expulser { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; border: 1px solid #C2412F; background: #F6DCD4; color: #7A2016; cursor: pointer; }
+.salon-gerant { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.salon-gerant button, .salon-page .en-ligne-quitter { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid #5E5040; background: #FBF6EA; color: #2E241B; cursor: pointer; }
+.salon-gerant button:disabled { opacity: .45; cursor: default; }
+.salon-rejoindre { margin-top: 4px; }
+.salon-version { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: #E9DFC8; }
+.salon-version b { font-family: 'Pirata One', serif; font-weight: 400; font-size: 26px; color: #C2412F; }
+.salon-version span { font-size: 14px; color: #5E5040; }
+.salon-infos { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.5; color: #2E241B; display: flex; flex-direction: column; gap: 6px; }
+.salon-lancer { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.salon-lancer .acc-note { margin: 0; }
+.salon-attente { margin: 0; font-size: 15px; color: #E4DCC8; text-align: center; }
+.salon-carte .en-ligne-chat { background: #FBF6EA; color: #2E241B; max-height: 220px; }
+.salon-carte .en-ligne-chat .vide { color: #8A7E68; }
+.salon-carte .en-ligne-saisie input { background: #FBF6EA; color: #2E241B; border: 2px solid #1B2233; }
+.salon-carte .en-ligne-saisie button { background: #2A2236; color: #FBF6EA; border: 1px solid #C9A15A; }
+.salon-page .en-ligne-quitter { align-self: center; }
+@media (max-width: 960px) { .salon-main { grid-template-columns: 1fr; } }
+/* les parchemins du salon gardent leur hauteur (l'accueil les fait grandir en flex) */
+.salon-page .acc-parchemin { flex: none; }
+/* bouton « Copier le lien » : largeur fixe (le texte change sans faire bouger la mise en page), vert après copie */
+.salon-page .en-ligne-champ > div button.salon-copier { width: 186px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #C2412F; border-color: #5A1E1E; transition: background-color .2s; }
+.salon-page .en-ligne-champ > div button.salon-copier.copie { background: #2F7A3A; border-color: #1E5A28; }
+
+/* page « Rejoindre la partie » : carte centrée dans la page, champs espacés, tout centré sur l'axe */
+.rejoindre-main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 24px; box-sizing: border-box; }
+.acc-parchemin.rejoindre-carte { flex: none; width: 100%; max-width: 520px; padding: 32px 36px 28px; gap: 0; }
+.rejoindre-tete { text-align: center; margin-bottom: 24px; }
+.rejoindre-tete h2 { margin: 0; }
+.rejoindre-tete .acc-sous { margin: 6px 0 0; letter-spacing: .08em; }
+.en-ligne-rejoindre-page { display: flex; flex-direction: column; gap: 22px; }
+.en-ligne-rejoindre-page .en-ligne-champ b, .en-ligne-rejoindre-page .en-ligne-portraits legend { font-size: 16px; }
+.en-ligne-rejoindre-page .en-ligne-portraits legend { margin-bottom: 10px; }
+.en-ligne-rejoindre-page .en-ligne-portraits div { gap: 12px; justify-items: center; }
+.en-ligne-rejoindre-page .en-ligne-portraits button { max-width: 76px; }
+.en-ligne-rejoindre-page .acc-erreur { margin: 0; }
+.en-ligne-rejoindre-page .acc-commencer { align-self: center; margin: 4px 0 0; }
+
+/* son propre portrait dans le salon : cliquable (fenêtre de choix) */
+.salon-joueurs button.salon-mon-portrait { padding: 0; cursor: pointer; background: none; position: relative; }
+.salon-joueurs button.salon-mon-portrait:hover { filter: brightness(1.1); transform: scale(1.06); }
+.salon-joueurs button.salon-mon-portrait:focus-visible { outline: 3px solid #E3C27E; outline-offset: 2px; }
+.salon-modale { position: fixed; inset: 0; z-index: 100; background: rgba(8, 10, 18, 0.7); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.acc-parchemin.salon-modale-carte { flex: none; width: 100%; max-width: 480px; padding: 28px 32px; gap: 18px; }
+.salon-modale-carte h2 { text-align: center; }
+.salon-modale-carte .en-ligne-portraits legend { display: none; }
+.salon-modale-carte .en-ligne-portraits div { gap: 12px; justify-items: center; }
+.salon-modale-carte .en-ligne-portraits button { max-width: 72px; }
+.salon-modale-fermer { align-self: center; font: inherit; padding: 8px 18px; border-radius: 8px; border: 1px solid #5E5040; background: #FBF6EA; color: #2E241B; cursor: pointer; }

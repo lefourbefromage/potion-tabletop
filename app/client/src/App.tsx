@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AI_PROFILES, RULES_VERSION, RuleError, activeSeat, applyAction, createBot, createGame, defaultConfig, randomStep, replay,
+  AI_PROFILES, RULES_VERSION, RuleError, activeSeat, applyAction, createBot, createGame, defaultConfig, randomStep, replay, viewFor,
   type Action, type Bot, type GameLog, type GameState,
 } from '@potion/rules';
 import { Accueil } from './Accueil';
@@ -12,6 +12,11 @@ import { type SeatKind } from './seats';
 type Session = { G: GameState; log: GameLog; seats: SeatKind[] };
 
 function xorshift(seed: number) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+
+/** Entrée du jeu en ligne : pseudo, portrait, puis créer ou rejoindre une partie. */
+function ouvrirEnLigne() {
+  window.location.hash = '#/en-ligne';
+}
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -144,8 +149,10 @@ export function App() {
     return () => clearTimeout(t);
   }, [session, active, speed, hold]);
 
+  const vue = useMemo(() => (session ? viewFor(session.G, viewer) : null), [session, viewer]);
+
   if (page === 'stats') return <StatsPage onBack={() => setPage('play')} />;
-  if (!session) return <Accueil onStart={start} onImport={importLog} onStats={() => setPage('stats')} error={error} />;
+  if (!session) return <Accueil onStart={start} onImport={importLog} onStats={() => setPage('stats')} onEnLigne={ouvrirEnLigne} error={error} />;
 
   const common = {
     G: session.G,
@@ -174,5 +181,20 @@ export function App() {
       </>
     );
   }
-  return <Plateau {...common} onActions={as => dispatchMany(viewer, as)} onTextView={() => setTextView(true)} onHold={setHold} />;
+  return (
+    <Plateau
+      V={vue!}
+      viewer={viewer}
+      ai={session.seats.map(k => k !== 'human')}
+      error={error}
+      onAction={common.onAction}
+      onActions={as => dispatchMany(viewer, as)}
+      onHold={setHold}
+      onLeave={common.onQuit}
+      solo={{
+        seats: session.seats, follow, speed, onViewer: setViewer, onFollow: setFollow, onSpeed: setSpeed,
+        onRandom: common.onRandom, onUndo: undo, onExport: exportLog, onSeat: common.onSeat, onTextView: () => setTextView(true),
+      }}
+    />
+  );
 }

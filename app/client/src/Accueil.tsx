@@ -12,10 +12,11 @@ type Props = {
   onStart: (names: string[], seed: number, seats: SeatKind[]) => void;
   onImport: (f: File) => void;
   onStats: () => void;
+  onEnLigne: () => void;
   error: string | null;
 };
 
-export function Accueil({ onStart, onImport, onStats, error }: Props) {
+export function Accueil({ onStart, onImport, onStats, onEnLigne, error }: Props) {
   const [n, setN] = useState(3);
   const [names, setNames] = useState(['Vincent', 'Lisa', 'Joueur 3', 'Joueur 4', 'Joueur 5']);
   const [seats, setSeats] = useState<SeatKind[]>(['human', 'v2:0', 'v2:1', 'v2:2', 'v2:4']);
@@ -27,6 +28,7 @@ export function Accueil({ onStart, onImport, onStats, error }: Props) {
       <header className="acc-barre">
         <span className="acc-logo">Potion</span>
         <nav>
+          <button type="button" className="acc-lien" onClick={onEnLigne}>Jouer en ligne</button>
           <button type="button" className="acc-lien" onClick={onStats}>
             <Icon k="log" size={18} color="#E3C27E" />Statistiques
           </button>
