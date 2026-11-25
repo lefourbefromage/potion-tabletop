@@ -39,7 +39,7 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 - **Liste des cartes** (sheet Claude) : https://claude.ai/artifact/T2Dvnu9UvU8vsPRndrrssJ — à régénérer depuis `regles/donnees.json` et `regles/cartes.json`.
 - Ancien simulateur en ligne (https://claude.ai/artifact/Gm2gXMBAgyG4dRmr41ZbUb) : abandonné le 20/11 avec `engine.js`, ne plus le republier.
 
-## Où on en est (24/11)
+## Où on en est (25/11)
 
 À mettre à jour à chaque fusion sur `main` ou à chaque changement de chantier. En cas de doute, `git log` et `git worktree list` font foi.
 
@@ -47,7 +47,8 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 - **Règles V2.3 (24/11, tag `regles-v2.3`)** : équilibrage des 7 rôles (bonus de fin du Voleur, bonus relevés, nouveaux pouvoirs : Grimoire, Coffre fort de 4 + Marchandage, Grand panier à 4 Items, goule au choix parmi 2, transmutation en Légendaire, Récupération au hasard). Appli, regles.md et cartes Rôle disent la même chose ; tous les rôles à ±3 points de la part équitable à 3–5 j (tableau « Rôles » ci-dessous). Détail : `regles/CHANGELOG.md`.
 - **Règles V2.3.1 (24/11, tag `regles-v2.3.1`)** : la commande prise n'est remplacée qu'à la fin du tour du joueur. Appli : Ticket promo utilisable à tout moment de son tour, commande en attente annulable (« Annuler la commande »).
 - **Règles V2.3.2 (24/11, tag `regles-v2.3.2`)** : l'Eau de lune valide la potion à la fin du tour (l'Alchimiste, avec Feu vif, tout de suite) ; cartes Eau de lune et Alchimiste refaites.
-- **Application web** (`app/`) : moteur V2.3.2, IA v2, plateau design (carrefour en début de tour, animation des attaques d'après le Duel de la maquette, marché qui se retourne quand on pioche), accueil, statistiques. Étape suivante : le serveur Cloudflare (Worker + Durable Object), puis le multijoueur.
+- **Application web** (`app/`) : moteur V2.3.2, IA v2, plateau design (carrefour en début de tour, marché qui se retourne quand on pioche), accueil, statistiques. Étape suivante : le serveur Cloudflare (Worker + Durable Object), puis le multijoueur.
+- **Animations d'attaque (25/11, fusionnées)** : flèche de visée, une animation par attaque d'après les storyboards de Vincent (Surchauffe, Souffle glacé : `AttaqueChaudron.tsx` ; Invisibilité : `AttaqueVol.tsx` ; Gobelin : `AttaqueGobelin.tsx`), défense de la cible et contre par Distraction (10 s chacun), éléments communs dans `DuelCommun.tsx`. Page de démonstration : `#anim` (`#anim/souffle`, `#anim/vol`, `#anim/gobelin`), avec un curseur pour figer un instant. Images : `docs/da/animations/`, découpées par `outils/decouper-attaques-chaudron.py`. Restent sur l'ancien Duel : protection permanente (Flamme éternelle, Corneille) et renvoi de la pleine lune.
 - **Direction artistique** (nouvelle branche `da/<sujet>` pour la suite) : règles de la série, prompts, cartes Rôle, avatars, Ingrédients, Objets, Commandes, dos des cartes, prix d'achat sur les Ingrédients, Objets et Sorts (pièces d'or dans `docs/da/pieces/`, lues par `outils/assembler-cartes.py`, chiffres pris dans `regles/donnees.json`), en cours sur le plateau. Fichiers dans `docs/da/`.
 - **À faire** :
   - cartes encore incomplètes : noms des 35 Commandes provisoires (« Commande N », à changer dans regles.md) et fond provisoire ;
