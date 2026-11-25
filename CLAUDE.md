@@ -35,6 +35,8 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 
 ## En ligne
 
+- **Jeu en ligne** : https://potion-kka.pages.dev (Cloudflare Pages, projet `potion`) ; serveur https://potion-serveur.foyer-vl.workers.dev (Worker `potion-serveur`, compte Cloudflare de Vincent, à côté du worker « budget-couple »). Mettre en ligne, depuis `app/` : `npm run deploy -w server` (serveur), `npm run deploy -w client` (site ; l'adresse du serveur est dans `app/client/.env.production`). Le déploiement se lance depuis le terminal de Vincent (permission refusée à Claude).
+
 - **Règles** (doc Claude, copie de `regles/regles.md`) : https://claude.ai/artifact/GMeaEbXixYrfDHfCSyLvg9 — à republier depuis regles.md après chaque changement de règle, jamais modifié à la main.
 - **Liste des cartes** (sheet Claude) : https://claude.ai/artifact/T2Dvnu9UvU8vsPRndrrssJ — à régénérer depuis `regles/donnees.json` et `regles/cartes.json`.
 - Ancien simulateur en ligne (https://claude.ai/artifact/Gm2gXMBAgyG4dRmr41ZbUb) : abandonné le 20/11 avec `engine.js`, ne plus le republier.
