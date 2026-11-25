@@ -168,3 +168,27 @@ describe('chat', () => {
     expect(m.t === 'lobby' && m.chat[0].text.length).toBe(300);
   });
 });
+
+describe('après la partie', () => {
+  it('retour au salon : mêmes places, nouvelle partie possible ; pas avant la fin', () => {
+    const { s, jetons } = salonAvec(['A', 'B'], 1);
+    expect(() => s.backToLobby(jetons[0])).toThrow(RuleError);
+    s.start(jetons[0], T0);
+    const rnd = xorshift(3);
+    let t = T0;
+    let n = 0;
+    while (s.state === 'playing' && n++ < 20000) {
+      t += 1000;
+      if (s.advance(t)) continue;
+      s.act(jetons[activeSeat(s.G!)], randomStep(s.G!, rnd).action, t);
+    }
+    expect(s.state).toBe('over');
+    s.backToLobby(jetons[1]);
+    expect(s.state).toBe('lobby');
+    expect(s.G).toBeNull();
+    expect(s.seats.map(x => x.kind)).toEqual(['human', 'human', 'ai']);
+    s.start(jetons[0], t);
+    expect(s.state).toBe('playing');
+    expect(s.G!.players.length).toBe(3);
+  });
+});

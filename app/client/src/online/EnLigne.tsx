@@ -170,7 +170,9 @@ export function EnLigne({ id }: { id: string }) {
         file.current = as.slice(1);
         if (as[0]) send({ t: 'act', action: as[0] });
       }}
-      onLeave={quitter}
+      // partie finie : on revient au salon (les mêmes places, une nouvelle partie se lance du salon)
+      onLeave={() => (msg.state === 'over' ? send({ t: 'retourSalon' }) : quitter())}
+      quitLabel="Retour au salon"
       overlay={<>{bandeau}{fil}</>}
     />
   );

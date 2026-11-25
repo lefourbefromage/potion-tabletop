@@ -51,6 +51,8 @@ export type PlateauProps = {
   onHold?: (hold: boolean) => void;
   /** quitter la partie (retour à l'accueil) */
   onLeave: () => void;
+  /** libellé du bouton de fin de partie, si différent de « Nouvelle partie » */
+  quitLabel?: string;
   /** en ligne : panneau de discussion et d'expulsion, à superposer au plateau */
   overlay?: React.ReactNode;
 };
@@ -806,7 +808,7 @@ export function Plateau(props: PlateauProps) {
             take={take} setTake={setTake} pick={pick} setPick={setPick}
             basket={basketT} clearBasket={() => setBasket([])} basketCost={basketCost} market={market}
             revealRole={revealRole} onRoleSeen={() => setSeenRoles(s => [...s, roleKey])}
-            onExport={solo?.onExport} onQuit={props.onLeave}
+            onExport={solo?.onExport} onQuit={props.onLeave} quitLabel={props.quitLabel}
           />
           {/* attaques : animation et réponse (défense, contre) */}
           <Duel V={V} viewer={viewer} prompt={myPrompt} act={act} onHold={setDuelHold} />

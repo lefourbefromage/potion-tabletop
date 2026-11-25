@@ -239,6 +239,22 @@ export class Salon {
     return false;
   }
 
+  /** Après une partie terminée : retour au salon d'attente. Les places restent ; les humains déconnectés sont retirés. */
+  backToLobby(token: string): void {
+    if (this.humanIndex(token) < 0) throw new RuleError("Vous n'êtes pas joueur de ce salon.");
+    if (this.state !== 'over') throw new RuleError("La partie n'est pas terminée.");
+    for (let i = this.seats.length - 1; i >= 0; i--) {
+      const s = this.seats[i];
+      if (s.kind === 'human' && !s.online) this.seats.splice(i, 1);
+    }
+    this.state = 'lobby';
+    this.G = null;
+    this.log = null;
+    this.bots.clear();
+    this.votes = {};
+    this.reaction = null;
+  }
+
   say(token: string, text: string, now: number): void {
     const seat = this.humanIndex(token);
     if (seat < 0) throw new RuleError('Vous n\'êtes pas joueur de ce salon.');

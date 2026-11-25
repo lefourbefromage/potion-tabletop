@@ -9,7 +9,9 @@ export type ClientMsg =
   | { t: 'start' }
   | { t: 'act'; action: Action }
   | { t: 'chat'; text: string }
-  | { t: 'kick'; seat: number };
+  | { t: 'kick'; seat: number }
+  /** après la partie : retour au salon d'attente, avec les mêmes places */
+  | { t: 'retourSalon' };
 
 export type PublicSeat = { seat: number; name: string; kind: 'human' | 'ai'; online: boolean };
 

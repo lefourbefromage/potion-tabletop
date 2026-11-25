@@ -27,6 +27,8 @@ type Props = {
   revealRole: boolean;
   onRoleSeen: () => void;
   onExport?: () => void;
+  /** libellé du bouton de fin de partie (« Nouvelle partie » par défaut) */
+  quitLabel?: string;
   onQuit: () => void;
 };
 
@@ -35,7 +37,7 @@ export function Dialogs(p: Props) {
   const me = V.players[p.viewer];
   const pr = p.prompt;
 
-  if (V.result) return <Fin V={V} onExport={p.onExport} onQuit={p.onQuit} />;
+  if (V.result) return <Fin V={V} onExport={p.onExport} onQuit={p.onQuit} label={p.quitLabel} />;
   if (p.revealRole && me.roles) return <PleineLune roles={me.roles} now={V.phase === V.config.fullMoon} onClose={p.onRoleSeen} />;
 
   if (pr) {
@@ -236,7 +238,7 @@ function PleineLune({ roles, now, onClose }: { roles: NonNullable<GameView['play
   );
 }
 
-function Fin({ V, onExport, onQuit }: { V: GameView; onExport?: () => void; onQuit: () => void }) {
+function Fin({ V, onExport, onQuit, label }: { V: GameView; onExport?: () => void; onQuit: () => void; label?: string }) {
   const rows = V.result!.slice().sort((a, b) => b.score - a.score);
   const winners = rows.filter(r => r.win).map(r => r.name);
   return (
@@ -262,7 +264,7 @@ function Fin({ V, onExport, onQuit }: { V: GameView; onExport?: () => void; onQu
         </div>
         <div className="ligne-btns droite">
           {onExport && <button type="button" className="btn" onClick={onExport}>Télécharger le journal</button>}
-          <button type="button" className="btn rouge" onClick={onQuit}>Nouvelle partie</button>
+          <button type="button" className="btn rouge" onClick={onQuit}>{label ?? 'Nouvelle partie'}</button>
         </div>
       </div>
     </>

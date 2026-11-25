@@ -89,6 +89,7 @@ export class Partie {
         case 'act': room.act(att.token ?? '', msg.action, now); break;
         case 'chat': room.say(att.token ?? '', msg.text, now); break;
         case 'kick': room.kick(att.token ?? '', msg.seat, now); break;
+        case 'retourSalon': room.backToLobby(att.token ?? ''); break;
         default: throw new RuleError('Message inconnu.');
       }
     } catch (e) {
