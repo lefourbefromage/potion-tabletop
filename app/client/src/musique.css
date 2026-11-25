@@ -1,0 +1,39 @@
+/* Lecteur de musique d'ambiance : petit bandeau fixe en bas à droite, discret */
+.musique {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(20, 16, 28, 0.82);
+  color: #e9dcc2;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  font-size: 13px;
+}
+.musique-bouton {
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #8a7a5c;
+  border-radius: 50%;
+  background: #2a2236;
+  color: #e9dcc2;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.musique-bouton:hover:not(:disabled) { background: #3a3050; }
+.musique-bouton:disabled { opacity: 0.4; cursor: default; }
+.musique-note { opacity: 0.7; }
+.musique-volume {
+  width: 96px;
+  margin: 0;
+  accent-color: #b08d4a;
+  cursor: pointer;
+}
+.musique-erreur { color: #e0a090; font-size: 12px; }
