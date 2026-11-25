@@ -1,0 +1,35 @@
+/* Pages du jeu en ligne : salon d'attente, bandeau de connexion, panneau joueurs et discussion. */
+.en-ligne-page { min-height: 100vh; padding: 32px; color: #EAD9B5; font-family: Alegreya, Georgia, serif; background: #1A1424; box-sizing: border-box; max-width: 760px; margin: 0 auto; }
+.en-ligne-page h1 { font-family: 'Pirata One', serif; font-weight: 400; color: #E3C27E; }
+.en-ligne-page code { word-break: break-all; font-size: 13px; }
+.en-ligne-page button { font: inherit; padding: 8px 14px; margin: 4px 6px 4px 0; border: 1px solid #C9A15A; background: #2A2236; color: #EAD9B5; border-radius: 6px; cursor: pointer; }
+.en-ligne-page button:disabled { opacity: 0.45; cursor: default; }
+.en-ligne-page button.primaire { background: #7A4E1E; }
+.en-ligne-page input { font: inherit; padding: 6px 8px; background: #120E1A; color: #EAD9B5; border: 1px solid #C9A15A; border-radius: 4px; }
+.en-ligne-statut { font-size: 13px; margin-bottom: 12px; color: #C9A15A; }
+.en-ligne-statut.coupe { color: #E0483A; }
+.en-ligne-erreur { background: #5A1E1E; border: 1px solid #E0483A; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; }
+.en-ligne-sieges { padding-left: 20px; line-height: 1.9; }
+.en-ligne-sieges small, .en-ligne-attente { color: #B9A88A; }
+.en-ligne-rejoindre label { display: block; margin-bottom: 8px; }
+.en-ligne-gerant { margin: 12px 0; }
+.en-ligne-quitter { margin-top: 12px; }
+.pastille { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #6BBF59; margin-right: 6px; }
+.pastille.coupe { background: #E0483A; }
+/* panneau joueurs et discussion : replié pendant la partie */
+.en-ligne-fil { position: fixed; right: 12px; bottom: 12px; z-index: 50; width: 300px; color: #EAD9B5; font-family: Alegreya, Georgia, serif; }
+.en-ligne-fil.ouvert { background: rgba(20, 16, 30, 0.94); border: 1px solid #C9A15A; border-radius: 8px; padding: 10px; max-height: 80vh; overflow: auto; }
+.en-ligne-fil-onglet { font: inherit; padding: 6px 12px; background: #2A2236; color: #EAD9B5; border: 1px solid #C9A15A; border-radius: 6px; cursor: pointer; }
+.en-ligne-fil-corps h3 { margin: 6px 0; font-size: 15px; color: #E3C27E; }
+.en-ligne-joueurs { list-style: none; padding: 0; margin: 0; }
+.en-ligne-joueurs li { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 14px; }
+.en-ligne-joueurs .nom { flex: 1; }
+.en-ligne-joueurs button { font: inherit; font-size: 12px; padding: 2px 6px; background: #2A2236; color: #EAD9B5; border: 1px solid #C9A15A; border-radius: 4px; cursor: pointer; }
+.en-ligne-chat { max-height: 180px; overflow-y: auto; font-size: 14px; background: #120E1A; border-radius: 4px; padding: 6px; }
+.en-ligne-chat p { margin: 3px 0; }
+.en-ligne-chat .vide { color: #8A7E68; }
+.en-ligne-saisie { display: flex; gap: 6px; margin-top: 6px; }
+.en-ligne-saisie input { flex: 1; min-width: 0; font: inherit; padding: 4px 6px; background: #120E1A; color: #EAD9B5; border: 1px solid #C9A15A; border-radius: 4px; }
+.en-ligne-saisie button { font: inherit; padding: 4px 8px; background: #2A2236; color: #EAD9B5; border: 1px solid #C9A15A; border-radius: 4px; cursor: pointer; }
+/* bandeau de connexion pendant la partie : en bas à gauche, sans gêner le plateau */
+.scene > .en-ligne-statut { position: fixed; left: 12px; bottom: 8px; z-index: 50; background: rgba(20, 16, 30, 0.8); padding: 2px 8px; border-radius: 4px; margin: 0; }

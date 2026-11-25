@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import {
   DEF_FOR, ROLE_NAME, SORT_NAME, buyPrice, cardName, cardPrice,
-  type Action, type GameState, type GameView, type Prompt,
+  type Action, type GameView, type Prompt,
 } from '@potion/rules';
 import { Carte } from './Carte';
 import type { CastParamsFn } from './Plateau';
@@ -10,7 +10,6 @@ import { ROLE_TEXT, SORT_TEXT, avatarSrc } from './texts';
 
 type Props = {
   V: GameView;
-  G: GameState;
   viewer: number;
   prompt: Prompt | null;
   sel: string[];
@@ -27,7 +26,7 @@ type Props = {
   market: boolean;
   revealRole: boolean;
   onRoleSeen: () => void;
-  onExport: () => void;
+  onExport?: () => void;
   onQuit: () => void;
 };
 
@@ -237,7 +236,7 @@ function PleineLune({ roles, now, onClose }: { roles: NonNullable<GameView['play
   );
 }
 
-function Fin({ V, onExport, onQuit }: { V: GameView; onExport: () => void; onQuit: () => void }) {
+function Fin({ V, onExport, onQuit }: { V: GameView; onExport?: () => void; onQuit: () => void }) {
   const rows = V.result!.slice().sort((a, b) => b.score - a.score);
   const winners = rows.filter(r => r.win).map(r => r.name);
   return (
@@ -262,7 +261,7 @@ function Fin({ V, onExport, onQuit }: { V: GameView; onExport: () => void; onQui
           ))}
         </div>
         <div className="ligne-btns droite">
-          <button type="button" className="btn" onClick={onExport}>Télécharger le journal</button>
+          {onExport && <button type="button" className="btn" onClick={onExport}>Télécharger le journal</button>}
           <button type="button" className="btn rouge" onClick={onQuit}>Nouvelle partie</button>
         </div>
       </div>

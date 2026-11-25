@@ -21,26 +21,38 @@ import { SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, type SortFam } from './text
 import './plateau.css';
 import './chaudron.css';
 
-export type PlateauProps = {
-  G: GameState;
-  viewer: number;
+/** Commandes réservées à la partie locale (un écran, plusieurs joueurs, IA réglables) */
+export type SoloControls = {
   seats: SeatKind[];
   follow: boolean;
-  error: string | null;
   speed: number;
   onSpeed: (ms: number) => void;
   onViewer: (s: number) => void;
   onFollow: (b: boolean) => void;
-  onAction: (a: Action) => void;
-  onActions: (as: Action[]) => void;
   onRandom: () => void;
   onUndo: () => void;
   onExport: () => void;
-  onQuit: () => void;
   onSeat: (seat: number, kind: SeatKind) => void;
   onTextView: () => void;
+};
+
+export type PlateauProps = {
+  /** ce que le joueur `viewer` a le droit de voir (viewFor, ou la vue reçue du serveur en ligne) */
+  V: GameView;
+  viewer: number;
+  /** vrai pour les sièges pilotés par l'ordinateur (affichage « IA ») */
+  ai: boolean[];
+  error: string | null;
+  onAction: (a: Action) => void;
+  onActions: (as: Action[]) => void;
+  /** partie locale seulement : absent en ligne */
+  solo?: SoloControls;
   /** une animation d'attaque se joue, ou la révélation du rôle est affichée : les IA attendent */
   onHold?: (hold: boolean) => void;
+  /** quitter la partie (retour à l'accueil) */
+  onLeave: () => void;
+  /** en ligne : panneau de discussion et d'expulsion, à superposer au plateau */
+  overlay?: React.ReactNode;
 };
 
 const W = 1440, H = 900;
@@ -131,9 +143,9 @@ function solveBrew(cmd: Command, ings: { id: string; f: Fam }[], o: {
 }
 
 export function Plateau(props: PlateauProps) {
-  const { G } = props;
-  const viewer = props.viewer < G.players.length ? props.viewer : 0;
-  const V = useMemo(() => viewFor(G, viewer), [G, viewer]);
+  const { V } = props;
+  const solo = props.solo;
+  const viewer = props.viewer < V.players.length ? props.viewer : 0;
   const C = V.config;
   const me = V.players[viewer];
   const hand = me.hand ?? [];
@@ -163,25 +175,25 @@ export function Plateau(props: PlateauProps) {
 
   type Vol = { id: number; cost: number; where: 'merchant' | 'magician' };
   const [vols, setVols] = useState<Vol[]>([]);
-  const vus = useRef(G.events.length);
-  useEffect(() => { vus.current = G.events.length; setVols([]); }, [viewer]);
+  const vus = useRef(V.events.length);
+  useEffect(() => { vus.current = V.events.length; setVols([]); }, [viewer]);
   useEffect(() => {
-    if (G.events.length < vus.current) { vus.current = G.events.length; return; } // annulation
+    if (V.events.length < vus.current) { vus.current = V.events.length; return; } // annulation
     const add: Vol[] = [];
-    for (let i = vus.current; i < G.events.length; i++) {
-      const e = G.events[i];
+    for (let i = vus.current; i < V.events.length; i++) {
+      const e = V.events[i];
       const d = e.data as { cost?: number; where?: 'merchant' | 'magician' } | undefined;
       if (e.type === 'buy' && e.seat === viewer && d?.cost && d.where) add.push({ id: i, cost: d.cost, where: d.where });
     }
-    vus.current = G.events.length;
+    vus.current = V.events.length;
     if (!add.length) return;
     setVols(v => [...v, ...add]);
     // pas de nettoyage au rendu suivant : les pièces doivent finir leur vol même si d'autres événements arrivent
     setTimeout(() => setVols(v => v.filter(x => !add.includes(x))), 2600);
-  }, [G.events.length]);
+  }, [V.events.length]);
 
   const resetUi = () => { setSel([]); setBasket([]); setTake(''); setPick([]); setTrCard(''); setEau(false); setPierrePL(false); setCauPick(null); };
-  useEffect(resetUi, [viewer, G.events.length]);
+  useEffect(resetUi, [viewer, V.events.length]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { resetUi(); setSettings(false); setShowChest(false); setShowBook(false); } };
     window.addEventListener('keydown', onKey);
@@ -210,7 +222,7 @@ export function Plateau(props: PlateauProps) {
   const brewing = free && !castCard && selIngs.length > 0;
   const attackMode = !!spell && isAttack(spell.k);
   const needCau = !!spell && NEED_CAULDRON.includes(spell.k);
-  const fouilleMax = isFullMoon(G) ? 2 : 1;
+  const fouilleMax = isFullMoon(V) ? 2 : 1;
 
   const castWith = (params: { target?: number; cauldron?: number; take?: string; give?: string[]; pick?: string[] }) => {
     if (archiCard) act({ type: 'archimage', cast: true, ...params });
@@ -226,9 +238,9 @@ export function Plateau(props: PlateauProps) {
   // La Boutique se rouvre le temps d'un Troc ou d'un Larcin, qui y prennent une carte.
   const lastMain = [...V.events].reverse().find(e => e.seat === V.current && (e.type === 'draw' || e.type === 'market'));
   const drewThisTurn = V.step === 'free' && lastMain?.type === 'draw';
-  const shopClosed = !shopsOpen(G) || drewThisTurn;
-  const boutiqueClosed = shopClosed && !(shopsOpen(G) && (spell?.k === 'troc' || myPrompt?.kind === 'larcin'));
-  const closedTxt = !shopsOpen(G) ? 'à la nouvelle lune' : 'ce tour-ci';
+  const shopClosed = !shopsOpen(V) || drewThisTurn;
+  const boutiqueClosed = shopClosed && !(shopsOpen(V) && (spell?.k === 'troc' || myPrompt?.kind === 'larcin'));
+  const closedTxt = !shopsOpen(V) ? 'à la nouvelle lune' : 'ce tour-ci';
 
   // chaudrons où poser une potion
   const usable = me.cauldrons.map((c, i) => (c.state === 'empty' && !c.usedThisTurn && (!c.emptiedThisTurn || V.alchiReuseLeft > 0) ? i : -1)).filter(i => i >= 0);
@@ -238,11 +250,11 @@ export function Plateau(props: PlateauProps) {
   // familles possibles : l'Alchimiste peut aussi transmuter en Légendaire (V2.3)
   const trFams: Fam[] = me.roles?.includes('alchimiste') && C.roles.alchiToL ? ['H', 'O', 'M', 'L'] : ['H', 'O', 'M'];
   // à la nouvelle lune, toute potion est déjà validée tout de suite : l'Eau n'apporte rien
-  const hasEau = hand.some(c => c.t === 'bonus' && c.k === 'eau') && shopsOpen(G);
+  const hasEau = hand.some(c => c.t === 'bonus' && c.k === 'eau') && shopsOpen(V);
   const forcedTr = trCard && selIngs.some(c => c.id === trCard) ? { card: trCard, to: trTo } : undefined;
   const joker = me.roles?.includes('necromancien') ? C.roles.necroJoker : 0;
   const solve = (cmd: Command) => solveBrew(cmd, selIngs, {
-    forced: forcedTr, canTransmute, fams: trFams, pierreOk: hasPierre && isFullMoon(G), pierreForced: pierrePL, joker,
+    forced: forcedTr, canTransmute, fams: trFams, pierreOk: hasPierre && isFullMoon(V), pierreForced: pierrePL, joker,
   });
   // recette encore atteignable avec cette sélection (mise en avant), sinon estompée
   const compatible = (cmd: Command) => {
@@ -279,7 +291,7 @@ export function Plateau(props: PlateauProps) {
   const tooMuchFor = (id: string) => !basket.includes(id) && costOf([...basket, id]) > me.gold;
   const toggleBasket = (id: string) => setBasket(b => (b.includes(id) ? b.filter(x => x !== id) : [...b, id]));
   // Ticket promo hors de l'action marché : on le sélectionne dans sa main, puis on clique sur un sort du magicien
-  const ticketTime = myTurn && (V.step === 'main' || V.step === 'free') && shopsOpen(G);
+  const ticketTime = myTurn && (V.step === 'main' || V.step === 'free') && shopsOpen(V);
   const ticketSel = ticketTime && selCards.length === 1 && isTicket(selCards[0]);
   // le Magicien se rouvre le temps d'un Ticket promo, qui y prend un sort
   const magicienClosed = shopClosed && !ticketSel;
@@ -326,7 +338,7 @@ export function Plateau(props: PlateauProps) {
     return (
       <Portrait
         key={'p' + seat} seat={seat} name={p.name} gold={p.gold} done={p.done} prestige={p.prestige} config={C} points={voirPoints || over} cote={cote}
-        active={!over && (V.current === seat || prompt?.seat === seat)} ai={props.seats[seat] !== 'human'}
+        active={!over && (V.current === seat || prompt?.seat === seat)} ai={props.ai[seat]}
         perms={p.perms.map(s => s.k)} roles={p.roles?.map(r => ROLE_NAME[r])}
         target={targetable} onClick={targetable ? () => castWith({ target: seat }) : undefined}
       />
@@ -488,6 +500,7 @@ export function Plateau(props: PlateauProps) {
 
   return (
     <div className="scene">
+      {props.overlay}
       <div className="scene-cadre" style={{ width: W * scale, height: H * scale }}>
         <div className={'planches' + (attackMode ? ' en-visee' : '')} ref={stageRef} style={{ transform: `scale(${scale})` }}>
 
@@ -496,7 +509,7 @@ export function Plateau(props: PlateauProps) {
           <header className="barre">
             <span className="tour">{over ? 'Partie terminée' : <>Tour de <b style={{ color: SEAT_COLOR[V.current % SEAT_COLOR.length] }}>{V.players[V.current].name}</b></>}</span>
             <div className="barre-lune">
-              <span className="phase">{PHASE_NAME[V.phase]}{isFullMoon(G) ? ' · sorts renforcés' : ''}{!shopsOpen(G) ? ' · marché fermé' : ''}</span>
+              <span className="phase">{PHASE_NAME[V.phase]}{isFullMoon(V) ? ' · sorts renforcés' : ''}{!shopsOpen(V) ? ' · marché fermé' : ''}</span>
               <div className="lunes" role="img" aria-label={`Phase de la lune : ${PHASE_NAME[V.phase]}`}>
                 {PHASE_NAME.slice(1).map((name, i) => (
                   <span key={i} title={name} className={'lune' + (i + 1 === V.phase ? ' cur' : '') + (i + 1 < V.phase ? ' passee' : '')}>
@@ -506,9 +519,9 @@ export function Plateau(props: PlateauProps) {
               </div>
             </div>
             <div className="barre-btns">
-              <button type="button" className="icone-btn" onClick={props.onUndo} title="Annuler (revient à la dernière action d'un humain)" aria-label="Annuler"><Icon k="undo" color="#E3C27E" /></button>
+              {solo && <button type="button" className="icone-btn" onClick={solo.onUndo} title="Annuler (revient à la dernière action d'un humain)" aria-label="Annuler"><Icon k="undo" color="#E3C27E" /></button>}
               <button type="button" className={'icone-btn' + (journal ? ' on' : '')} onClick={() => { setJournal(!journal); writePref('potion.journal', !journal); }} title="Journal" aria-label="Journal des actions"><Icon k="log" color="#E3C27E" /></button>
-              <button type="button" className={'icone-btn' + (settings ? ' on' : '')} onClick={() => setSettings(!settings)} title="Réglages de la partie" aria-label="Réglages"><Icon k="gear" color="#E3C27E" /></button>
+              {solo && <button type="button" className={'icone-btn' + (settings ? ' on' : '')} onClick={() => setSettings(!settings)} title="Réglages de la partie" aria-label="Réglages"><Icon k="gear" color="#E3C27E" /></button>}
             </div>
           </header>
 
@@ -574,7 +587,7 @@ export function Plateau(props: PlateauProps) {
           <section className={'etal boutique' + (market || myPrompt?.kind === 'larcin' || spell?.k === 'troc' ? ' actif' : '') + (boutiqueClosed ? ' retourne' : '')} aria-label={boutiqueClosed ? `Boutique fermée ${closedTxt}` : 'Boutique'}>
             <div className="etal-dos" aria-hidden="true"><span>Boutique</span><small>Fermée {closedTxt}</small></div>
             <h2>Boutique</h2>
-            {!shopsOpen(G) ? <p className="ferme">Fermée à la nouvelle lune</p> : (
+            {!shopsOpen(V) ? <p className="ferme">Fermée à la nouvelle lune</p> : (
               <div className="etal-grille">
                 {V.merchant.map(c => {
                   const price = myPrice(c);
@@ -594,7 +607,7 @@ export function Plateau(props: PlateauProps) {
           <section className={'etal magicien' + (market || ticketSel ? ' actif' : '') + (magicienClosed ? ' retourne' : '')} aria-label={magicienClosed ? `Magicien fermé ${closedTxt}` : 'Magicien'}>
             <div className="etal-dos" aria-hidden="true"><span>Magicien</span><small>Fermé {closedTxt}</small></div>
             <h2>Magicien</h2>
-            {!shopsOpen(G) ? <p className="ferme">Fermé à la nouvelle lune</p> : (
+            {!shopsOpen(V) ? <p className="ferme">Fermé à la nouvelle lune</p> : (
               <div className="etal-colonne">
                 {V.magician.map((c, i) => {
                   const price = myPrice(c);
@@ -734,7 +747,7 @@ export function Plateau(props: PlateauProps) {
             {myPrompt?.kind === 'larcin' && !revealRole && <button type="button" className="bouton" onClick={() => act({ type: 'larcin' })}>Ne rien prendre</button>}
             {myTurn && V.step === 'main' && <>
               <button type="button" className="bouton" onClick={() => act({ type: 'draw' })}>Piocher <small>{drawLabel}</small></button>
-              <button type="button" className="bouton" disabled={!shopsOpen(G) || noGold} title={noGold ? 'Vous n’avez pas d’or' : undefined} onClick={() => act({ type: 'market' })}>Aller au marché{noGold && shopsOpen(G) ? <small>pas d’or</small> : null}</button>
+              <button type="button" className="bouton" disabled={!shopsOpen(V) || noGold} title={noGold ? 'Vous n’avez pas d’or' : undefined} onClick={() => act({ type: 'market' })}>Aller au marché{noGold && shopsOpen(V) ? <small>pas d’or</small> : null}</button>
             </>}
             {market && (basket.length
               ? <button type="button" className="bouton" disabled={basketCost > me.gold} onClick={() => props.onActions([...basketT.map(b => ({ type: 'buy', card: b.id, ticket: b.ticket || undefined }) as Action), { type: 'endMarket' }])}>Acheter · {basketCost}</button>
@@ -753,13 +766,13 @@ export function Plateau(props: PlateauProps) {
           </div>
 
           {carrefour && (
-            <Carrefour board={V.board} players={V.players} drawLabel={drawLabel} marketOpen={shopsOpen(G)} noGold={noGold}
+            <Carrefour board={V.board} players={V.players} drawLabel={drawLabel} marketOpen={shopsOpen(V)} noGold={noGold}
               merchant={V.merchant} magician={V.magician} priceBadge={c => (myPrice(c) !== cardPrice(C, c) ? myPrice(c) : null)}
               onDraw={() => act({ type: 'draw' })} onMarket={() => act({ type: 'market' })} onClose={() => setCarrefourFerme(turnKey)} />
           )}
 
           {/* ===== Barres contextuelles : brassage, sort ===== */}
-          {brewing && (canTransmute || hasEau || (hasPierre && isFullMoon(G)) || usable.length > 1) && (
+          {brewing && (canTransmute || hasEau || (hasPierre && isFullMoon(V)) || usable.length > 1) && (
             <div className="barre-ctx">
               <b>Brassage</b>
               {usable.length > 1 && <span>chaudron {brewCau + 1} <small>(cliquez sur un chaudron pour changer)</small></span>}
@@ -773,7 +786,7 @@ export function Plateau(props: PlateauProps) {
                 </span>
               )}
               {hasEau && <label title={me.roles?.includes('alchimiste') ? 'Feu vif : validée tout de suite, le chaudron resert aussitôt' : 'Validée à la fin de votre tour, sans décoction'}><input type="checkbox" checked={eau} onChange={e => setEau(e.target.checked)} /> Eau de lune <small>({me.roles?.includes('alchimiste') ? 'validée tout de suite' : 'validée en fin de tour'})</small></label>}
-              {hasPierre && isFullMoon(G) && <label><input type="checkbox" checked={pierrePL} onChange={e => setPierrePL(e.target.checked)} /> Pierre : 1 ingrédient en moins</label>}
+              {hasPierre && isFullMoon(V) && <label><input type="checkbox" checked={pierrePL} onChange={e => setPierrePL(e.target.checked)} /> Pierre : 1 ingrédient en moins</label>}
             </div>
           )}
           {spell && !attackMode && !archiCard && spell.k !== 'fouille' && (
@@ -789,11 +802,11 @@ export function Plateau(props: PlateauProps) {
 
           {/* ===== Fenêtres ===== */}
           <Dialogs
-            V={V} G={G} viewer={viewer} prompt={duelPrompt || myPrompt?.kind === 'genie' || myPrompt?.kind === 'stagiaire' ? null : myPrompt} sel={sel} act={act} castWith={castWith} spellParams={spellParams}
+            V={V} viewer={viewer} prompt={duelPrompt || myPrompt?.kind === 'genie' || myPrompt?.kind === 'stagiaire' ? null : myPrompt} sel={sel} act={act} castWith={castWith} spellParams={spellParams}
             take={take} setTake={setTake} pick={pick} setPick={setPick}
             basket={basketT} clearBasket={() => setBasket([])} basketCost={basketCost} market={market}
             revealRole={revealRole} onRoleSeen={() => setSeenRoles(s => [...s, roleKey])}
-            onExport={props.onExport} onQuit={props.onQuit}
+            onExport={solo?.onExport} onQuit={props.onLeave}
           />
           {/* attaques : animation et réponse (défense, contre) */}
           <Duel V={V} viewer={viewer} prompt={myPrompt} act={act} onHold={setDuelHold} />
@@ -865,32 +878,32 @@ export function Plateau(props: PlateauProps) {
             </div>
           )}
 
-          {settings && (
+          {settings && solo && (
             <div className="popover reglages">
               <div className="popover-tete"><b>Réglages de la partie</b><button type="button" className="btn" onClick={() => setSettings(false)}>Fermer</button></div>
               <label>Voir en tant que{' '}
-                <select value={viewer} onChange={e => props.onViewer(+e.target.value)}>
-                  {V.players.map(p => <option key={p.seat} value={p.seat}>{p.name}{props.seats[p.seat] !== 'human' ? ' (IA)' : ''}</option>)}
+                <select value={viewer} onChange={e => solo?.onViewer(+e.target.value)}>
+                  {V.players.map(p => <option key={p.seat} value={p.seat}>{p.name}{solo?.seats[p.seat] !== 'human' ? ' (IA)' : ''}</option>)}
                 </select>
               </label>
-              <label><input type="checkbox" checked={props.follow} onChange={e => props.onFollow(e.target.checked)} /> suivre le joueur actif</label>
+              <label><input type="checkbox" checked={solo?.follow} onChange={e => solo?.onFollow(e.target.checked)} /> suivre le joueur actif</label>
               <label><input type="checkbox" checked={voirPoints} onChange={e => { setVoirPoints(e.target.checked); writePref('potion.voirPoints', e.target.checked); }} /> voir les points des adversaires</label>
               <label>Vitesse des IA{' '}
-                <select value={props.speed} onChange={e => props.onSpeed(+e.target.value)}>
+                <select value={solo?.speed} onChange={e => solo?.onSpeed(+e.target.value)}>
                   <option value={1200}>lente</option><option value={300}>normale</option><option value={30}>rapide</option>
                 </select>
               </label>
               <div className="sieges">
-                {V.players.map(p => <label key={p.seat}><span>{p.name}</span><SeatSelect value={props.seats[p.seat]} onChange={k => props.onSeat(p.seat, k)} /></label>)}
+                {V.players.map(p => <label key={p.seat}><span>{p.name}</span><SeatSelect value={solo?.seats[p.seat]!} onChange={k => solo?.onSeat(p.seat, k)} /></label>)}
               </div>
               <div className="ligne-btns">
-                <button type="button" className="btn" onClick={props.onRandom} title="Joue une action au hasard pour le joueur qui doit agir">Coup au hasard</button>
-                <button type="button" className="btn" onClick={props.onUndo}>Annuler</button>
-                <button type="button" className="btn" onClick={props.onExport}>Exporter le journal</button>
+                <button type="button" className="btn" onClick={solo?.onRandom} title="Joue une action au hasard pour le joueur qui doit agir">Coup au hasard</button>
+                <button type="button" className="btn" onClick={solo?.onUndo}>Annuler</button>
+                <button type="button" className="btn" onClick={solo?.onExport}>Exporter le journal</button>
               </div>
               <div className="ligne-btns">
-                <button type="button" className="btn" onClick={props.onTextView}>Vue texte</button>
-                <button type="button" className="btn rouge" onClick={props.onQuit}>Quitter la partie</button>
+                <button type="button" className="btn" onClick={solo?.onTextView}>Vue texte</button>
+                <button type="button" className="btn rouge" onClick={props.onLeave}>Quitter la partie</button>
               </div>
             </div>
           )}

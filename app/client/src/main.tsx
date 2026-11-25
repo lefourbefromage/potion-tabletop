@@ -1,7 +1,26 @@
 import { createRoot } from 'react-dom/client';
+import { useEffect, useState } from 'react';
 import { App } from './App';
 import { DemoAnim } from './plateau/DemoAnim';
+import { EnLigne } from './online/EnLigne';
 import './style.css';
 
-// #anim/… : page de démonstration des animations d'attaque
-createRoot(document.getElementById('root')!).render(location.hash.startsWith('#anim') ? <DemoAnim /> : <App />);
+const SALON = '#/salon/';
+
+// Adresse (#) : #anim… page de démonstration des animations ; #/salon/<id> : jeu en ligne ; sinon l'accueil local.
+// La musique d'ambiance reste sur toutes les pages.
+function Racine() {
+  const [h, setH] = useState(location.hash);
+  useEffect(() => {
+    const f = () => setH(location.hash);
+    window.addEventListener('hashchange', f);
+    return () => window.removeEventListener('hashchange', f);
+  }, []);
+  if (h.startsWith('#anim')) return <DemoAnim />;
+  if (h.startsWith(SALON)) return <EnLigne key={h} id={h.slice(SALON.length)} />;
+  return <App />;
+}
+
+createRoot(document.getElementById('root')!).render(
+  <Racine />,
+);
