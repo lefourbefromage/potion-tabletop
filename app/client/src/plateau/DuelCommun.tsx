@@ -186,14 +186,18 @@ export function CarteAttaque({ k, clock, A, D, defense, blocked, eteint, fadeOnB
 /**
  * La carte de défense : en bas pour la cible dès l'attente (10 s pour cliquer). Jouée, elle se pose (à droite par défaut) :
  * au moment de la décision, ou dès qu'elle est jouée si l'attaquant peut contrer (Dd). Contrée par Distraction, elle brûle.
- * Défense non jouée : elle redescend.
+ * Défense non jouée : elle redescend. Protection permanente (Flamme éternelle, Corneille à 3 yeux) : elle arrive et se pose
+ * comme une défense jouée, sans rien à cliquer.
  */
-export function CarteDefense({ k, faces, defense, clock, askAt, D, Dd, Dc, outcome, used, eteint, answer, left, pose }: {
+export function CarteDefense({ k, faces: vuCible, defense, clock, askAt, D, Dd, Dc, outcome, used, eteint, answer, left, pose, perm }: {
   k: AttackKind; faces: boolean; defense: boolean; clock: number; askAt: number; D: number | null; Dd: number | null; Dc: number | null;
   outcome: ScOutcome; used: boolean; eteint: boolean; answer?: DuelAnswer; left: number | null;
+  /** protection permanente de la cible, à la place de la défense de sa main */
+  perm?: SortKind;
   /** où la carte va quand elle est jouée (décalage depuis sa place en bas, échelle, rotation) ; par défaut, à droite */
   pose?: { dx: number; dy: number; s: number; r: number };
 }) {
+  const faces = vuCible && !perm;
   const blocked = outcome === 'blocked' && D != null, hit = outcome === 'hit' && D != null;
   const poseAt = Dd ?? (blocked ? D : null);
   const posed = poseAt != null && clock >= poseAt;
@@ -207,7 +211,7 @@ export function CarteDefense({ k, faces, defense, clock, askAt, D, Dd, Dc, outco
       style={pose ? { ['--def-dx' as string]: `${pose.dx}px`, ['--def-dy' as string]: `${pose.dy}px`, ['--def-s' as string]: pose.s, ['--def-r' as string]: `${pose.r}deg` } : undefined}>
       <div className={'sc-def-carte' + (left != null ? ' sc-def-clic' : '') + (burnAt != null && clock >= burnAt ? ' sc-def-brule' : '')}
         data-t0={burnAt ?? 0} onClick={left != null ? () => answer!.onAnswer(answer!.card.id) : undefined}>
-        <Carte face={answer?.card ?? sortFace(DEF_FOR[k])} w={230} />
+        <Carte face={perm ? sortFace(perm) : answer?.card ?? sortFace(DEF_FOR[k])} w={230} />
       </div>
       {left != null && (
         <>

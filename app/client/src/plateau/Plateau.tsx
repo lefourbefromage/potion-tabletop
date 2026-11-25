@@ -305,7 +305,7 @@ export function Plateau(props: PlateauProps) {
   else if (spell && attackMode) hint = { text: `${SORT_NAME[spell.k]} : cliquez sur ${needCau ? 'un chaudron en décoction' : 'un adversaire'} · Échap pour annuler`, col: '#E0483A' };
   else if (spell?.k === 'troc') hint = { text: 'Troc : cliquez sur un objet de la boutique ; les autres cartes sélectionnées servent de paiement', col: '#C9A15A' };
   else if (spell?.k === 'fouille') hint = { text: 'Fouille : choisissez dans la défausse', col: '#C9A15A' };
-  else if (free && V.spellUsed && selCards.some(c => c.t === 'sort') && !selIngs.length) hint = { text: 'Vous avez déjà lancé votre sort ce tour-ci', col: '#E0483A' };
+  else if (free && V.spellUsed && selCards.some(c => c.t === 'sort' && !(archimage && !inBook(c))) && !selIngs.length) hint = { text: 'Vous avez déjà lancé votre sort ce tour-ci', col: '#E0483A' };
   else if (brewing) hint = { text: me.cauldrons.some(c => c.state === 'pending') ? 'Cliquez sur votre chaudron en attente pour le compléter' : 'Les commandes possibles avec ces ingrédients sont mises en avant ; cliquez sur celle qui brille (recette complète)', col: '#2E86A6' };
   else if (ticketSel) hint = { text: 'Ticket promo : cliquez sur un sort du magicien pour le prendre gratuitement · Échap pour annuler', col: '#C9A15A' };
   else if (market && tickets > 0) hint = { text: 'Cliquez sur les cartes des étals ; votre Ticket promo paiera le sort le plus cher du panier', col: '#C9A15A' };
@@ -463,7 +463,8 @@ export function Plateau(props: PlateauProps) {
     if (myPrompt?.kind === 'counter' && c.t === 'sort' && c.k === 'distraction') return 'glow';
     if (sel.includes(c.id)) return 'sel';
     // sort du tour déjà lancé : les autres sorts sont grisés (la Glaneuse peut encore les revendre)
-    if (free && V.spellUsed && c.t === 'sort') return 'dim';
+    // (l'Archimage peut encore inscrire dans son grimoire ceux qui n'y sont pas)
+    if (free && V.spellUsed && c.t === 'sort' && !(archimage && !inBook(c))) return 'dim';
     return '';
   };
   const handClickable = free || !!discardPrompt || (myTurn && glaneuse) || archiCard?.k === 'troc';
@@ -715,7 +716,15 @@ export function Plateau(props: PlateauProps) {
           {/* ===== Mon rôle ===== */}
           <div className="mon-role">
             {me.roles?.length
-              ? me.roles.map((r, i) => <Carte key={r} face={{ t: 'role', role: r }} w={me.roles!.length > 1 ? 96 : 112} className="zoom-haut" style={{ position: 'absolute', left: i * 26, top: i * 10 }} />)
+              ? me.roles.length > 1
+                // deux rôles (2 et 3 joueurs) : chaque carte a une zone de survol fixe, qui ne bouge pas quand la carte grandit
+                // (sinon la carte agrandie quitte la souris, qui tombe sur l'autre carte, et le survol clignote)
+                ? me.roles.map((r, i) => (
+                    <div key={r} className="role-zone" style={{ left: i * 30, top: i * 14, width: 90, height: Math.round(90 * 1.4) }}>
+                      <Carte face={{ t: 'role', role: r }} w={90} />
+                    </div>
+                  ))
+                : <Carte face={{ t: 'role', role: me.roles[0] }} w={112} className="zoom-haut" style={{ position: 'absolute' }} />
               : <Carte face={{ t: 'roleBack' }} w={112} title="Rôle secret tiré à la pleine lune" />}
             {radine && (
               <button type="button" className="coffre-btn" onClick={() => setShowChest(!showChest)} title="Coffre de la Radine">

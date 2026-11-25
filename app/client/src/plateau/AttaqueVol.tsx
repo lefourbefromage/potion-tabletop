@@ -10,7 +10,7 @@
 // – un rayon lumineux clignote puis éclaire le voleur, qui devient visible et fuit par le haut (« Aucun effet »).
 // Horloge, avatars, cartes d'attaque et de défense : DuelCommun.tsx.
 import { type CSSProperties } from 'react';
-import { cardName, type Card } from '@potion/rules';
+import { cardName, type Card, type SortKind } from '@potion/rules';
 import { Carte, type CardFace } from './Carte';
 import { AV, AV_L, AV_Y, Avatars, CarteAttaque, CarteContre, CarteDefense, Yeux, titreAttente, HIDDEN, TC, Titre, useDuelTimeline, type Contre, type DuelAnswer, type ScOutcome } from './DuelCommun';
 
@@ -51,6 +51,8 @@ type Props = {
   /** graine pour choisir les cartes tirées (affichage seulement : le moteur a déjà tiré) */
   seed: number;
   defense: boolean;
+  /** la cible a une protection permanente (Flamme éternelle, Corneille à 3 yeux) : elle se pose comme une défense */
+  perm?: SortKind;
   outcome: ScOutcome;
   /** vu par la cible (sa carte de défense en bas) */
   faces: boolean;
@@ -193,7 +195,7 @@ export function AttaqueVol(p: Props) {
       )}
 
       <CarteAttaque k="invisibilite" clock={clock} A={A} D={D} defense={defense} blocked={blocked} eteint={eteint} />
-      <CarteDefense k="invisibilite" faces={faces} defense={defense} clock={clock} askAt={askAt} D={D} Dd={Dd} Dc={Dc} used={!!p.contre?.used} outcome={outcome} eteint={eteint} answer={answer} left={left} />
+      <CarteDefense k="invisibilite" faces={faces} defense={defense} clock={clock} askAt={askAt} D={D} Dd={Dd} Dc={Dc} used={!!p.contre?.used} outcome={outcome} eteint={eteint} answer={answer} left={left} perm={p.perm} />
       <CarteContre contre={p.contre} left={contreLeft} />
       <Yeux clock={clock} Dc={Dc} used={!!p.contre?.used} />
       <Titre title={title} sub={title === voleTxt && noms.length ? noms.join(' et ') : undefined} />

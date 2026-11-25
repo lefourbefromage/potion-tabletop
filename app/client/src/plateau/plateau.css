@@ -194,6 +194,11 @@
 .tri-main.on .tri-switch::after { transform: translateX(12px); }
 .main-vide { position: absolute; top: 60px; text-align: center; font-family: var(--titre); font-size: 22px; color: rgba(241,232,212,.6); }
 .mon-role { position: absolute; left: 1040px; top: 706px; width: 120px; height: 184px; z-index: 9; }
+.role-zone { position: absolute; }
+.role-zone > .carte { pointer-events: none; transition: transform .15s ease; }
+.role-zone:hover { z-index: 40; }
+.role-zone:hover > .carte { transform: translateY(-120px) scale(1.4); }
+.en-visee .role-zone:hover > .carte { transform: none; }
 .coffre-btn { position: absolute; left: -8px; top: -12px; display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px; border-radius: 999px; border: 2px solid var(--nuit-2); background: var(--or); color: var(--nuit-2); font-weight: 800; font-size: 13px; cursor: pointer; z-index: 2; }
 .actions-btns { position: absolute; left: 1160px; top: 690px; display: flex; flex-direction: column; gap: 4px; z-index: 9; }
 .actions-btns.dessus { z-index: 46; }
@@ -386,8 +391,6 @@
 .fleche-pointilles { stroke: #FFD7A8; stroke-width: 3; stroke-dasharray: 2 16; animation: fleche-flux .5s linear infinite; }
 .fleche-attaque .fleche-pointe { fill: #E0483A; stroke: #1B2233; stroke-width: 3; }
 .fleche-attaque .fleche-source { fill: rgba(224,72,58,.35); stroke: #E0483A; stroke-width: 3; animation: fleche-pouls 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-.fleche-viseur circle, .fleche-viseur path { stroke: #FFE3B8; stroke-width: 4; }
-.fleche-viseur { animation: fleche-tourne 2.4s linear infinite; transform-box: fill-box; transform-origin: center; }
 .fleche-attaque.verrou .fleche-corps { stroke: #FF6A4D; }
 .fleche-attaque.verrou .fleche-pointe { fill: #FF6A4D; }
 .fleche-attaque.verrou .fleche-halo { stroke: rgba(255,106,77,.85); stroke-width: 28; }
@@ -402,5 +405,4 @@
 .portrait.cible:hover .portrait-rond { box-shadow: 0 0 0 3px var(--nuit-2), 0 0 34px 12px rgba(255,106,77,.95); }
 @keyframes fleche-flux { to { stroke-dashoffset: -18; } }
 @keyframes fleche-pouls { 50% { transform: scale(1.35); } }
-@keyframes fleche-tourne { to { transform: rotate(90deg); } }
-@media (prefers-reduced-motion: reduce) { .fleche-pointilles, .fleche-source, .fleche-viseur { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fleche-pointilles, .fleche-source { animation: none; } }

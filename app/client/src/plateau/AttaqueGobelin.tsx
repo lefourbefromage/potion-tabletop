@@ -6,6 +6,7 @@
 // gobelin arrive d'en haut à droite et rebondit dessus (« Vol bloqué ! »).
 // Horloge, avatars, cartes d'attaque et de défense : DuelCommun.tsx.
 import { type CSSProperties } from 'react';
+import type { SortKind } from '@potion/rules';
 import { AV, AV_L, AV_Y, Avatars, CarteAttaque, CarteContre, CarteDefense, Yeux, titreAttente, TC, Titre, useDuelTimeline, type Contre, type DuelAnswer, type ScOutcome } from './DuelCommun';
 
 /** Minutage propre au Gobelin (ms, depuis la décision D). */
@@ -34,6 +35,8 @@ type Props = {
   /** pièces volées (0 si la cible n'avait rien) */
   n: number;
   defense: boolean;
+  /** la cible a une protection permanente (Flamme éternelle, Corneille à 3 yeux) : elle se pose comme une défense */
+  perm?: SortKind;
   outcome: ScOutcome;
   faces: boolean;
   answer?: DuelAnswer;
@@ -96,7 +99,7 @@ export function AttaqueGobelin(p: Props) {
       )}
 
       <CarteAttaque k="gobelin" clock={clock} A={A} D={D} defense={defense} blocked={blocked} eteint={false} fadeOnBlock />
-      <CarteDefense k="gobelin" faces={faces} defense={defense} clock={clock} askAt={askAt} D={D} Dd={Dd} Dc={Dc} used={!!p.contre?.used} outcome={outcome} eteint={false}
+      <CarteDefense k="gobelin" faces={faces} defense={defense} clock={clock} askAt={askAt} D={D} Dd={Dd} Dc={Dc} used={!!p.contre?.used} outcome={outcome} eteint={false} perm={p.perm}
         answer={answer} left={left} pose={POSE_DEF} />
       <CarteContre contre={p.contre} left={contreLeft} />
       <Yeux clock={clock} Dc={Dc} used={!!p.contre?.used} />

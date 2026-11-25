@@ -59,15 +59,6 @@ export function FlecheAttaque({ from, stage, scale }: {
       <g transform={`translate(${to.x} ${to.y}) rotate(${ang})`}>
         <path className="fleche-pointe" d={`M 0 0 L ${-HEAD} ${-HEAD * 0.62} L ${-HEAD * 0.72} 0 L ${-HEAD} ${HEAD * 0.62} Z`} />
       </g>
-      {onTarget && (
-        <g transform={`translate(${to.x} ${to.y})`}>
-          {/* la rotation se fait sur ce groupe intérieur, autour de son propre centre */}
-          <g className="fleche-viseur">
-            <circle r={26} />
-            <path d="M -36 0 H -18 M 18 0 H 36 M 0 -36 V -18 M 0 18 V 36" />
-          </g>
-        </g>
-      )}
     </svg>
   );
 }

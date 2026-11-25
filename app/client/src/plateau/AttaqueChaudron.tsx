@@ -15,7 +15,7 @@
 // l'Allume-feu, un jet de feu fait fondre la glace.
 // Puis tout s'efface. Horloge, avatars, cartes d'attaque et de défense : DuelCommun.tsx.
 import { type CSSProperties } from 'react';
-import { FAM_NAME, type Card, type Command } from '@potion/rules';
+import { FAM_NAME, type Card, type Command, type SortKind } from '@potion/rules';
 import { Carte, type CardFace } from './Carte';
 import { AV, AV_R, AV_Y, Avatars, CarteAttaque, CarteContre, CarteDefense, Yeux, titreAttente, HIDDEN, TC, Titre, useDuelTimeline, type Contre, type DuelAnswer, type ScOutcome } from './DuelCommun';
 
@@ -61,6 +61,8 @@ type Props = {
   faces: boolean;
   /** la cible a de quoi se défendre */
   defense: boolean;
+  /** la cible a une protection permanente (Flamme éternelle, Corneille à 3 yeux) : elle se pose comme une défense */
+  perm?: SortKind;
   outcome: ScOutcome;
   /** la cible, c'est moi et je dois répondre : ma carte de défense */
   answer?: DuelAnswer;
@@ -175,7 +177,7 @@ export function AttaqueChaudron(p: Props) {
       {blocked && clock >= D! + T.givre && <img className={'sc-givre' + (gel ? ' sc-jet-feu' : '')} src={gel ? '/img/duel/jet-feu.webp' : '/img/duel/souffle.webp'} alt="" data-t0={D! + T.givre} />}
 
       <CarteAttaque k={k} clock={clock} A={A} D={D} defense={defense} blocked={blocked} eteint={eteint} />
-      <CarteDefense k={k} faces={faces} defense={defense} clock={clock} askAt={askAt} D={D} Dd={Dd} Dc={Dc} used={!!p.contre?.used} outcome={outcome} eteint={eteint} answer={answer} left={left} />
+      <CarteDefense k={k} faces={faces} defense={defense} clock={clock} askAt={askAt} D={D} Dd={Dd} Dc={Dc} used={!!p.contre?.used} outcome={outcome} eteint={eteint} answer={answer} left={left} perm={p.perm} />
       <CarteContre contre={p.contre} left={contreLeft} />
       <Yeux clock={clock} Dc={Dc} used={!!p.contre?.used} />
       <Titre title={title} sub={title === perduTxt ? perdus.join(' et ') : undefined} />

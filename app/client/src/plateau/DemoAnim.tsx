@@ -2,7 +2,7 @@
 // sur un plateau vide, pour les régler une par une sans monter une partie. Curseur « instant » : fige l'animation.
 // Vu par la cible : c'est vous qui cliquez (ou non) sur la défense ; vu par l'attaquant : c'est vous qui contrez.
 import { useEffect, useState } from 'react';
-import type { Card, Command } from '@potion/rules';
+import type { Card, Command, SortKind } from '@potion/rules';
 import { AttaqueChaudron, T, finApres, type AttaqueChaudronKind } from './AttaqueChaudron';
 import { AttaqueVol, TV } from './AttaqueVol';
 import { AttaqueGobelin, finGobelin } from './AttaqueGobelin';
@@ -18,11 +18,14 @@ type Kind = AttaqueChaudronKind | 'invisibilite' | 'gobelin' | 'genie' | 'stagia
 const sortCard = (k: string) => ({ t: 'sort', k, id: 'demo-' + k } as Card);
 const DEFENSE: Record<Kind, Card> = { surchauffe: sortCard('souffle'), souffle: sortCard('parefeu'), invisibilite: sortCard('detection'), gobelin: sortCard('parchemin'), genie: sortCard('parchemin'), stagiaire: sortCard('parchemin') };
 const DISTRACTION = sortCard('distraction');
-type Scenario = 'sans' | 'refus' | 'defense' | 'contre' | 'contre-refus';
+type Scenario = 'sans' | 'refus' | 'defense' | 'contre' | 'contre-refus' | 'perm' | 'perm-contre';
 const NOMS: Record<Scenario, string> = {
   sans: 'sans défense possible', refus: 'défense possible, refusée', defense: 'défense jouée',
   contre: 'défense jouée, contrée (Distraction)', 'contre-refus': 'défense jouée, contre possible refusé',
+  perm: 'protection permanente', 'perm-contre': 'protection permanente, contrée (Distraction)',
 };
+// protection permanente de la cible (la Surchauffe n'en a pas)
+const PERM: Partial<Record<Kind, SortKind>> = { souffle: 'flamme', invisibilite: 'corneille', gobelin: 'corneille' };
 const ATTAQUES: Record<Kind, string> = { surchauffe: 'Surchauffe', souffle: 'Souffle glacé', invisibilite: 'Invisibilité (vol)', gobelin: 'Gobelin', genie: 'Génie en bouteille', stagiaire: 'Assistant stagiaire' };
 const ATTENTE = 2500;  // celui qu'on ne joue pas « réfléchit » ce temps-là
 const ATTENTE_CONTRE = 2000;
@@ -52,8 +55,9 @@ export function DemoAnim() {
   }, []);
 
   const defense = sc !== 'sans';
-  const contrePossible = sc === 'contre' || sc === 'contre-refus';
-  const finale: ScOutcome = sc === 'defense' || sc === 'contre-refus' ? 'blocked' : 'hit';
+  const isPerm = (sc === 'perm' || sc === 'perm-contre') && !!PERM[k];
+  const contrePossible = sc === 'contre' || sc === 'contre-refus' || sc === 'perm-contre';
+  const finale: ScOutcome = sc === 'defense' || sc === 'contre-refus' || sc === 'perm' ? 'blocked' : 'hit';
 
   // la cible (ou l'attaquant) qu'on ne joue pas répond tout seul
   const contrer = (oui: boolean) => { if (oui) { setContree(true); setOutcome('hit'); } else setOutcome('blocked'); };
@@ -62,15 +66,15 @@ export function DemoAnim() {
     if (contrePossible) setDefJouee(true); else setOutcome('blocked');
   };
   useEffect(() => {
-    if (!defense || cible || at != null) return;
+    if (!defense || isPerm || cible || at != null) return;
     const t = setTimeout(() => defendre(sc !== 'refus'), minDecision(true) + ATTENTE);
     return () => clearTimeout(t);
   }, [run, sc, cible, at != null]);
   useEffect(() => {
     if (!defJouee || !cible || at != null) return;
-    const t = setTimeout(() => contrer(sc === 'contre'), ATTENTE_CONTRE);
+    const t = setTimeout(() => contrer(sc === 'contre' || sc === 'perm-contre'), ATTENTE_CONTRE);
     return () => clearTimeout(t);
-  }, [defJouee]);
+  }, [defJouee, run]);
   useEffect(() => {
     if (k !== 'stagiaire' || cible || at != null) return;
     const t = setTimeout(() => setStKept([1, 3]), TSt.choixMin + ATTENTE);
@@ -80,19 +84,20 @@ export function DemoAnim() {
 
   // l'issue repart de zéro à chaque lecture (avant le rendu, pour que l'animation ne voie jamais l'ancienne)
   const rejouer = (s2: Scenario = sc) => {
-    setAt(null); setFini(false); setDefJouee(false); setContree(false); setGeChoix('pending'); setStKept(null);
-    setOutcome(s2 === 'sans' ? 'hit' : 'pending'); setRun(r => r + 1);
+    // protection permanente : elle est là dès le début (bloque tout de suite, ou l'attaquant peut contrer)
+    setAt(null); setFini(false); setDefJouee(s2 === 'perm-contre'); setContree(false); setGeChoix('pending'); setStKept(null);
+    setOutcome(s2 === 'sans' ? 'hit' : s2 === 'perm' ? 'blocked' : 'pending'); setRun(r => r + 1);
   };
 
   // instant figé (curseur) : tout est calculé d'après le scénario
-  const defenseAt = minDecision(true) + ATTENTE;
-  const decideAt = contrePossible ? defenseAt + TC.contreMin + ATTENTE_CONTRE : minDecision(defense) + (defense ? ATTENTE : 0);
+  const defenseAt = minDecision(true) + (isPerm ? 0 : ATTENTE);
+  const decideAt = contrePossible ? defenseAt + TC.contreMin + ATTENTE_CONTRE : minDecision(defense) + (defense && !isPerm ? ATTENTE : 0);
   const frozen = at != null;
   const o: ScOutcome = frozen ? (defense && at < decideAt ? 'pending' : finale) : outcome;
   const played = frozen ? contrePossible && at >= defenseAt : defJouee;
   const used = frozen ? sc === 'contre' && at >= decideAt : contree;
 
-  const answer: DuelAnswer | undefined = cible && defense && !frozen && outcome === 'pending' && !defJouee
+  const answer: DuelAnswer | undefined = cible && defense && !isPerm && !frozen && outcome === 'pending' && !defJouee
     ? { card: DEFENSE[k], onAnswer: c => defendre(!!c) } : undefined;
   const contre: Contre = {
     possible: contrePossible, played, used, attackerName: 'Merlin',
@@ -114,7 +119,7 @@ export function DemoAnim() {
   const key = `${k}${run}${cible}${pl}${sc}${frozen}`;
   const common = {
     attacker: 0, target: 2, targetName: 'Lisa', faces: cible, defense, outcome: o,
-    answer, contre, onDone: () => setFini(true), at: at ?? undefined, decideAt, defenseAt,
+    answer, contre, onDone: () => setFini(true), at: at ?? undefined, decideAt, defenseAt, perm: isPerm ? PERM[k] : undefined,
   };
 
   return (
@@ -146,7 +151,7 @@ export function DemoAnim() {
                   <option value="wish">curseur : Vœu (commande gratuite)</option><option value="prestige">curseur : Fortune (prestige)</option>
                 </select>
               : <select value={sc} onChange={e => { setSc(e.target.value as Scenario); rejouer(e.target.value as Scenario); }}>
-                  {(Object.keys(NOMS) as Scenario[]).map(x => <option key={x} value={x}>{NOMS[x]}</option>)}
+                  {(Object.keys(NOMS) as Scenario[]).filter(x => !x.startsWith('perm') || PERM[k]).map(x => <option key={x} value={x}>{NOMS[x]}</option>)}
                 </select>}
             <button type="button" className="btn clair" onClick={() => rejouer()}>Rejouer</button>
             <label><input type="checkbox" checked={boucle} onChange={e => setBoucle(e.target.checked)} /> en boucle</label>

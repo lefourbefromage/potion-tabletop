@@ -92,21 +92,22 @@ export function Duel({ V, viewer, prompt, act, onHold }: Props) {
   const final = step === 'touche' || step === 'protege';
 
   // Attaques sur un chaudron (Surchauffe, Souffle glacé) : animation dédiée (storyboards du 25/11), sans défense ou avec
-  // la défense de la cible et le contre de l'attaquant (Distraction). La protection permanente (Flamme éternelle) et le renvoi gardent
-  // pour l'instant les étapes génériques.
+  // la défense de la cible (ou sa protection permanente : Flamme éternelle) et le contre de l'attaquant (Distraction).
+  // Le renvoi de la pleine lune garde pour l'instant les étapes génériques.
   const scData = effects[0]?.data as SurchauffeData | undefined;
   // la cible a-t-elle eu à choisir sa défense ? (vu pendant la partie, ou défense jouée)
   const askedDef = useRef(new Set<number>());
   const onCauldron = (d?.k === 'surchauffe' || d?.k === 'souffle') && !!d.cmd;
   const isVol = d?.k === 'invisibilite', isGob = d?.k === 'gobelin';
   if (cur != null && (onCauldron || isVol || isGob) && !done && V.prompts[0]?.seat === d!.target) askedDef.current.add(cur);
-  const scDefense = cur != null && (askedDef.current.has(cur) || !!defense);
+  const permK = (perm?.data as { perm?: SortKind } | undefined)?.perm;
+  const scDefense = cur != null && (askedDef.current.has(cur) || !!defense || !!permK);
   // le contre : l'attaquant a-t-il eu à choisir de contrer la défense ? (Distraction)
   const askedCounter = useRef(new Set<number>());
-  if (cur != null && defense && !done && V.prompts[0]?.seat === d!.attacker) askedCounter.current.add(cur);
+  if (cur != null && (defense || permK) && !done && V.prompts[0]?.seat === d!.attacker) askedCounter.current.add(cur);
   const distraction = mine?.kind === 'counter' ? (V.players[viewer].hand ?? []).find(c => c.t === 'sort' && c.k === 'distraction') : undefined;
   const contre: Contre | undefined = cur == null || !d ? undefined : {
-    possible: askedCounter.current.has(cur) || !!counter, played: !!defense, used: !!counter,
+    possible: askedCounter.current.has(cur) || !!counter, played: !!defense || !!permK, used: !!counter,
     answer: distraction ? { card: distraction, onAnswer: card => act({ type: 'counter', card }) } : undefined,
     attackerName: V.players[d.attacker].name,
   };
@@ -115,8 +116,8 @@ export function Duel({ V, viewer, prompt, act, onHold }: Props) {
     : scData?.burnt?.length ? 'hit' : effects.length ? 'nothing' : 'pending';
   // Invisibilité : vol (storyboard du 25/11), même conditions
   const volOutcome: ScOutcome = cancelled ? 'blocked' : effects.length ? ((effects[0].data as { n?: number } | undefined)?.n ? 'hit' : 'nothing') : 'pending';
-  // la protection permanente et le renvoi de la pleine lune gardent pour l'instant les étapes génériques
-  const plain = !perm && !reflect;
+  // le renvoi de la pleine lune garde pour l'instant les étapes génériques
+  const plain = !reflect;
   const vol = isVol && plain;
   const gob = isGob && plain;
   const surchauffe = onCauldron && plain;
@@ -143,7 +144,7 @@ export function Duel({ V, viewer, prompt, act, onHold }: Props) {
     const n = (effects[0]?.data as { n?: number } | undefined)?.n ?? 0;
     const defCard = mine?.kind === 'react' ? (V.players[viewer].hand ?? []).find(c => c.t === 'sort' && c.k === DEF_FOR[d.k]) : undefined;
     return (
-      <AttaqueGobelin key={cur} attacker={d.attacker} target={d.target} n={n}
+      <AttaqueGobelin key={cur} perm={permK} attacker={d.attacker} target={d.target} n={n}
         faces={d.target === viewer} defense={scDefense} outcome={volOutcome} targetName={V.players[d.target].name}
         answer={defCard ? { card: defCard, onAnswer: card => act({ type: 'react', card }) } : undefined} contre={contre} onDone={close} />
     );
@@ -157,7 +158,7 @@ export function Duel({ V, viewer, prompt, act, onHold }: Props) {
     const handCount = V.players[d.target].handCount + (volOutcome === 'hit' ? n : 0);
     const defCard = mine?.kind === 'react' ? (V.players[viewer].hand ?? []).find(c => c.t === 'sort' && c.k === DEF_FOR[d.k]) : undefined;
     return (
-      <AttaqueVol key={cur} attacker={d.attacker} target={d.target} handCount={handCount} stolen={stolen} seed={cur}
+      <AttaqueVol key={cur} perm={permK} attacker={d.attacker} target={d.target} handCount={handCount} stolen={stolen} seed={cur}
         faces={d.target === viewer} defense={scDefense} outcome={volOutcome} targetName={V.players[d.target].name}
         answer={defCard ? { card: defCard, onAnswer: card => act({ type: 'react', card }) } : undefined} contre={contre} onDone={close} />
     );
@@ -174,7 +175,7 @@ export function Duel({ V, viewer, prompt, act, onHold }: Props) {
       : slots.map(c => (c.t === 'hidden' ? null : c as Card));
     const defCard = mine?.kind === 'react' ? (V.players[viewer].hand ?? []).find(c => c.t === 'sort' && c.k === DEF_FOR[d.k]) : undefined;
     return (
-      <AttaqueChaudron key={cur} k={kind} attacker={d.attacker} target={d.target} cmd={d.cmd} burnt={scData?.burnt ?? []} back={back}
+      <AttaqueChaudron key={cur} perm={permK} k={kind} attacker={d.attacker} target={d.target} cmd={d.cmd} burnt={scData?.burnt ?? []} back={back}
         faces={d.target === viewer} defense={scDefense} outcome={scOutcome} targetName={V.players[d.target].name}
         answer={defCard ? { card: defCard, onAnswer: card => act({ type: 'react', card }) } : undefined} contre={contre} onDone={close} />
     );
