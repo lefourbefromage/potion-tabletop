@@ -181,3 +181,18 @@
 .sc .sc-banderole.clic:hover { filter: drop-shadow(0 6px 4px rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(255,226,140,.9)) brightness(1.05); }
 .sc .sc-ge-gain { position: absolute; z-index: 11; left: 50%; top: 628px; width: 640px; height: 139px; margin-left: -320px; padding: 14px 90px 26px;
   display: flex; flex-direction: column; justify-content: center; align-items: center; animation: sc-pop .45s cubic-bezier(.2,.8,.3,1.2) both; }
+
+/* ===== Assistant stagiaire (AnimStagiaire.tsx) : cartes tirées, choix, départ ===== */
+.sc-st-carte { position: absolute; z-index: 4; transform: rotate(var(--r)); animation: sc-st-arrive .45s var(--t) cubic-bezier(.2,.7,.3,1) both; }
+.sc-st-pose { width: 100%; height: 100%; perspective: 1000px; transition: transform .15s ease, filter .15s ease; filter: drop-shadow(0 10px 16px rgba(0,0,0,.55)); }
+.sc-st-retourne { animation: sc-montre .45s var(--t) ease-in-out both; }
+.sc-st-carte.clic { cursor: pointer; }
+.sc-st-carte.clic:hover .sc-st-pose { transform: translateY(-8px); }
+.sc-st-carte.choisie .sc-st-pose { transform: translateY(-18px); filter: drop-shadow(0 0 16px rgba(255,214,110,.95)) drop-shadow(0 0 30px rgba(255,214,110,.6)); }
+.sc-st-garde { animation: sc-st-garde .8s cubic-bezier(.5,0,.6,1) both; }
+.sc-st-rend { animation: sc-st-rend .7s ease-in both; }
+.sc-st-titre { top: 606px; }
+.sc .sc-st-valider { left: 540px; top: 672px; width: 360px; }
+@keyframes sc-st-arrive { from { transform: translateY(520px) rotate(0); opacity: 0; } 30% { opacity: 1; } }
+@keyframes sc-st-garde { 0% { transform: rotate(var(--r)); } 30% { transform: translateY(-30px) rotate(0) scale(1.05); } 100% { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } }
+@keyframes sc-st-rend { to { transform: translateY(560px) rotate(var(--r)); opacity: 0; } }

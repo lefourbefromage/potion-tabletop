@@ -445,8 +445,10 @@ function castSpell(G: GameState, p: Player, card: SortCard, params: CastParams, 
     remove();
     const cards: Card[] = [];
     for (let i = 0; i < 4; i++) { const c = drawItem(G); if (c) cards.push(c); }
-    ev(G, `${p.name} envoie son Assistant stagiaire.`, 'stagiaire', 'all', p.seat);
-    if (cards.length) G.prompts.unshift({ kind: 'stagiaire', seat: p.seat, cards, keep: Math.min(pl ? 3 : 2, cards.length) });
+    const keep = Math.min(pl ? 3 : 2, cards.length);
+    // données pour l'animation : nombre de cartes tirées et à garder (les cartes ne sont montrées qu'au lanceur, par l'invite)
+    ev(G, `${p.name} envoie son Assistant stagiaire.`, 'stagiaire', 'all', p.seat, { step: 'cast', n: cards.length, keep });
+    if (cards.length) G.prompts.unshift({ kind: 'stagiaire', seat: p.seat, cards, keep });
     return;
   }
   if (k === 'troc') {
@@ -782,6 +784,7 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
       if (x.cards.length !== pr.keep || new Set(x.cards).size !== x.cards.length) fail(`Gardez exactement ${pr.keep} carte(s).`);
       const kept = x.cards.map(id => pr.cards.find(c => c.id === id) ?? fail('Carte inconnue.'));
       for (const c of pr.cards) if (!kept.includes(c)) G.items.unshift(c);
+      ev(G, `${p.name} garde ${kept.length} carte(s) de son stagiaire.`, 'stagiaire', 'all', p.seat, { step: 'kept', n: kept.length });
       for (const c of kept) gainCard(G, p, c);
       return;
     }
