@@ -33,7 +33,7 @@ export type PlateauProps = {
   onQuit: () => void;
   onSeat: (seat: number, kind: SeatKind) => void;
   onTextView: () => void;
-  /** une animation d'attaque se joue : les IA attendent */
+  /** une animation d'attaque se joue, ou la révélation du rôle est affichée : les IA attendent */
   onHold?: (hold: boolean) => void;
 };
 
@@ -282,6 +282,8 @@ export function Plateau(props: PlateauProps) {
   else if (brewing) hint = { text: me.cauldrons.some(c => c.state === 'pending') ? 'Cliquez sur votre chaudron en attente pour le compléter' : 'Les commandes possibles avec ces ingrédients sont mises en avant ; cliquez sur celle qui brille (recette complète)', col: '#2E86A6' };
   else if (ticketSel) hint = { text: 'Ticket promo : cliquez sur un sort du magicien pour le prendre gratuitement · Échap pour annuler', col: '#C9A15A' };
   else if (market && tickets > 0) hint = { text: 'Cliquez sur les cartes des étals ; votre Ticket promo paiera le sort le plus cher du panier', col: '#C9A15A' };
+  else if (market && !basket.length && [...V.merchant, ...V.magician].every(c => tooMuchFor(c.id)))
+    hint = { text: `Pas assez d'or pour acheter (vous avez ${me.gold} or) · Terminez les achats`, col: '#E0483A' };
   else if (market) hint = { text: 'Cliquez sur les cartes des étals pour remplir le panier', col: '#C9A15A' };
   else if (myTurn && V.step === 'main') hint = { text: 'Piochez ou allez au marché', col: '#C9A15A' };
   else if (free) hint = { text: 'Sélectionnez des ingrédients pour brasser, ou un sort à lancer', col: '#C9A15A' };
@@ -364,6 +366,10 @@ export function Plateau(props: PlateauProps) {
   // rôle révélé à la pleine lune (une fois par joueur vu)
   const roleKey = `${viewer}:${me.roles?.join('+')}`;
   const revealRole = !!me.roles?.length && !over && !seenRoles.includes(roleKey) && V.phase >= C.fullMoon && !market;
+  // les IA attendent pendant une animation d'attaque, et tant que la révélation du rôle est affichée
+  // (sinon elles jouent, et attaquent, derrière la fenêtre)
+  const [duelHold, setDuelHold] = useState(false);
+  useEffect(() => { props.onHold?.(duelHold || revealRole); }, [duelHold, revealRole]);
   // la révélation passe avant la défausse de fin de tour
   const discardBar = discardPrompt && !revealRole;
   // début de tour : popup du carrefour (forêt = piocher, village = marché), sauf si on l'a fermée pour ce tour
@@ -659,7 +665,7 @@ export function Plateau(props: PlateauProps) {
             onExport={props.onExport} onQuit={props.onQuit}
           />
           {/* attaques : animation et réponse (défense, contre) */}
-          <Duel V={V} viewer={viewer} prompt={myPrompt} act={act} onHold={props.onHold} />
+          <Duel V={V} viewer={viewer} prompt={myPrompt} act={act} onHold={setDuelHold} />
 
           {spell?.k === 'fouille' && !revealRole && (
             <div className="popover defausse-vue" role="dialog" aria-label="Fouille" onClick={e => e.stopPropagation()}>
