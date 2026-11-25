@@ -113,20 +113,22 @@ for name, im in calques.items():
     if name.startswith('gele'): continue
     b = im.getchannel('A').point(lambda v: 255 if v > 16 else 0).getbbox()
     bb = b if bb is None else (min(bb[0], b[0]), min(bb[1], b[1]), max(bb[2], b[2]), max(bb[3], b[3]))
-LARGEUR = 720
+# tailles et qualité : environ 1,5 × la taille affichée dans la scène (net en haute résolution), qualité 80
+Q = 80
+LARGEUR = 600   # chaudron affiché à 400 px
 k = LARGEUR / (bb[2] - bb[0])
 for name, im in calques.items():
     l = im.crop(bb); l = l.resize((LARGEUR, round(l.height * k)), Image.LANCZOS)
-    l.save(f'{OUT}/{name}.webp', 'WEBP', quality=88, method=6); print(name, l.size)
+    l.save(f'{OUT}/{name}.webp', 'WEBP', quality=Q, method=6); print(name, l.size)
 # repères utiles au CSS (en % de l'image recadrée) : ouverture et bas de l'ouverture
 xs = [x for x in low]; print('ouverture x %.1f%%-%.1f%%' % ((min(xs) - bb[0]) / (bb[2] - bb[0]) * 100, (max(xs) - bb[0]) / (bb[2] - bb[0]) * 100),
       'coupe y %.1f%%' % ((CY - bb[1]) / (bb[3] - bb[1]) * 100), 'bas ouverture y %.1f%%' % ((max(low.values()) - bb[1]) / (bb[3] - bb[1]) * 100))
 
-for src, name, w in (('docs/da/animations/epees.webp', 'epees', 320), ('docs/da/animations/surchauffe/souffle-glace.webp', 'souffle', 760),
+for src, name, w in (('docs/da/animations/epees.webp', 'epees', 200), ('docs/da/animations/surchauffe/souffle-glace.webp', 'souffle', 760),
                      ('docs/da/animations/souffle/jet-de-feu.webp', 'jet-feu', 760),
-                     ('docs/da/animations/vol/voleur-cache.webp', 'voleur-cache', 340),
-                     ('docs/da/animations/vol/voleur-visible.webp', 'voleur-visible', 340),
-                     ('docs/da/animations/gobelin/bourse.webp', 'bourse', 260),
+                     ('docs/da/animations/vol/voleur-cache.webp', 'voleur-cache', 290),
+                     ('docs/da/animations/vol/voleur-visible.webp', 'voleur-visible', 290),
+                     ('docs/da/animations/gobelin/bourse.webp', 'bourse', 340),
                      ('docs/da/animations/gobelin/piece.webp', 'piece', 90),
                      ('docs/da/animations/gobelin/bouclier.webp', 'bouclier', 640),
                      ('docs/da/animations/gobelin/main.webp', 'main-gobelin', 420),
@@ -137,11 +139,11 @@ for src, name, w in (('docs/da/animations/epees.webp', 'epees', 320), ('docs/da/
     im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 16 else 0).getbbox())
     im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
     if name in ('souffle', 'jet-feu'): im = im.transpose(Image.FLIP_LEFT_RIGHT)  # pointe vers la carte de défense (à droite), volutes sur le chaudron
-    im.save(f'{OUT}/{name}.webp', 'WEBP', quality=88, method=6); print(name, im.size)
+    im.save(f'{OUT}/{name}.webp', 'WEBP', quality=Q, method=6); print(name, im.size)
 
 # ruban des bandeaux cliquables (docs/da/ruban/ruban.png), sans recadrage
 im = Image.open('docs/da/ruban/ruban.png').convert('RGBA')
-im.resize((800, round(im.height * 800 / im.width)), Image.LANCZOS).save(f'{OUT}/ruban.webp', 'WEBP', quality=88, method=6)
+im.resize((800, round(im.height * 800 / im.width)), Image.LANCZOS).save(f'{OUT}/ruban.webp', 'WEBP', quality=Q, method=6)
 # cadre de fumée du Génie : plein écran, sans recadrage ; l'appli l'anime en direct (CadreAnime.tsx, WebGL)
 im = Image.open('docs/da/animations/genie/cadre-genie.webp').convert('RGBA')
-im.resize((1440, round(im.height * 1440 / im.width)), Image.LANCZOS).save(f'{OUT}/cadre-genie.webp', 'WEBP', quality=86, method=6)
+im.resize((1440, round(im.height * 1440 / im.width)), Image.LANCZOS).save(f'{OUT}/cadre-genie.webp', 'WEBP', quality=Q, method=6)
