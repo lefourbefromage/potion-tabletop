@@ -142,7 +142,6 @@ for src, name, w in (('docs/da/animations/epees.webp', 'epees', 320), ('docs/da/
 # ruban des bandeaux cliquables (docs/da/ruban/ruban.png), sans recadrage
 im = Image.open('docs/da/ruban/ruban.png').convert('RGBA')
 im.resize((800, round(im.height * 800 / im.width)), Image.LANCZOS).save(f'{OUT}/ruban.webp', 'WEBP', quality=88, method=6)
-# cadre de fumée du Génie : plein écran, sans recadrage (image fixe, affiche de la vidéo ; la vidéo animée,
-# docs/da/animations/genie/cadre-volutes-1920px-10s.webm, est copiée telle quelle en public/img/duel/cadre-genie.webm)
+# cadre de fumée du Génie : plein écran, sans recadrage ; l'appli l'anime en direct (CadreAnime.tsx, WebGL)
 im = Image.open('docs/da/animations/genie/cadre-genie.webp').convert('RGBA')
 im.resize((1440, round(im.height * 1440 / im.width)), Image.LANCZOS).save(f'{OUT}/cadre-genie.webp', 'WEBP', quality=86, method=6)

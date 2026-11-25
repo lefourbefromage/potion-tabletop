@@ -11,6 +11,7 @@ import type { Action, Command, GameView, BonusCard } from '@potion/rules';
 import { Carte } from './Carte';
 import { AV, HIDDEN } from './DuelCommun';
 import { avatarSrc } from './texts';
+import { CadreAnime } from './CadreAnime';
 import './attaque-chaudron.css';
 
 export type GenieChoix = 'pending' | 'prestige' | 'wish';
@@ -98,8 +99,8 @@ export function AnimGenie(p: Props) {
       </div>
 
       {/* la fumée autour de l'écran */}
-      {/* boucle vidéo transparente (docs/da/animations/genie/cadre-anime.html) ; l'image fixe sert d'affiche */}
-      {genieOn && <video className="sc-ge-cadre" src="/img/duel/cadre-genie.webm" poster="/img/duel/cadre-genie.webp" autoPlay loop muted playsInline data-t0={TGe.genie} />}
+      {/* volutes animées en direct (WebGL, comme docs/da/animations/genie/cadre-anime.html) */}
+      {genieOn && <div className="sc-ge-cadre" data-t0={TGe.genie}><CadreAnime src="/img/duel/cadre-genie.webp" style={{ width: '100%', height: '100%', display: 'block' }} /></div>}
 
       {/* 1. la carte du Génie : arrive du bas, se retourne, flotte ; s'efface quand le génie sort */}
       <div className={'sc-sortie' + (genieOn ? ' sc-efface' : '')} data-t0={genieOn ? TGe.genie : 0}>
