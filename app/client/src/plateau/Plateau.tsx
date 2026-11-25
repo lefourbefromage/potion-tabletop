@@ -556,7 +556,8 @@ export function Plateau(props: PlateauProps) {
             <span className="fiole" title="Potions validées"><img src="/img/potion.webp" alt="" /><b>{me.done.length}</b></span>
             <span className="prestige" title="Prestige">{me.prestige} pts</span>
             {/* protections permanentes posées : vignettes, la carte en grand au survol */}
-            {me.perms.map(s => <VignettePerm key={s.id} k={s.k} size={46} />)}
+            {/* côte à côte sous les compteurs (la colonne fait 70 px : plus petites quand il y en a deux) */}
+            {me.perms.length > 0 && <span className="mes-perms">{me.perms.map(s => <VignettePerm key={s.id} k={s.k} size={me.perms.length > 1 ? 33 : 44} />)}</span>}
           </div>
 
           {backdrop && <div className="voile" aria-hidden="true" />}

@@ -96,6 +96,7 @@
 .vignette-perm { display: inline-block; flex: none; cursor: zoom-in; transition: transform .12s; filter: drop-shadow(0 3px 5px rgba(0,0,0,.6)); }
 .vignette-perm:hover { transform: scale(1.12); }
 .vignette-perm img { display: block; width: 100%; height: 100%; }
+.mes-perms { display: flex; gap: 4px; justify-content: center; margin-top: 2px; }
 .perms-adv { position: absolute; right: -44px; top: -6px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
 .roles-reveles { position: absolute; left: 50%; top: 132px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 800; color: var(--nuit-2); background: var(--or); border-radius: 999px; padding: 1px 8px; }
 .dos-main { position: relative; display: flex; padding-left: 26px; height: 74px; align-items: flex-start; }
