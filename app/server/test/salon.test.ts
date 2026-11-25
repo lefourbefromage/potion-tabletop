@@ -192,3 +192,16 @@ describe('après la partie', () => {
     expect(s.G!.players.length).toBe(3);
   });
 });
+
+describe('portrait', () => {
+  it('choisi en entrant, modifiable ensuite ; un index hors liste revient au premier', () => {
+    const s = new Salon('test0002', xorshift(5));
+    const a = s.join('A', null, T0, 3).token;
+    expect(s.publicSeats()[0].avatar).toBe(3);
+    s.setAvatar(a, 7);
+    expect(s.publicSeats()[0].avatar).toBe(7);
+    s.setAvatar(a, 42);
+    expect(s.publicSeats()[0].avatar).toBe(0);
+    expect(() => s.setAvatar('inconnu', 1)).toThrow(RuleError);
+  });
+});

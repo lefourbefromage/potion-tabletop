@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { App } from './App';
 import { DemoAnim } from './plateau/DemoAnim';
 import { EnLigne } from './online/EnLigne';
+import { EntreeEnLigne } from './online/EntreeEnLigne';
 import { Musique } from './Musique';
 import './style.css';
 
@@ -18,6 +19,7 @@ function Racine() {
     return () => window.removeEventListener('hashchange', f);
   }, []);
   if (h.startsWith('#anim')) return <DemoAnim />;
+  if (h === '#/en-ligne') return <EntreeEnLigne />;
   if (h.startsWith(SALON)) return <EnLigne key={h} id={h.slice(SALON.length)} />;
   return <App />;
 }

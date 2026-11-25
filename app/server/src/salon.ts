@@ -20,8 +20,8 @@ export const KICK_RATIO = 0.8;
 const CHAT_KEEP = 200;
 const CHAT_LEN = 300;
 
-export type HumanSeat = { kind: 'human'; name: string; token: string; online: boolean; offlineSince: number | null };
-export type AiSeat = { kind: 'ai'; name: string; profile: number; botSeed: number };
+export type HumanSeat = { kind: 'human'; name: string; token: string; online: boolean; offlineSince: number | null; avatar: number };
+export type AiSeat = { kind: 'ai'; name: string; profile: number; botSeed: number; avatar: number };
 export type SeatInfo = HumanSeat | AiSeat;
 export type SalonState = 'lobby' | 'playing' | 'over';
 
@@ -37,6 +37,10 @@ export type SalonSnapshot = {
 };
 
 const newToken = () => globalThis.crypto.randomUUID();
+
+/** nombre de portraits proposés aux joueurs (client : app/client/src/online/portraits.ts) */
+export const AVATAR_COUNT = 10;
+const avatarIndex = (n: number) => (Number.isInteger(n) && n >= 0 && n < AVATAR_COUNT ? n : 0);
 
 function cleanName(name: string): string {
   const n = (name ?? '').replace(/\s+/g, ' ').trim().slice(0, 20);
@@ -76,7 +80,7 @@ export class Salon {
   publicSeats(): PublicSeat[] {
     return this.seats.map((s, i) => ({
       seat: i, name: s.name, kind: s.kind === 'human' ? 'human' : 'ai',
-      online: s.kind === 'human' ? s.online : true,
+      online: s.kind === 'human' ? s.online : true, avatar: s.avatar,
     }));
   }
 
@@ -84,7 +88,7 @@ export class Salon {
   messageFor(seat: number | null): ServerMsg {
     const kickVotes = Object.fromEntries(Object.entries(this.votes).map(([k, v]) => [k, v.length]));
     if (this.state === 'lobby' || !this.G) {
-      return { t: 'lobby', state: 'lobby', you: seat, seats: this.publicSeats(), chat: this.chat, rulesVersion: RULES_VERSION };
+      return { t: 'lobby', state: 'lobby', you: seat, seats: this.publicSeats(), chat: this.chat, rulesVersion: RULES_VERSION, kickVotes };
     }
     return {
       t: 'partie', state: this.state, you: seat, seats: this.publicSeats(),
@@ -107,7 +111,7 @@ export class Salon {
 
   // ----- salon -----
 
-  join(name: string, token: string | null, now: number): { seat: number; token: string } {
+  join(name: string, token: string | null, now: number, avatar = 0): { seat: number; token: string } {
     if (token) {
       const i = this.humanIndex(token);
       if (i >= 0) {
@@ -121,7 +125,7 @@ export class Salon {
     if (this.state !== 'lobby') throw new RuleError('La partie a déjà commencé : on ne peut plus la rejoindre.');
     if (this.seats.length >= MAX_SEATS) throw new RuleError('Le salon est plein (5 places).');
     const t = newToken();
-    this.seats.push({ kind: 'human', name: clean, token: t, online: true, offlineSince: null });
+    this.seats.push({ kind: 'human', name: clean, token: t, online: true, offlineSince: null, avatar: avatarIndex(avatar) });
     void now;
     return { seat: this.seats.length - 1, token: t };
   }
@@ -142,7 +146,7 @@ export class Salon {
     if (this.seats.length >= MAX_SEATS) throw new RuleError('Le salon est plein (5 places).');
     const n = this.seats.filter(s => s.kind === 'ai').length;
     const profile = n % AI_PROFILES.length;
-    this.seats.push({ kind: 'ai', name: AI_PROFILES[profile].name, profile, botSeed: Math.floor(this.random() * 1e9) + 1 });
+    this.seats.push({ kind: 'ai', name: AI_PROFILES[profile].name, profile, botSeed: Math.floor(this.random() * 1e9) + 1, avatar: this.seats.length % AVATAR_COUNT });
   }
 
   removeAi(token: string): void {
@@ -255,6 +259,13 @@ export class Salon {
     this.reaction = null;
   }
 
+  /** Changer son portrait, à tout moment. */
+  setAvatar(token: string, avatar: number): void {
+    const i = this.humanIndex(token);
+    if (i < 0) throw new RuleError("Vous n'êtes pas joueur de ce salon.");
+    (this.seats[i] as HumanSeat).avatar = avatarIndex(avatar);
+  }
+
   say(token: string, text: string, now: number): void {
     const seat = this.humanIndex(token);
     if (seat < 0) throw new RuleError('Vous n\'êtes pas joueur de ce salon.');
@@ -282,7 +293,7 @@ export class Salon {
   private replaceByAi(i: number): void {
     const s = this.seats[i];
     if (s.kind !== 'human') return;
-    this.seats[i] = { kind: 'ai', name: s.name, profile: i % AI_PROFILES.length, botSeed: Math.floor(this.random() * 1e9) + 1 };
+    this.seats[i] = { kind: 'ai', name: s.name, profile: i % AI_PROFILES.length, botSeed: Math.floor(this.random() * 1e9) + 1, avatar: s.avatar };
     this.bots.delete(i);
     delete this.votes[i];
   }

@@ -8,15 +8,14 @@ import { GameScreen } from './Game';
 import { Plateau } from './plateau/Plateau';
 import { StatsPage } from './Stats';
 import { type SeatKind } from './seats';
-import { nouveauSalon } from './online/reseau';
 
 type Session = { G: GameState; log: GameLog; seats: SeatKind[] };
 
 function xorshift(seed: number) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 
-/** Crée un salon et y va. */
-async function ouvrirEnLigne() {
-  try { window.location.hash = `#/salon/${await nouveauSalon()}`; } catch (e) { alert((e as Error).message); }
+/** Entrée du jeu en ligne : pseudo, portrait, puis créer ou rejoindre une partie. */
+function ouvrirEnLigne() {
+  window.location.hash = '#/en-ligne';
 }
 
 export function App() {

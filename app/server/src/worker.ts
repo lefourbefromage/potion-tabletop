@@ -78,7 +78,7 @@ export class Partie {
       const msg = JSON.parse(typeof raw === 'string' ? raw : new TextDecoder().decode(raw)) as ClientMsg;
       switch (msg.t) {
         case 'join': {
-          const r = room.join(msg.name, msg.token ?? null, now);
+          const r = room.join(msg.name, msg.token ?? null, now, msg.avatar);
           ws.serializeAttachment({ token: r.token } satisfies Att);
           this.send(ws, { t: 'joined', seat: r.seat, token: r.token });
           break;
@@ -90,6 +90,7 @@ export class Partie {
         case 'chat': room.say(att.token ?? '', msg.text, now); break;
         case 'kick': room.kick(att.token ?? '', msg.seat, now); break;
         case 'retourSalon': room.backToLobby(att.token ?? ''); break;
+        case 'avatar': room.setAvatar(att.token ?? '', msg.avatar); break;
         default: throw new RuleError('Message inconnu.');
       }
     } catch (e) {
