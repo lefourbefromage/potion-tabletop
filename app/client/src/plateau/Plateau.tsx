@@ -14,6 +14,7 @@ import { Duel } from './Duel';
 import { Genie } from './AnimGenie';
 import { Stagiaire } from './AnimStagiaire';
 import { VignettePerm } from './VignettePerm';
+import { FioleCommandes } from './FioleCommandes';
 import { FlecheAttaque } from './Fleche';
 import { SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, type SortFam } from './texts';
 import './plateau.css';
@@ -149,12 +150,33 @@ export function Plateau(props: PlateauProps) {
   const [cauPick, setCauPick] = useState<number | null>(null);
   const [journal, setJournal] = useState(() => readPref('potion.journal'));
   const [triMain, setTriMain] = useState(() => readPref('potion.triMain'));
+  // points des adversaires : masqués par défaut (plus de challenge), visibles en fin de partie
+  const [voirPoints, setVoirPoints] = useState(() => readPref('potion.voirPoints'));
   const [settings, setSettings] = useState(false);
   const [showChest, setShowChest] = useState(false);
   const [showBook, setShowBook] = useState(false);
   const [seenRoles, setSeenRoles] = useState<string[]>([]);
   // tour où la popup du carrefour a été fermée (elle revient au tour suivant)
   const [carrefourFerme, setCarrefourFerme] = useState('');
+
+  type Vol = { id: number; cost: number; where: 'merchant' | 'magician' };
+  const [vols, setVols] = useState<Vol[]>([]);
+  const vus = useRef(G.events.length);
+  useEffect(() => { vus.current = G.events.length; setVols([]); }, [viewer]);
+  useEffect(() => {
+    if (G.events.length < vus.current) { vus.current = G.events.length; return; } // annulation
+    const add: Vol[] = [];
+    for (let i = vus.current; i < G.events.length; i++) {
+      const e = G.events[i];
+      const d = e.data as { cost?: number; where?: 'merchant' | 'magician' } | undefined;
+      if (e.type === 'buy' && e.seat === viewer && d?.cost && d.where) add.push({ id: i, cost: d.cost, where: d.where });
+    }
+    vus.current = G.events.length;
+    if (!add.length) return;
+    setVols(v => [...v, ...add]);
+    // pas de nettoyage au rendu suivant : les pièces doivent finir leur vol même si d'autres événements arrivent
+    setTimeout(() => setVols(v => v.filter(x => !add.includes(x))), 2600);
+  }, [G.events.length]);
 
   const resetUi = () => { setSel([]); setBasket([]); setTake(''); setPick([]); setTrCard(''); setEau(false); setPierrePL(false); setCauPick(null); };
   useEffect(resetUi, [viewer, G.events.length]);
@@ -303,7 +325,7 @@ export function Plateau(props: PlateauProps) {
     const targetable = attackMode && !needCau;
     return (
       <Portrait
-        key={'p' + seat} seat={seat} name={p.name} gold={p.gold} pots={p.done.length} prestige={p.prestige}
+        key={'p' + seat} seat={seat} name={p.name} gold={p.gold} done={p.done} prestige={p.prestige} config={C} points={voirPoints || over}
         active={!over && (V.current === seat || prompt?.seat === seat)} ai={props.seats[seat] !== 'human'}
         perms={p.perms.map(s => s.k)} roles={p.roles?.map(r => ROLE_NAME[r])}
         target={targetable} onClick={targetable ? () => castWith({ target: seat }) : undefined}
@@ -553,7 +575,7 @@ export function Plateau(props: PlateauProps) {
           })}
           <div className="mes-compteurs" style={{ left: 226 + nCau * 136 - 4 }}>
             <span className="piece" title="Or"><img src="/img/piece.webp" alt="" /><b>{me.gold}</b></span>
-            <span className="fiole" title="Potions validées"><img src="/img/potion.webp" alt="" /><b>{me.done.length}</b></span>
+            <FioleCommandes className="fiole" done={me.done} prestige={me.prestige} config={C} points><img src="/img/potion.webp" alt="" /><b>{me.done.length}</b></FioleCommandes>
             <span className="prestige" title="Prestige">{me.prestige} pts</span>
             {/* protections permanentes posées : vignettes, la carte en grand au survol */}
             {/* côte à côte sous les compteurs (la colonne fait 70 px : plus petites quand il y en a deux) */}
@@ -561,6 +583,17 @@ export function Plateau(props: PlateauProps) {
           </div>
 
           {backdrop && <div className="voile" aria-hidden="true" />}
+
+          {/* achat : les pièces glissent de ma bourse jusque sous l'étal (Boutique ou Magicien) */}
+          {vols.map(v => {
+            const from = { x: 226 + nCau * 136 - 4 + 35, y: 712 };
+            const to = v.where === 'merchant' ? { x: 358, y: 672 } : { x: 1046, y: 672 };
+            return Array.from({ length: Math.min(v.cost, 8) }, (_, i) => (
+              <img key={`${v.id}-${i}`} className="piece-vol" src="/img/duel/piece.webp" alt=""
+                style={{ left: from.x - 18, top: from.y - 16, animationDelay: `${i * 110}ms`,
+                  ['--dx' as string]: `${to.x - from.x + (i - (Math.min(v.cost, 8) - 1) / 2) * 16}px`, ['--dy' as string]: `${to.y - from.y}px` }} />
+            ));
+          })}
 
           {/* ===== Invite ===== */}
           {(props.error || (hint && !carrefour)) && !revealRole && (
@@ -753,6 +786,7 @@ export function Plateau(props: PlateauProps) {
                 </select>
               </label>
               <label><input type="checkbox" checked={props.follow} onChange={e => props.onFollow(e.target.checked)} /> suivre le joueur actif</label>
+              <label><input type="checkbox" checked={voirPoints} onChange={e => { setVoirPoints(e.target.checked); writePref('potion.voirPoints', e.target.checked); }} /> voir les points des adversaires</label>
               <label>Vitesse des IA{' '}
                 <select value={props.speed} onChange={e => props.onSpeed(+e.target.value)}>
                   <option value={1200}>lente</option><option value={300}>normale</option><option value={30}>rapide</option>
@@ -781,16 +815,16 @@ export function Plateau(props: PlateauProps) {
 }
 
 function Portrait(p: {
-  seat: number; name: string; gold: number; pots: number; prestige: number; active: boolean; ai: boolean;
+  seat: number; name: string; gold: number; done: Command[]; prestige: number; config: GameView['config']; points: boolean; active: boolean; ai: boolean;
   perms: SortKind[]; roles?: string[]; target: boolean; onClick?: () => void;
 }) {
   return (
-    <div className={'portrait' + (p.target ? ' cible' : '')} onClick={p.onClick} title={`${p.name} · ${p.prestige} prestige${p.ai ? ' · IA' : ''}`}>
+    <div className={'portrait' + (p.target ? ' cible' : '')} onClick={p.onClick} title={`${p.name}${p.points ? ` · ${p.prestige} prestige` : ''}${p.ai ? ' · IA' : ''}`}>
       <div className={'portrait-rond' + (p.active ? ' actif' : '')}><img src={avatarSrc(p.seat)} alt="" /></div>
       <div className="plaque">{p.name}</div>
-      <span className="fiole" title="Potions validées"><img src="/img/potion.webp" alt="" /><b>{p.pots}</b></span>
+      <FioleCommandes className="fiole" done={p.done} prestige={p.prestige} config={p.config} points={p.points} dessous><img src="/img/potion.webp" alt="" /><b>{p.done.length}</b></FioleCommandes>
       <span className="piece" title="Or"><img src="/img/piece.webp" alt="" /><b>{p.gold}</b></span>
-      <span className="prestige-adv">{p.prestige} pts</span>
+      {p.points && <span className="prestige-adv">{p.prestige} pts</span>}
       {p.active && <span className="joue">Joue…</span>}
       {p.ai && <span className="ia" title="Joué par une IA"><Icon k="robot" size={13} color="#1B2233" sw={2.2} /></span>}
       {p.perms.length > 0 && <span className="perms-adv">{p.perms.map((k, i) => <VignettePerm key={i} k={k} size={38} />)}</span>}

@@ -644,7 +644,8 @@ function buy(G: GameState, p: Player, id: string, ticket?: boolean) {
     const cost = buyPrice(G.config, p.roles, cardPrice(G.config, c));
     if (p.gold < cost) fail('Pas assez d\'or.');
     p.gold -= cost; G.merchant.splice(mi, 1);
-    ev(G, `${p.name} achète ${cardName(c)} (${cost} or).`, 'buy', 'all', p.seat);
+    // données pour l'animation des pièces : prix payé et étal
+    ev(G, `${p.name} achète ${cardName(c)} (${cost} or).`, 'buy', 'all', p.seat, { cost, where: 'merchant' });
     gainCard(G, p, c);
     return;
   }
@@ -658,7 +659,7 @@ function buy(G: GameState, p: Player, id: string, ticket?: boolean) {
   }
   if (p.gold < cost) fail('Pas assez d\'or.');
   p.gold -= cost; G.magician.splice(si, 1); p.hand.push(c);
-  ev(G, `${p.name} achète ${SORT_NAME[c.k]} chez le magicien (${ticket ? 'Ticket promo' : cost + ' or'}).`, 'buy', 'all', p.seat);
+  ev(G, `${p.name} achète ${SORT_NAME[c.k]} chez le magicien (${ticket ? 'Ticket promo' : cost + ' or'}).`, 'buy', 'all', p.seat, { cost, where: 'magician' });
 }
 
 // ---------- point d'entrée ----------
