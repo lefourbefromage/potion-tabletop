@@ -12,3 +12,6 @@ docs/da/sorts/rendu/
 .claude/worktrees/
 .claude/settings.local.json
 outils/.cache/
+
+# Serveur en ligne : état local de wrangler
+.wrangler/

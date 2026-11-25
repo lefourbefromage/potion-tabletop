@@ -1,0 +1,13 @@
+# Serveur Potion en ligne : un Worker (entrée HTTP) et une Durable Object par salon (classe Partie).
+# Plan gratuit Cloudflare : Durable Objects avec stockage SQLite (new_sqlite_classes). Adresse *.workers.dev, pas de domaine.
+name = "potion-serveur"
+main = "src/worker.ts"
+compatibility_date = "2025-09-01"
+
+[[durable_objects.bindings]]
+name = "SALON"
+class_name = "Partie"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Partie"]

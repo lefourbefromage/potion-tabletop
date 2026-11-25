@@ -1,0 +1,24 @@
+// Messages échangés entre le navigateur et le serveur (JSON sur WebSocket).
+// Le serveur ne fait jamais confiance au siège : il le déduit de la connexion (jeton), jamais d'un champ du message.
+import type { Action, GameView } from '@potion/rules';
+
+export type ClientMsg =
+  | { t: 'join'; name: string; token?: string | null }
+  | { t: 'addAi' }
+  | { t: 'removeAi' }
+  | { t: 'start' }
+  | { t: 'act'; action: Action }
+  | { t: 'chat'; text: string }
+  | { t: 'kick'; seat: number };
+
+export type PublicSeat = { seat: number; name: string; kind: 'human' | 'ai'; online: boolean };
+
+export type ServerMsg =
+  | { t: 'joined'; seat: number; token: string }
+  | { t: 'error'; message: string }
+  /** salon en attente : places, et ma place (null = spectateur) */
+  | { t: 'lobby'; state: 'lobby'; you: number | null; seats: PublicSeat[]; chat: ChatMsg[]; rulesVersion: string }
+  /** partie en cours ou terminée : ma vue uniquement (viewFor). Pour un spectateur, view est null. */
+  | { t: 'partie'; state: 'playing' | 'over'; you: number | null; seats: PublicSeat[]; view: GameView | null; chat: ChatMsg[]; rulesVersion: string; kickVotes: Record<number, number> };
+
+export type ChatMsg = { seat: number; name: string; text: string; at: number };
