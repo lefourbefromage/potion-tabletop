@@ -1,6 +1,7 @@
 // Popup du début de tour : piocher (la forêt, à gauche) ou aller au marché (le village, à droite).
 // Image : docs/da/plateau/carrefour (OpenArt, Nano Banana Pro). Au centre, le tableau des commandes en petit (survol = zoom).
-// Survoler une moitié de l'image fait apparaître son bouton ; cliquer n'importe où sur la moitié lance l'action.
+// Les deux boutons sont toujours visibles ; survoler une moitié assombrit l'autre et met son bouton en avant.
+// Cliquer n'importe où sur la moitié lance l'action.
 // Côté village, deux panneaux montrent le Marché (commerçant) et le Magicien, pour juger s'ils valent le détour.
 import { useState } from 'react';
 import type { BoardEntry, Card, ViewPlayer } from '@potion/rules';
@@ -56,13 +57,13 @@ export function Carrefour({ board, players, drawLabel, marketOpen, noGold, merch
           <div className="carrefour-marche">
             <h3>Marché</h3>
             <div className="carrefour-grille">
-              {merchant.map(c => <Carte key={c.id} face={c} w={56} price={priceBadge(c)} className="carrefour-zoom" />)}
+              {merchant.map(c => <Carte key={c.id} face={c} w={48} price={priceBadge(c)} className="carrefour-zoom" />)}
             </div>
           </div>
           <div className="carrefour-marche magicien">
             <h3>Magicien</h3>
             <div className="carrefour-grille">
-              {magician.map(c => <Carte key={c.id} face={c} w={56} price={priceBadge(c)} className="carrefour-zoom" />)}
+              {magician.map(c => <Carte key={c.id} face={c} w={48} price={priceBadge(c)} className="carrefour-zoom" />)}
             </div>
           </div>
         </> : <div className="carrefour-marche"><h3>Marché</h3><p className="carrefour-ferme">Fermé à la nouvelle lune</p></div>}

@@ -1,0 +1,118 @@
+/* ---------- Mon chaudron (Chaudron.tsx) ----------
+   Empilement : arrière (chaudron entier) < ingrédients debout < bulles < avant (corps, bord avant) < recette et bonus épinglés < fumée. */
+.mon-chaudron { position: absolute; z-index: 8; pointer-events: none; }
+.mon-chaudron .chaudron-calque.arriere img, .mon-chaudron .carte, .mon-chaudron .vider, .mon-chaudron .etat { pointer-events: auto; }
+.chaudron-bouge { position: absolute; inset: 0; transform-origin: 50% 96%; pointer-events: none; }
+.chaudron-calque { position: absolute; left: 0; width: 100%; aspect-ratio: 640 / 490; pointer-events: none; }
+.chaudron-calque img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+.chaudron-calque.arriere { z-index: 1; filter: drop-shadow(0 6px 8px rgba(0,0,0,.55)); }
+.chaudron-calque.avant { z-index: 4; pointer-events: none; }
+.feu-calque { opacity: 0; transition: opacity .7s ease; }
+.mon-chaudron.allume .feu-calque { opacity: 1; }
+
+/* ingrédients debout dans le chaudron (le bas caché par le calque avant) ; au survol ils sortent pour être lus */
+.ingr-dedans { position: absolute; }
+.ingr-rot { transform-origin: 50% 165%; }
+.ingr-dedans:hover { z-index: 6 !important; }
+.mon-chaudron:has(.carte:hover) { z-index: 30; }
+.ingr-dedans .carte { box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+
+/* recette et bonus épinglés sur le devant, avec une punaise */
+.epingle { position: absolute; z-index: 5; transform-origin: 50% 0; }
+.epingle.bonus { z-index: 6; }
+.epingle:hover { z-index: 7; }
+.epingle .carte { box-shadow: 0 4px 10px rgba(0,0,0,.6); }
+.punaise { position: absolute; left: 50%; top: -5px; width: 13px; height: 13px; margin-left: -6.5px; border-radius: 50%; pointer-events: none; z-index: 1;
+  background: radial-gradient(circle at 35% 30%, #FFD9A0 0 15%, #D8A23A 40%, #8A5A12 100%); box-shadow: 0 2px 3px rgba(0,0,0,.6); }
+.epingle.bonus .punaise { width: 11px; height: 11px; margin-left: -5.5px; background: radial-gradient(circle at 35% 30%, #FFC0B0 0 15%, #C2412F 45%, #6E1D12 100%); }
+.pique { animation: pique var(--t) cubic-bezier(.3,.7,.4,1.2) var(--d) both; transform-origin: 50% 0; }
+@keyframes pique {
+  0% { transform: translateY(-60px) scale(1.45) rotate(-14deg); opacity: 0; }
+  40% { opacity: 1; }
+  70% { transform: translateY(3px) scale(.95) rotate(2deg); }
+  100% { transform: none; opacity: 1; }
+}
+
+/* ingrédients qui sautent de la main : X linéaire, Y en cloche, la carte se redresse et rapetisse jusqu'à sa place */
+.saut-x { animation: saut-x var(--t) linear var(--d) both; }
+.saut-y { animation: saut-y var(--t) linear var(--d) both; transform-origin: 0 0; }
+@keyframes saut-x { from { transform: translateX(var(--dx)); } to { transform: none; } }
+@keyframes saut-y {
+  0% { transform: translateY(var(--dy)) rotate(var(--r0)) scale(var(--s0)); animation-timing-function: cubic-bezier(.2,.6,.4,1); }
+  48% { transform: translateY(var(--py)) rotate(calc(var(--r0) * .4)) scale(1.1); animation-timing-function: cubic-bezier(.6,0,.85,.6); }
+  100% { transform: none; }
+}
+
+/* posée avec l'Eau de lune (validée à la fin du tour) : pas de feu, une lueur de lune et des bulles pâles */
+.mon-chaudron.lunaire .chaudron-calque.arriere { filter: drop-shadow(0 6px 8px rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(201,184,240,.75)); }
+.mon-chaudron.lunaire .bulles i { background: radial-gradient(circle at 35% 30%, #fff 0 18%, rgba(200,215,255,.85) 40%, rgba(140,150,230,.55) 100%); box-shadow: 0 0 8px rgba(201,184,240,.8); animation-duration: 2.6s; }
+
+/* potion validée (tout de suite, en fin de tour ou en fin de décoction) : le contenu s'envole */
+.mon-chaudron.envol .ingr-dedans > div, .mon-chaudron.envol .epingle > div { animation: envol var(--t-envol) ease-in both; }
+@keyframes envol { to { transform: translateY(-70px) scale(.8); opacity: 0; filter: brightness(1.8); } }
+
+/* allumé : le chaudron tremble, le feu vacille, bulles et fumée */
+.mon-chaudron.allume .chaudron-bouge { animation: bouillonne 1.6s ease-in-out infinite; }
+@keyframes bouillonne {
+  0%, 100% { transform: rotate(0) translateY(0); }
+  15% { transform: rotate(-1.2deg) translateY(-1px); }
+  30% { transform: rotate(1deg) translateY(0); }
+  45% { transform: rotate(-.6deg) translateY(-2px); }
+  60% { transform: rotate(.8deg) translateY(0); }
+  80% { transform: rotate(-.3deg) translateY(-1px); }
+}
+.mon-chaudron.allume .avant .feu-calque { animation: vacille .5s ease-in-out infinite alternate; }
+@keyframes vacille { from { filter: brightness(1); } to { filter: brightness(1.18) saturate(1.1); } }
+
+.bulles { position: absolute; z-index: 3; width: 120px; height: 10px; pointer-events: none; }
+.bulles i { position: absolute; bottom: -14px; width: 12px; height: 12px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.9) 0 18%, rgba(170,120,230,.85) 40%, rgba(110,60,180,.6) 100%);
+  box-shadow: 0 0 6px rgba(190,140,255,.6); animation: bulle 1.9s ease-out infinite; }
+.bulles i:nth-child(1) { left: 4px; animation-delay: 0s; }
+.bulles i:nth-child(2) { left: 26px; width: 9px; height: 9px; animation-delay: .7s; }
+.bulles i:nth-child(3) { left: 52px; width: 14px; height: 14px; animation-delay: 1.3s; }
+.bulles i:nth-child(4) { left: 78px; width: 8px; height: 8px; animation-delay: .35s; }
+.bulles i:nth-child(5) { left: 98px; animation-delay: 1s; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.9) 0 18%, rgba(120,210,140,.85) 40%, rgba(50,140,80,.6) 100%); box-shadow: 0 0 6px rgba(130,230,150,.6); }
+.bulles i:nth-child(6) { left: 112px; width: 10px; height: 10px; animation-delay: 1.6s; }
+@keyframes bulle {
+  0% { transform: translateY(0) scale(.5); opacity: 0; }
+  20% { opacity: 1; }
+  75% { transform: translateY(-30px) scale(1); opacity: .9; }
+  85% { transform: translateY(-34px) scale(1.4); opacity: .4; }
+  100% { transform: translateY(-36px) scale(1.7); opacity: 0; }
+}
+
+.fumee { position: absolute; z-index: 5; width: 120px; height: 10px; pointer-events: none; }
+.fumee i { position: absolute; bottom: 0; width: 34px; height: 34px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, rgba(230,222,245,.75), rgba(230,222,245,0) 70%); filter: blur(2px);
+  animation: fumee 3.2s ease-out infinite; }
+.fumee i:nth-child(1) { left: -14px; animation-delay: 0s; }
+.fumee i:nth-child(2) { left: 96px; animation-delay: .8s; }
+.fumee i:nth-child(3) { left: -6px; animation-delay: 1.6s; }
+.fumee i:nth-child(4) { left: 104px; animation-delay: 2.4s; }
+@keyframes fumee {
+  0% { transform: translate(0, 0) scale(.5); opacity: 0; }
+  20% { opacity: .8; }
+  100% { transform: translate(var(--fx, 0), -110px) scale(2.2); opacity: 0; }
+}
+.fumee i:nth-child(odd) { --fx: -14px; }
+.fumee i:nth-child(even) { --fx: 14px; }
+
+/* la commande s'efface du tableau */
+.commande-fondu { position: absolute; z-index: 7; pointer-events: none; }
+.commande-fondu > .carte { animation: fondu var(--t) ease-in both; }
+@keyframes fondu { from { opacity: 1; transform: scale(1); filter: brightness(1); } 40% { filter: brightness(1.35); } to { opacity: 0; transform: scale(1.12) translateY(-10px); filter: brightness(1.6); } }
+
+/* états du chaudron : cible (brasser ici), étiquette d'état, ingrédients posés, bouton Vider au survol */
+.mon-chaudron.cible-bleue { cursor: pointer; }
+.mon-chaudron.cible-bleue .chaudron-calque.arriere { filter: drop-shadow(0 0 4px #7FD1E8) drop-shadow(0 0 14px rgba(127,209,232,.9)); }
+.mon-chaudron.cible-bleue .epingle:not(.bonus) .carte { box-shadow: 0 0 0 3px #7FD1E8, 0 0 26px 6px rgba(127,209,232,.8); }
+.mon-chaudron .etat { left: auto; right: 0; bottom: 6px; transform: none; z-index: 8; }
+.mon-chaudron .chaudron-libre { position: absolute; left: 0; right: 0; bottom: 70px; z-index: 6; text-align: center; font-size: 13px; color: rgba(241,232,212,.8); text-shadow: 0 1px 3px #000; pointer-events: none; }
+.mon-chaudron .vider { position: absolute; left: 50%; margin-left: -80px; top: 90px; width: 160px; height: auto; min-height: 120px; border-radius: 10px; background: rgba(20,26,40,.88); border: 3px solid var(--cible); box-sizing: border-box; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px; text-align: center; font-size: 12px; line-height: 1.3; z-index: 7; }
+.mon-chaudron:hover .vider { display: flex; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pique, .saut-x, .saut-y, .commande-fondu > .carte, .mon-chaudron.envol .ingr-dedans > div, .mon-chaudron.envol .epingle > div { animation-duration: 1ms; }
+  .mon-chaudron.allume .chaudron-bouge, .mon-chaudron.allume .avant .feu-calque { animation: none; }
+}

@@ -52,17 +52,17 @@
 .zoom-haut:hover { transform: translateY(-120px) scale(1.4); z-index: 40; }
 
 /* ---------- Barre du haut ---------- */
-.barre { flex-wrap: nowrap; margin: 0; position: absolute; left: 0; top: 0; right: 0; height: 48px; background: var(--nuit); border-bottom: 2px solid #05080F; display: flex; align-items: center; gap: 16px; padding: 0 18px; z-index: 50; box-sizing: border-box; }
-.lunes { display: flex; gap: 5px; }
-.lune { width: 36px; height: 36px; border-radius: 50%; box-sizing: border-box; border: 2px solid transparent; display: flex; align-items: center; justify-content: center; }
-.lune img { width: 28px; height: 28px; object-fit: contain; }
+.barre { margin: 0; position: absolute; left: 0; top: 0; right: 0; height: 48px; background: var(--nuit); border-bottom: 2px solid #05080F; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 0 18px; z-index: 50; box-sizing: border-box; }
+.barre-lune { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.lunes { display: flex; gap: 4px; }
+.lune { width: 28px; height: 28px; border-radius: 50%; box-sizing: border-box; border: 2px solid transparent; display: flex; align-items: center; justify-content: center; }
+.lune img { width: 22px; height: 22px; object-fit: contain; }
 .lune.cur { border-color: var(--or); }
 .lune.passee { opacity: .45; }
-.phase { font-family: var(--titre); font-size: 20px; color: var(--or); white-space: nowrap; }
-.dernier { flex: 1; min-width: 0; text-align: center; font-size: 14px; color: #C9C3B2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tour { font-family: var(--titre); font-size: 19px; color: var(--or); white-space: nowrap; }
-.tour.autre { color: #7FB0E0; }
-.barre-btns { display: flex; gap: 6px; }
+.phase { font-family: var(--titre); font-size: 15px; line-height: 1; color: var(--or); white-space: nowrap; }
+.tour { justify-self: start; font-family: var(--titre); font-size: 21px; color: var(--parchemin); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tour b { font-weight: 400; }
+.barre-btns { justify-self: end; display: flex; gap: 6px; }
 .icone-btn { padding: 0; width: 38px; height: 38px; border-radius: 8px; border: 1px solid var(--bord); background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .icone-btn:hover, .icone-btn.on { background: #1E2A40; border-color: var(--or); }
 
@@ -130,10 +130,8 @@
 .opp-chaudron.cible .carte { outline: 3px dashed var(--cible); outline-offset: 3px; }
 .opp-chaudron.cible:hover .carte { outline: 4px solid var(--cible); box-shadow: 0 0 24px 6px rgba(224,72,58,.8); }
 .feu { position: absolute; right: -22px; top: 20px; width: 30px; height: 46px; object-fit: contain; pointer-events: none; }
-.feu.grand { right: auto; left: 38px; top: 136px; width: 44px; height: 66px; }
 /* Eau de lune posée avec la potion (V2.3.2) : la carte en petit, penchée sur le côté de la recette */
 .eau-mini { position: absolute; right: -18px; top: 14px; width: 30px; border-radius: 3px; transform: rotate(12deg); box-shadow: 0 3px 8px rgba(0,0,0,.55), 0 0 10px rgba(201,184,240,.7); pointer-events: auto; z-index: 3; }
-.eau-mini.grand { right: -26px; top: 22px; width: 52px; border-radius: 5px; }
 .etat { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--nuit-2); border-radius: 999px; padding: 1px 8px; z-index: 2; }
 .chaudron-vide { width: 118px; height: 165px; box-sizing: border-box; border: 2px dashed rgba(241,232,212,.5); border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: rgba(241,232,212,.75); text-align: center; }
 .chaudron-vide.petit { width: 60px; height: 84px; }
@@ -171,12 +169,6 @@
 .pile-vide { font-size: 13px; color: rgba(241,232,212,.6); }
 
 /* ---------- Ma zone ---------- */
-.mon-chaudron { position: absolute; top: 690px; width: 126px; height: 200px; z-index: 8; }
-.mon-chaudron .vider { position: absolute; left: 0; top: 0; width: 118px; height: 165px; border-radius: 10px; background: rgba(20,26,40,.86); border: 3px solid var(--cible); box-sizing: border-box; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px; text-align: center; font-size: 12px; line-height: 1.3; }
-.mon-chaudron:hover .vider { display: flex; }
-.mon-chaudron.cible-bleue { cursor: pointer; }
-.mon-chaudron.cible-bleue .carte, .mon-chaudron.cible-bleue .chaudron-vide { box-shadow: 0 0 0 3px #7FD1E8, 0 0 26px 6px rgba(127,209,232,.8); }
-.mon-chaudron .etat { bottom: 8px; }
 .ingr-poses { position: absolute; left: 4px; top: 4px; display: flex; gap: 2px; background: rgba(20,26,40,.75); padding: 2px 4px; border-radius: 999px; }
 .ingr-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
 .ingr-H { background: #6CC77A; } .ingr-O { background: #B98AF0; } .ingr-M { background: #67B2EA; } .ingr-L { background: #F2C14E; } .ingr-x { background: #888; }
@@ -205,11 +197,12 @@
 .coffre-btn { position: absolute; left: -8px; top: -12px; display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px; border-radius: 999px; border: 2px solid var(--nuit-2); background: var(--or); color: var(--nuit-2); font-weight: 800; font-size: 13px; cursor: pointer; z-index: 2; }
 .actions-btns { position: absolute; left: 1160px; top: 690px; display: flex; flex-direction: column; gap: 4px; z-index: 9; }
 .actions-btns.dessus { z-index: 46; }
-.bouton { width: 260px; height: 62px; border: 0; padding: 0 40px 4px; background: url(/img/bouton.webp) center / 100% 100% no-repeat; font-family: var(--titre) !important; font-size: 25px; line-height: 1; color: var(--encre); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.bouton small { font-family: var(--texte); font-size: 12px; font-weight: 700; color: var(--encre-2); }
-.bouton:hover:not(:disabled) { filter: brightness(1.08); }
-.bouton:disabled { opacity: .5; filter: grayscale(.7); cursor: default; }
-.bouton.grand { width: 300px; height: 74px; font-size: 27px; }
+/* boutons d'action : la banderole des cartes (docs/da/ruban/ruban.png, exportée en img/ruban.webp) */
+.bouton { width: 260px; height: 57px; border: 0; padding: 0 52px 6px; background: url(/img/ruban.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 4px 6px rgba(0,0,0,.55)); font-family: var(--titre) !important; font-size: 23px; line-height: 1; color: var(--encre); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.bouton small { font-family: var(--texte); font-size: 11px; font-weight: 700; color: var(--encre-2); margin-top: 1px; }
+.bouton:hover:not(:disabled) { filter: drop-shadow(0 4px 6px rgba(0,0,0,.55)) brightness(1.08); }
+.bouton:disabled { opacity: .5; filter: drop-shadow(0 4px 6px rgba(0,0,0,.55)) grayscale(.7); cursor: default; }
+.bouton.grand { width: 300px; height: 65px; padding: 0 60px 7px; font-size: 26px; }
 
 /* ---------- Invite, barres, voile ---------- */
 .voile { position: absolute; inset: 0; background: rgba(8,12,22,.72); z-index: 20; }
@@ -323,12 +316,21 @@
 /* ---------- Carrefour : popup du début de tour (forêt = piocher, village = marché) ---------- */
 .carrefour { position: absolute; left: 170px; top: 56px; width: 1100px; height: 619px; z-index: 44; border-radius: 16px; overflow: hidden; border: 3px solid #141A28; box-shadow: 0 18px 50px rgba(0,0,0,.7); }
 .carrefour-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.carrefour-moitie { position: absolute; top: 0; bottom: 0; width: 50%; border: 0; padding: 0; margin: 0; background: rgba(8,12,22,0); cursor: pointer; transition: background .2s; }
+.carrefour-moitie { position: absolute; top: 0; bottom: 0; width: 50%; border: 0; padding: 0; margin: 0; background: none; cursor: pointer; }
+/* voile du côté éteint : il déborde de 70 px sur l'autre moitié et s'estompe sur 140 px autour de la séparation */
+.carrefour-moitie::before { content: ''; position: absolute; top: 0; bottom: 0; width: calc(100% + 70px); pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: rgba(6,9,18,.8); backdrop-filter: saturate(.35); }
+.carrefour-moitie.gauche::before { left: 0; mask-image: linear-gradient(to right, #000 calc(100% - 140px), transparent); }
+.carrefour-moitie.droite::before { right: 0; mask-image: linear-gradient(to left, #000 calc(100% - 140px), transparent); }
 .carrefour-moitie.gauche { left: 0; }
 .carrefour-moitie.droite { right: 0; }
-.carrefour-moitie:disabled { cursor: default; background: rgba(8,12,22,.55); }
+.carrefour-moitie:disabled { cursor: default; }
+.carrefour-moitie:disabled::before { opacity: .7; }
 /* la moitié qu'on ne survole pas s'assombrit */
-.carrefour.foret .carrefour-moitie.droite, .carrefour.village .carrefour-moitie.gauche { background: rgba(8,12,22,.5); }
+.carrefour.foret .carrefour-moitie.droite::before, .carrefour.village .carrefour-moitie.gauche::before { opacity: 1; }
+/* au survol de la forêt, les étals du village s'éteignent aussi */
+.carrefour-etals { transition: filter .2s; }
+.carrefour.foret .carrefour-etals { filter: brightness(.3) saturate(.4); }
 .carrefour-commandes { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 2; padding: 8px 16px 14px; border-radius: 12px; background: url(/img/planches.webp) 0 0 / 240px 240px repeat, #2A3446; border: 3px solid #141A28; box-shadow: 0 8px 0 rgba(0,0,0,.35), 0 10px 28px rgba(0,0,0,.6), inset 0 0 0 2px #3A4660; }
 .carrefour-commandes h3 { margin: 0 0 8px; text-align: center; font-family: var(--titre); font-weight: 400; font-size: 26px; color: var(--parchemin); text-shadow: 0 3px 0 #141A28; }
 .carrefour-cartes { display: flex; gap: 10px; }
@@ -337,15 +339,17 @@
 .carrefour-penche:hover { z-index: 5; }
 .carrefour-zoom:hover { transform: translateY(-6px) scale(1.35); box-shadow: 0 10px 22px rgba(0,0,0,.55); }
 .carrefour-place { width: 74px; height: 104px; box-sizing: border-box; border: 2px dashed rgba(241,232,212,.45); border-radius: 7px; }
-.carrefour-etals { position: absolute; right: 22px; top: 52px; z-index: 2; display: flex; flex-direction: column; gap: 10px; }
-.carrefour-marche { padding: 6px 14px 12px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; background: url(/img/planches.webp) 0 0 / 240px 240px repeat, #2A3446; border: 3px solid #141A28; box-shadow: 0 8px 0 rgba(0,0,0,.35), 0 10px 28px rgba(0,0,0,.6), inset 0 0 0 2px #3A4660; }
-.carrefour-marche h3 { margin: 0; font-family: var(--titre); font-weight: 400; font-size: 24px; color: var(--parchemin); text-shadow: 0 3px 0 #141A28; }
+.carrefour-etals { position: absolute; right: 18px; top: 48px; z-index: 2; display: flex; flex-direction: column; gap: 6px; }
+.carrefour-marche { padding: 3px 10px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; background: url(/img/planches.webp) 0 0 / 240px 240px repeat, #2A3446; border: 3px solid #141A28; box-shadow: 0 8px 0 rgba(0,0,0,.35), 0 10px 28px rgba(0,0,0,.6), inset 0 0 0 2px #3A4660; }
+.carrefour-marche h3 { margin: 0; font-family: var(--titre); font-weight: 400; font-size: 20px; line-height: 1.1; color: var(--parchemin); text-shadow: 0 3px 0 #141A28; }
 .carrefour-marche.magicien { background: linear-gradient(rgba(60,40,90,.45), rgba(60,40,90,.45)), url(/img/planches.webp) 0 0 / 240px 240px repeat, #2E2838; box-shadow: 0 8px 0 rgba(0,0,0,.35), 0 10px 28px rgba(0,0,0,.6), inset 0 0 0 2px #4A4058; }
-.carrefour-grille { display: grid; grid-template-columns: repeat(3, 56px); gap: 7px; }
+.carrefour-grille { display: grid; grid-template-columns: repeat(3, 48px); gap: 5px; }
 .carrefour-ferme { margin: 6px 0 2px; font-size: 14px; color: rgba(241,232,212,.7); }
 .carrefour-ctas { position: absolute; left: 0; right: 0; bottom: 24px; z-index: 3; display: flex; justify-content: space-between; padding: 0 120px; pointer-events: none; }
-.carrefour-ctas .bouton { pointer-events: auto; opacity: 0; transform: translateY(10px); transition: opacity .18s, transform .18s; }
-.carrefour-ctas .bouton.visible { opacity: 1; transform: none; }
+.carrefour-ctas .bouton { pointer-events: auto; transition: opacity .18s, transform .18s, filter .18s; }
+.carrefour-ctas .bouton { width: 280px; height: 61px; padding: 0 56px 6px; font-size: 24px; }
+.carrefour-ctas .bouton.visible { transform: scale(1.08); filter: drop-shadow(0 4px 6px rgba(0,0,0,.55)) drop-shadow(0 0 12px rgba(240,200,120,.6)); }
+.carrefour.foret .carrefour-ctas .bouton:not(.visible), .carrefour.village .carrefour-ctas .bouton:not(.visible) { opacity: .55; }
 .carrefour-fermer { position: absolute; top: 10px; right: 10px; z-index: 4; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(241,232,212,.5); background: rgba(14,19,32,.75); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
 .carrefour-fermer:hover { border-color: #F1E8D4; }
 

@@ -205,7 +205,11 @@ export type Config = {
   };
 };
 
-export type PlayerSetup = { name: string };
+export type PlayerSetup = {
+  name: string;
+  /** appli (UX, pas une règle) : un Chaudron ou un Génie de la donne de départ reste en main, le joueur l'active lui-même (`useBonus`) */
+  keepStartBonus?: boolean;
+};
 
 // ----- actions -----
 export type CastParams = {
@@ -238,6 +242,8 @@ export type Action =
   | { type: 'sell'; cards: string[] }
   /** Bourse de composants gardée en main : l'ouvrir (pendant son tour, à tout moment) */
   | { type: 'openBourse'; card: string }
+  /** activer un Chaudron ou un Génie gardé en main depuis la donne de départ (`keepStartBonus`) */
+  | { type: 'useBonus'; card: string }
   /** Radine : ranger 1 Item de la main dans le coffre, ou en reprendre 1 (1 fois par tour) */
   | { type: 'chest'; card: string; dir: 'store' | 'take' }
   | { type: 'book'; card: string }

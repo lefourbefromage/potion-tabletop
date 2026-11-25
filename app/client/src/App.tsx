@@ -41,7 +41,8 @@ export function App() {
 
   function start(names: string[], seed: number, seats: SeatKind[]) {
     const config = defaultConfig();
-    const players = names.map(name => ({ name }));
+    // les humains gardent un Chaudron ou un Génie de la donne de départ en main et l'activent eux-mêmes
+    const players = names.map((name, i) => (seats[i] === 'human' ? { name, keepStartBonus: true } : { name }));
     const G = createGame(players, seed, config);
     bots.current.clear();
     setSession({ G, log: { rulesVersion: RULES_VERSION, config, seed, players, actions: [] }, seats });
