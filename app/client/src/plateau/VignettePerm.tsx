@@ -1,6 +1,6 @@
 // Vignette d'une protection permanente posée devant un joueur (Corneille à 3 yeux, Flamme éternelle) :
 // une petite image carrée ; au survol, la carte en grand à côté.
-// Images : public/img/vignettes/<sort>.webp (docs/da/sorts/vignettes/, découpées par outils/decouper-attaques-chaudron.py).
+// Images : public/img/vignettes/<sort>.webp (sources docs/da/sorts/vignettes/, réduites par outils/decouper-attaques-chaudron.py).
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { SORT_NAME, type SortKind } from '@potion/rules';
