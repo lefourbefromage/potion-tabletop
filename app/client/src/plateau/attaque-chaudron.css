@@ -63,11 +63,7 @@
 .sc-def-carte { filter: drop-shadow(0 14px 26px rgba(0,0,0,.6)); }
 .sc-def-clic { cursor: pointer; animation: sc-def-pulse 1.3s ease-in-out infinite; }
 .sc-def-clic:hover { transform: translateY(-10px); transition: transform .15s; }
-.sc-ruban { position: absolute; left: 50%; top: 196px; transform: translateX(-50%); width: 540px; height: 84px; border: 0; padding: 0 60px; cursor: pointer;
-  background: linear-gradient(#F6EBCF, #E9D6A8); color: #1B2233; font: 400 46px/84px var(--titre); white-space: nowrap;
-  clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%); filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)); }
-.sc-ruban:hover { background: linear-gradient(#FFF6DD, #F1DFB3); }
-.sc-passer { position: absolute; left: 50%; top: 286px; transform: translateX(-50%); white-space: nowrap; background: rgba(14,19,32,.85); border: 1px solid rgba(241,227,194,.5); color: #F1E3C2; font: 600 14px var(--texte); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.sc-passer { position: absolute; left: calc(50% + 296px); top: 196px; white-space: nowrap; background: rgba(14,19,32,.85); border: 1px solid rgba(241,227,194,.5); color: #F1E3C2; font: 600 14px var(--texte); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
 .sc-givre { position: absolute; z-index: 6; left: 520px; top: 322px; width: 560px; transform-origin: 100% 50%; pointer-events: none; filter: drop-shadow(0 0 18px rgba(127,209,232,.8)); animation: sc-givre 1.3s ease-out both; }
 .sc-givre.sc-jet-feu { filter: drop-shadow(0 0 18px rgba(255,140,40,.85)); }
 .sc-titre { position: absolute; z-index: 11; left: 0; right: 0; top: 645px; text-align: center; font-family: var(--titre); font-size: 52px; color: #F1E3C2; text-shadow: 0 4px 0 #05080F; line-height: 1.05; pointer-events: none; animation: sc-pop .45s cubic-bezier(.2,.8,.3,1.2) both; }
@@ -157,21 +153,14 @@
 .sc-ge-cadre { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; animation: sc-entree .7s ease-out both; }
 .sc-ge-scene { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .sc-ge-genie { position: absolute; left: 555px; top: 250px; width: 330px; filter: drop-shadow(0 0 30px rgba(110,220,210,.45)); animation: sc-pop .6s cubic-bezier(.2,.8,.3,1.2) both, sc-ge-flotte 3s .6s ease-in-out infinite; }
-.sc-banderole { position: absolute; top: 368px; width: 330px; height: 72px; border: 0; padding: 0 44px; pointer-events: auto;
-  background: linear-gradient(#F6EBCF, #E9D6A8); color: #1B2233; font: 400 32px/72px var(--titre); white-space: nowrap; cursor: default;
-  clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%); filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)); }
-.sc-banderole.gauche { left: 220px; animation: sc-ge-gauche .5s .3s cubic-bezier(.2,.8,.3,1.1) both; }
-.sc-banderole.droite { left: 890px; animation: sc-ge-droite .5s .3s cubic-bezier(.2,.8,.3,1.1) both; }
+.sc-banderole.gauche { left: 205px; animation: sc-ge-gauche .5s .3s cubic-bezier(.2,.8,.3,1.1) both; }
+.sc-banderole.droite { left: 875px; animation: sc-ge-droite .5s .3s cubic-bezier(.2,.8,.3,1.1) both; }
 .sc-banderole.clic { cursor: pointer; }
-.sc-banderole.clic:hover { background: linear-gradient(#FFF6DD, #F3E2B6); filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(255,226,140,.9)); }
 .sc-banderole:disabled { opacity: 1; }
 .sc-ge-attente { position: absolute; left: 0; right: 0; top: 660px; text-align: center; font-family: var(--titre); font-size: 40px; color: #F1E3C2; text-shadow: 0 3px 0 #05080F; }
 .sc-ge-commande { position: absolute; z-index: 9; left: 585px; top: 236px; width: 270px; height: 378px; perspective: 1400px; }
 .sc-ge-arrive { width: 100%; height: 100%; animation: sc-arrive .55s cubic-bezier(.2,.7,.3,1) both, sc-ge-lueur .9s .95s ease-out both; }
 .sc-ge-retourne { animation: sc-montre .55s .65s ease-in-out both; }
-.sc-ge-gain { position: absolute; z-index: 11; left: 50%; top: 652px; width: 600px; margin-left: -300px; padding: 10px 70px; box-sizing: border-box; text-align: center;
-  background: linear-gradient(#F6EBCF, #E9D6A8); clip-path: polygon(0 0, 100% 0, 93% 50%, 100% 100%, 0 100%, 7% 50%);
-  filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)); animation: sc-pop .45s cubic-bezier(.2,.8,.3,1.2) both; }
 .sc-ge-gain b { display: block; font: 400 38px/1.1 var(--titre); color: #1B2233; }
 .sc-ge-gain span { display: block; font: 400 32px/1.1 var(--titre); color: #3E7A2E; }
 .sc-ge-livre { position: absolute; z-index: 9; left: 520px; top: 230px; width: 400px; filter: drop-shadow(0 0 34px rgba(255,214,90,.7)); animation: sc-pop .5s cubic-bezier(.2,.8,.3,1.25) both; }
@@ -179,5 +168,16 @@
 @keyframes sc-ge-gauche { from { transform: translateX(-160px); opacity: 0; } }
 @keyframes sc-ge-droite { from { transform: translateX(160px); opacity: 0; } }
 @keyframes sc-ge-lueur { from { filter: drop-shadow(0 0 0 transparent); } 40% { filter: drop-shadow(0 0 60px var(--lueur)) drop-shadow(0 0 20px var(--lueur)); } to { filter: drop-shadow(0 0 36px var(--lueur)); } }
-/* les boutons du plateau imposent la police du texte (.planches button) : les bandeaux gardent celle des titres */
-.sc .sc-banderole, .sc .sc-ruban { font-family: var(--titre); }
+
+/* ===== Bandeaux (image du ruban, docs/da/ruban) : Se défendre / Contrer, choix et gain du Génie =====
+   Le texte se place sur la bande du milieu (un peu au-dessus du centre de l'image). Les boutons du plateau
+   imposent la police du texte (.planches button) : d'où le sélecteur .sc … pour garder celle des titres. */
+.sc .sc-ruban, .sc .sc-banderole, .sc .sc-ge-gain { background: url(/img/duel/ruban.webp) center / 100% 100% no-repeat; border: 0; color: #1B2233;
+  font-family: var(--titre); white-space: nowrap; box-sizing: border-box; filter: drop-shadow(0 6px 4px rgba(0,0,0,.35)); }
+.sc .sc-ruban { position: absolute; left: 50%; top: 160px; transform: translateX(-50%); width: 560px; height: 122px; padding: 0 70px 18px; font-size: 46px; line-height: 104px; cursor: pointer; }
+.sc .sc-ruban:hover { filter: drop-shadow(0 6px 4px rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(255,226,140,.9)) brightness(1.05); }
+.sc .sc-banderole { position: absolute; top: 352px; width: 360px; height: 78px; padding: 0 48px 12px; font-size: 30px; line-height: 66px; pointer-events: auto; cursor: default; }
+.sc .sc-banderole.clic { cursor: pointer; }
+.sc .sc-banderole.clic:hover { filter: drop-shadow(0 6px 4px rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(255,226,140,.9)) brightness(1.05); }
+.sc .sc-ge-gain { position: absolute; z-index: 11; left: 50%; top: 628px; width: 640px; height: 139px; margin-left: -320px; padding: 14px 90px 26px;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; animation: sc-pop .45s cubic-bezier(.2,.8,.3,1.2) both; }
