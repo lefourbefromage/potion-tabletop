@@ -13,6 +13,7 @@ import { Carrefour } from './Carrefour';
 import { Duel } from './Duel';
 import { Genie } from './AnimGenie';
 import { Stagiaire } from './AnimStagiaire';
+import { VignettePerm } from './VignettePerm';
 import { FlecheAttaque } from './Fleche';
 import { SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, type SortFam } from './texts';
 import './plateau.css';
@@ -304,7 +305,7 @@ export function Plateau(props: PlateauProps) {
       <Portrait
         key={'p' + seat} seat={seat} name={p.name} gold={p.gold} pots={p.done.length} prestige={p.prestige}
         active={!over && (V.current === seat || prompt?.seat === seat)} ai={props.seats[seat] !== 'human'}
-        perms={p.perms.map(s => SORT_NAME[s.k])} roles={p.roles?.map(r => ROLE_NAME[r])}
+        perms={p.perms.map(s => s.k)} roles={p.roles?.map(r => ROLE_NAME[r])}
         target={targetable} onClick={targetable ? () => castWith({ target: seat }) : undefined}
       />
     );
@@ -554,7 +555,8 @@ export function Plateau(props: PlateauProps) {
             <span className="piece" title="Or"><img src="/img/piece.webp" alt="" /><b>{me.gold}</b></span>
             <span className="fiole" title="Potions validées"><img src="/img/potion.webp" alt="" /><b>{me.done.length}</b></span>
             <span className="prestige" title="Prestige">{me.prestige} pts</span>
-            {me.perms.map(s => <span key={s.id} className="perm" title={`${SORT_NAME[s.k]} : ${SORT_TEXT[s.k][0]}`}><Icon k="dp" size={15} color="#4B5BB8" sw={2.2} /></span>)}
+            {/* protections permanentes posées : vignettes, la carte en grand au survol */}
+            {me.perms.map(s => <VignettePerm key={s.id} k={s.k} size={46} />)}
           </div>
 
           {backdrop && <div className="voile" aria-hidden="true" />}
@@ -779,7 +781,7 @@ export function Plateau(props: PlateauProps) {
 
 function Portrait(p: {
   seat: number; name: string; gold: number; pots: number; prestige: number; active: boolean; ai: boolean;
-  perms: string[]; roles?: string[]; target: boolean; onClick?: () => void;
+  perms: SortKind[]; roles?: string[]; target: boolean; onClick?: () => void;
 }) {
   return (
     <div className={'portrait' + (p.target ? ' cible' : '')} onClick={p.onClick} title={`${p.name} · ${p.prestige} prestige${p.ai ? ' · IA' : ''}`}>
@@ -790,7 +792,7 @@ function Portrait(p: {
       <span className="prestige-adv">{p.prestige} pts</span>
       {p.active && <span className="joue">Joue…</span>}
       {p.ai && <span className="ia" title="Joué par une IA"><Icon k="robot" size={13} color="#1B2233" sw={2.2} /></span>}
-      {p.perms.length > 0 && <span className="perm adv" title={p.perms.join(', ')}><Icon k="dp" size={15} color="#4B5BB8" sw={2.2} />{p.perms.length > 1 ? p.perms.length : ''}</span>}
+      {p.perms.length > 0 && <span className="perms-adv">{p.perms.map((k, i) => <VignettePerm key={i} k={k} size={38} />)}</span>}
       {p.roles && p.roles.length > 0 && <span className="roles-reveles">{p.roles.join(' + ')}</span>}
     </div>
   );

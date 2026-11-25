@@ -147,3 +147,12 @@ im.resize((800, round(im.height * 800 / im.width)), Image.LANCZOS).save(f'{OUT}/
 # cadre de fumée du Génie : plein écran, sans recadrage ; l'appli l'anime en direct (CadreAnime.tsx, WebGL)
 im = Image.open('docs/da/animations/genie/cadre-genie.webp').convert('RGBA')
 im.resize((1440, round(im.height * 1440 / im.width)), Image.LANCZOS).save(f'{OUT}/cadre-genie.webp', 'WEBP', quality=Q, method=6)
+
+# vignettes des protections permanentes (docs/da/sorts/vignettes/<sort>.png), coins arrondis déjà dessinés
+for k in ('corneille', 'flamme'):
+    src = f'docs/da/sorts/vignettes/{k}.png'
+    if not os.path.exists(src): print('absent :', src); continue
+    im = Image.open(src).convert('RGBA')
+    im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 16 else 0).getbbox()).resize((160, 160), Image.LANCZOS)
+    os.makedirs('app/client/public/img/vignettes', exist_ok=True)
+    im.save(f'app/client/public/img/vignettes/{k}.webp', 'WEBP', quality=Q, method=6); print('vignette', k)
