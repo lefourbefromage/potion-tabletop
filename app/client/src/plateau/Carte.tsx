@@ -79,7 +79,7 @@ export function Carte({ face, w = 150, price, state = '', onClick, title, classN
     <div
       ref={ref}
       className={`carte st-${state || 'none'}${onClick ? ' clic' : ''}${className ? ' ' + className : ''}`}
-      style={{ width: w, height: Math.round(w * 1.4), ...style }}
+      style={{ width: w, height: Math.round(w * 1.4), borderRadius: 9 * k, ...style }}
       onClick={onClick}
       title={title ?? cardTitle(face)}
     >

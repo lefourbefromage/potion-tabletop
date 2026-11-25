@@ -5,17 +5,22 @@
 // La séquence se lit dans le journal (événements attack / blocked / defense / counter / reflect / effect) ;
 // quand la cible (ou l'attaquant, pour le contre) doit répondre, c'est ici qu'il répond.
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { DEF_FOR, SORT_NAME, type Action, type AttackKind, type Command, type GameView, type SortCard, type SortKind } from '@potion/rules';
+import { DEF_FOR, SORT_NAME, type Action, type AttackKind, type Card, type Command, type GameView, type SortCard, type SortKind } from '@potion/rules';
 import { Carte } from './Carte';
 import { Icon } from './Icon';
+import { AttaqueChaudron, type AttaqueChaudronKind, type ScOutcome } from './AttaqueChaudron';
+import { AttaqueVol } from './AttaqueVol';
+import { AttaqueGobelin } from './AttaqueGobelin';
+import type { Contre } from './DuelCommun';
 import { avatarSrc } from './texts';
 import './duel.css';
 
 type AttackData = { attacker: number; target: number; k: AttackKind; pl?: boolean; cmd?: Command };
+type SurchauffeData = { burnt: Card[]; back: number };
 type Prompt = GameView['prompts'][number] | null;
 type Step = 'att' | 'def' | 'dis' | 'retire' | 'frappe' | 'touche' | 'protege';
 
-const FOLLOW = ['blocked', 'defense', 'counter', 'reflect', 'effect', 'stolen'];
+const FOLLOW = ['blocked', 'defense', 'counter', 'reflect', 'effect', 'stolen', 'returned'];
 const MS: Record<Step, number> = { att: 1700, def: 1500, dis: 1900, retire: 1000, frappe: 1000, touche: 3200, protege: 3200 };
 
 // yeux de Distraction : x, y, largeur (maquette)
@@ -86,13 +91,43 @@ export function Duel({ V, viewer, prompt, act, onHold }: Props) {
   const last = pos >= steps.length - 1;
   const final = step === 'touche' || step === 'protege';
 
+  // Attaques sur un chaudron (Surchauffe, Souffle glacé) : animation dédiée (storyboards du 25/11), sans défense ou avec
+  // la défense de la cible et le contre de l'attaquant (Distraction). La protection permanente (Flamme éternelle) et le renvoi gardent
+  // pour l'instant les étapes génériques.
+  const scData = effects[0]?.data as SurchauffeData | undefined;
+  // la cible a-t-elle eu à choisir sa défense ? (vu pendant la partie, ou défense jouée)
+  const askedDef = useRef(new Set<number>());
+  const onCauldron = (d?.k === 'surchauffe' || d?.k === 'souffle') && !!d.cmd;
+  const isVol = d?.k === 'invisibilite', isGob = d?.k === 'gobelin';
+  if (cur != null && (onCauldron || isVol || isGob) && !done && V.prompts[0]?.seat === d!.target) askedDef.current.add(cur);
+  const scDefense = cur != null && (askedDef.current.has(cur) || !!defense);
+  // le contre : l'attaquant a-t-il eu à choisir de contrer la défense ? (Distraction)
+  const askedCounter = useRef(new Set<number>());
+  if (cur != null && defense && !done && V.prompts[0]?.seat === d!.attacker) askedCounter.current.add(cur);
+  const distraction = mine?.kind === 'counter' ? (V.players[viewer].hand ?? []).find(c => c.t === 'sort' && c.k === 'distraction') : undefined;
+  const contre: Contre | undefined = cur == null || !d ? undefined : {
+    possible: askedCounter.current.has(cur) || !!counter, played: !!defense, used: !!counter,
+    answer: distraction ? { card: distraction, onAnswer: card => act({ type: 'counter', card }) } : undefined,
+    attackerName: V.players[d.attacker].name,
+  };
+  const scOutcome: ScOutcome = cancelled ? 'blocked'
+    : d?.k === 'souffle' ? (effects.length ? 'hit' : 'pending')
+    : scData?.burnt?.length ? 'hit' : effects.length ? 'nothing' : 'pending';
+  // Invisibilité : vol (storyboard du 25/11), même conditions
+  const volOutcome: ScOutcome = cancelled ? 'blocked' : effects.length ? ((effects[0].data as { n?: number } | undefined)?.n ? 'hit' : 'nothing') : 'pending';
+  // la protection permanente et le renvoi de la pleine lune gardent pour l'instant les étapes génériques
+  const plain = !perm && !reflect;
+  const vol = isVol && plain;
+  const gob = isGob && plain;
+  const surchauffe = onCauldron && plain;
+
   const close = () => { setQueue(q => q.slice(1)); setPos(0); setSel(false); setHov(false); };
   useEffect(() => { setPos(0); setSel(false); setHov(false); }, [cur]);
   useEffect(() => {
-    if (cur == null) return;
+    if (cur == null || surchauffe || vol || gob) return;
     if (!last) { const t = setTimeout(() => setPos(p => p + 1), MS[step]); return () => clearTimeout(t); }
     if (final) { const t = setTimeout(close, MS[step]); return () => clearTimeout(t); }
-  }, [cur, pos, steps.length, last, final, step]);
+  }, [cur, pos, steps.length, last, final, step, surchauffe, vol, gob]);
 
   // les IA attendent la fin de la séquence, sauf quand quelqu'un doit répondre à l'attaque
   // (la vue masque le type des invites des autres : une invite pendant une attaque pas finie, c'est une réponse attendue)
@@ -102,6 +137,48 @@ export function Duel({ V, viewer, prompt, act, onHold }: Props) {
   useEffect(() => () => onHold?.(false), []);
 
   if (cur == null || !d) return null;
+
+  if (gob) {
+    // pièces volées : dans le journal (public)
+    const n = (effects[0]?.data as { n?: number } | undefined)?.n ?? 0;
+    const defCard = mine?.kind === 'react' ? (V.players[viewer].hand ?? []).find(c => c.t === 'sort' && c.k === DEF_FOR[d.k]) : undefined;
+    return (
+      <AttaqueGobelin key={cur} attacker={d.attacker} target={d.target} n={n}
+        faces={d.target === viewer} defense={scDefense} outcome={volOutcome} targetName={V.players[d.target].name}
+        answer={defCard ? { card: defCard, onAnswer: card => act({ type: 'react', card }) } : undefined} contre={contre} onDone={close} />
+    );
+  }
+
+  if (vol) {
+    // cartes volées : faces pour le voleur et la cible (événement privé), dos sinon ; main de la cible avant le vol
+    const n = (effects[0]?.data as { n?: number } | undefined)?.n ?? 0;
+    const cards = (after.find(e => e.type === 'stolen')?.data as { cards: Card[] } | undefined)?.cards;
+    const stolen = Array.from({ length: n }, (_, i) => cards?.[i] ?? null);
+    const handCount = V.players[d.target].handCount + (volOutcome === 'hit' ? n : 0);
+    const defCard = mine?.kind === 'react' ? (V.players[viewer].hand ?? []).find(c => c.t === 'sort' && c.k === DEF_FOR[d.k]) : undefined;
+    return (
+      <AttaqueVol key={cur} attacker={d.attacker} target={d.target} handCount={handCount} stolen={stolen} seed={cur}
+        faces={d.target === viewer} defense={scDefense} outcome={volOutcome} targetName={V.players[d.target].name}
+        answer={defCard ? { card: defCard, onAnswer: card => act({ type: 'react', card }) } : undefined} contre={contre} onDone={close} />
+    );
+  }
+
+  if (surchauffe) {
+    // ingrédients dans le chaudron : pour une Surchauffe passée, ceux brûlés et repris (la cible voit les faces des
+    // repris, par un événement privé) ; sinon ceux du chaudron visé (faces pour la cible, dos pour l'attaquant)
+    const kind = d.k as AttaqueChaudronKind;
+    const returned = after.find(e => e.type === 'returned')?.data as { cards: Card[] } | undefined;
+    const slots = V.players[d.target].cauldrons.find(c => c.cmd?.id === d.cmd!.id)?.slots ?? [];
+    const back = scOutcome === 'hit' && kind === 'surchauffe'
+      ? Array.from({ length: scData?.back ?? 0 }, (_, i) => returned?.cards[i] ?? null)
+      : slots.map(c => (c.t === 'hidden' ? null : c as Card));
+    const defCard = mine?.kind === 'react' ? (V.players[viewer].hand ?? []).find(c => c.t === 'sort' && c.k === DEF_FOR[d.k]) : undefined;
+    return (
+      <AttaqueChaudron key={cur} k={kind} attacker={d.attacker} target={d.target} cmd={d.cmd} burnt={scData?.burnt ?? []} back={back}
+        faces={d.target === viewer} defense={scDefense} outcome={scOutcome} targetName={V.players[d.target].name}
+        answer={defCard ? { card: defCard, onAnswer: card => act({ type: 'react', card }) } : undefined} contre={contre} onDone={close} />
+    );
+  }
 
   const P = V.players;
   const iAtt = d.attacker === viewer, iTgt = d.target === viewer;
