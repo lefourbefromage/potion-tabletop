@@ -9,6 +9,8 @@ Entrées :
 - regles/regles.md (tableau des 35 commandes, lu via regles/donnees.json) : nom, rareté, recette, prestige.
   Les noms (provisoires) se changent dans regles.md.
 - docs/da/commandes/pastilles/<famille>.png : médaillons découpés dans les cartes Ingrédient.
+- docs/da/pieces/<n>.png : pièce d'or chiffrée de l'or gagné à la validation (cmdGold, + cmdGoldLeg
+  si la recette contient un Légendaire, lus dans regles/donnees.json).
 
 Sorties : docs/da/commandes/rendu/ (ignoré par git) — une PNG par carte et apercu.png.
 """
@@ -19,6 +21,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 RACINE = Path(__file__).resolve().parent.parent
 DA = RACINE / 'docs' / 'da'
 DOS = DA / 'commandes'
+PIECES = DA / 'pieces'  # pièces d'or chiffrées (1.png … 7.png, vierge.png), comme les prix d'achat
 W, H = 1056, 1490
 
 FAMILLES = {  # clé moteur -> (fichier, centre du médaillon dans la carte Ingrédient)
@@ -138,7 +141,31 @@ def sceau_prestige(im, prestige, rarete, cx=880, cy=190, r=105):
     d.text((cx, cy + 4), str(prestige), fill=CREME, font=police_chiffre(96 if prestige < 10 else 84),
            anchor='mm', stroke_width=4, stroke_fill=ENCRE)
 
-def carte(fond, cmd):
+def piece(n, d):
+    """Pièce d'or au chiffre n (docs/da/pieces/<n>.png) ; sans image, chiffre noir sur la pièce vierge."""
+    f = PIECES / f'{n}.png'
+    p = Image.open(f if f.exists() else PIECES / 'vierge.png').convert('RGBA').resize((d, d), Image.LANCZOS)
+    if not f.exists():
+        ImageDraw.Draw(p).text((d * 0.48, d * 0.49), str(n), font=police_chiffre(round(d * 0.5)), fill=(20, 20, 24), anchor='mm')
+    return p
+
+def or_gagne(cmd, D):
+    """Pièces gagnées à la validation (regles.md, « Valider ») : cmdGold, + cmdGoldLeg avec un Légendaire."""
+    return D['cmdGold'] + (D['cmdGoldLeg'] if cmd['recette']['L'] else 0)
+
+PLACES_OR = {  # emplacement de la pièce : centre et diamètre
+    'gauche': (176, 190, 190),   # en haut à gauche, symétrique au sceau de prestige
+    'sceau': (790, 290, 120),    # accrochée en bas à gauche du sceau
+    'bas': (880, 1295, 150),     # en bas à droite, à côté du nom
+}
+PLACE_OR = 'sceau'
+
+def sceau_or(im, n, place=None):
+    x, y, d = PLACES_OR[place or PLACE_OR]
+    ombre(im, (x, y), d * 0.92, decal=8)
+    im.alpha_composite(piece(n, d), (round(x - d / 2), round(y - d / 2)))
+
+def carte(fond, cmd, D=None, place=None):
     im = fond.copy().convert('RGBA')
     ings = [f for f in ORDRE for _ in range(cmd['recette'][f])]
     diam = 150
@@ -147,6 +174,8 @@ def carte(fond, cmd):
         p = pastille(f, diam)
         im.alpha_composite(p, (round(x - diam / 2), round(y - diam / 2)))
     sceau_prestige(im, cmd['prestige'], cmd['rarete'])
+    if D is not None:
+        sceau_or(im, or_gagne(cmd, D), place)
     d = ImageDraw.Draw(im)
     d.text((W / 2, 1255), cmd['nom'], fill=ENCRE, font=police_titre(72), anchor='mm')
     d.text((W / 2, 1335), cmd['rarete'], fill=ENCRE, font=police_texte(46), anchor='mm')
@@ -156,8 +185,7 @@ def carte(fond, cmd):
 def commandes():
     """Les 35 commandes de regles/regles.md (nom, rareté, recette, prestige), lues dans regles/donnees.json."""
     subprocess.check_call(['node', 'outils/regles.js'], cwd=RACINE, stdout=subprocess.DEVNULL)  # donnees.json à jour
-    d = json.loads((RACINE / 'regles' / 'donnees.json').read_text(encoding='utf-8'))
-    return d['commandes']
+    return json.loads((RACINE / 'regles' / 'donnees.json').read_text(encoding='utf-8'))
 
 def main():
     if '--pastilles' in sys.argv or not (DOS / 'pastilles').exists():
@@ -170,8 +198,20 @@ def main():
     sortie = DOS / 'rendu'
     sortie.mkdir(parents=True, exist_ok=True)
     cartes = []
-    for i, cmd in enumerate(commandes()):
-        im = carte(fonds[cmd['rarete']], cmd)
+    D = commandes()
+    if '--maquettes' in sys.argv:  # une planche par emplacement, sur 3 cartes types
+        for place in PLACES_OR:
+            ims = [carte(fonds[D['commandes'][i]['rarete']], D['commandes'][i], D, place) for i in (8, 23, 34)]
+            ech = 0.4
+            w, h = int(W * ech), int(H * ech)
+            pl = Image.new('RGB', (3 * w + 40, h + 20), (30, 30, 30))
+            for k, im in enumerate(ims):
+                pl.paste(im.resize((w, h), Image.LANCZOS), (10 + k * (w + 10), 10))
+            pl.save(sortie / f'maquette-{place}.png')
+        print('maquettes ->', sortie)
+        return
+    for i, cmd in enumerate(D['commandes']):
+        im = carte(fonds[cmd['rarete']], cmd, D)
         im.save(sortie / f'{i + 1:02d}.png')
         cartes.append(im)
     # planche d'aperçu : 7 colonnes

@@ -218,7 +218,8 @@ function Panier(p: Props) {
 function PleineLune({ roles, now, onClose }: { roles: NonNullable<GameView['players'][number]['roles']>; now: boolean; onClose: () => void }) {
   return (
     <>
-      <div className="voile haut" aria-hidden="true" />
+      {/* fond sombre et flou sur tout l'écran : le texte du rôle reste lisible par-dessus le plateau */}
+      <div className="voile haut plein" aria-hidden="true" />
       <div className="pleine-lune">
         <div className="pl-texte">
           <img src="/img/lune/4.webp" alt="" className="pl-lune" />

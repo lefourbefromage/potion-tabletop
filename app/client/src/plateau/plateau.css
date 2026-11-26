@@ -49,7 +49,8 @@
 .carte-ghost { position: absolute; top: 8px; left: 8px; background: var(--parchemin); border-radius: 4px; padding: 0 5px; font-size: 11px; font-weight: 800; }
 /* agrandissement au survol */
 .zoom:hover { transform: scale(1.6); z-index: 40; position: relative; box-shadow: 0 14px 30px rgba(0,0,0,.6); }
-.zoom-haut:hover { transform: translateY(-120px) scale(1.4); z-index: 40; }
+/* carte du rôle : se lève un peu, comme les cartes de la main (la loupe montre la carte en grand) */
+.zoom-haut:hover { transform: translateY(-22px) scale(1.07); box-shadow: 0 12px 24px rgba(0,0,0,.6); z-index: 40; }
 
 /* ---------- Barre du haut ---------- */
 .barre { margin: 0; position: absolute; left: 0; top: 0; right: 0; height: 48px; background: var(--nuit); border-bottom: 2px solid #05080F; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 0 18px; z-index: 50; box-sizing: border-box; }
@@ -212,6 +213,8 @@
 /* ---------- Invite, barres, voile ---------- */
 .voile { position: absolute; inset: 0; background: rgba(8,12,22,.72); z-index: 20; }
 .voile.haut { z-index: 40; }
+/* révélation du rôle : plus sombre, flou, et au-delà de la scène (tout l'écran, bandes comprises) */
+.voile.plein { inset: -2000px; background: rgba(6,10,20,.84); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .invite { position: absolute; left: 340px; width: 760px; top: 104px; text-align: center; z-index: 47; pointer-events: none; }
 .invite span { display: inline-block; font-size: 14px; font-weight: 700; color: var(--nuit-2); background: var(--parchemin); border: 2px solid #C9A15A; border-radius: 999px; padding: 3px 14px; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
 .invite .erreur { background: #F6DCD4; border-color: var(--rouge); color: #7A1E12; }
@@ -406,3 +409,13 @@
 @keyframes fleche-flux { to { stroke-dashoffset: -18; } }
 @keyframes fleche-pouls { 50% { transform: scale(1.35); } }
 @media (prefers-reduced-motion: reduce) { .fleche-pointilles, .fleche-source { animation: none; } }
+
+/* ingrédient transmuté automatiquement (Pierre philosophale / Alchimiste) : la carte prend la couleur
+   de sa nouvelle famille (--fam), avec la Pierre posée au centre */
+.carte.transmutee { box-shadow: 0 0 0 3px var(--fam), 0 0 22px 6px color-mix(in srgb, var(--fam) 75%, transparent); }
+.carte-teinte { position: absolute; inset: 0; border-radius: 9px; mix-blend-mode: color; pointer-events: none; }
+.carte-pierre { position: absolute; left: 50%; top: 42%; width: 78px; margin: -36px 0 0 -39px; pointer-events: none; animation: pierre-pulse 1.6s ease-in-out infinite; }
+.carte-pierre img { width: 100%; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+/* famille visée, sur le coussin de la Pierre */
+.carte-pierre img.carte-pierre-fam { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); width: 32px; height: 32px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.55)); }
+@keyframes pierre-pulse { 50% { transform: scale(1.08); } }
