@@ -212,6 +212,8 @@
 /* ---------- Invite, barres, voile ---------- */
 .voile { position: absolute; inset: 0; background: rgba(8,12,22,.72); z-index: 20; }
 .voile.haut { z-index: 40; }
+/* révélation du rôle : plus sombre, flou, et au-delà de la scène (tout l'écran, bandes comprises) */
+.voile.plein { inset: -2000px; background: rgba(6,10,20,.84); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .invite { position: absolute; left: 340px; width: 760px; top: 104px; text-align: center; z-index: 47; pointer-events: none; }
 .invite span { display: inline-block; font-size: 14px; font-weight: 700; color: var(--nuit-2); background: var(--parchemin); border: 2px solid #C9A15A; border-radius: 999px; padding: 3px 14px; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
 .invite .erreur { background: #F6DCD4; border-color: var(--rouge); color: #7A1E12; }
