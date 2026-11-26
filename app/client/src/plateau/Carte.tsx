@@ -26,6 +26,8 @@ type Props = {
   className?: string;
   style?: CSSProperties;
   children?: ReactNode;
+  /** teinte posée sur l'illustration, sous les pastilles (ingrédient transmuté : couleur de sa nouvelle famille) */
+  teinte?: string;
 };
 
 const IMG = '/img/cartes/';
@@ -67,7 +69,7 @@ function apercuPos(r: DOMRect): CSSProperties {
   return { left, top, width: APERCU_W, height: APERCU_H };
 }
 
-export function Carte({ face, w = 150, price, state = '', onClick, title, className, style, children }: Props) {
+export function Carte({ face, w = 150, price, state = '', onClick, title, className, style, children, teinte }: Props) {
   const k = w / 150;
   const ref = useRef<HTMLDivElement>(null);
   const [apercu, setApercu] = useState<CSSProperties | null>(null);
@@ -85,6 +87,7 @@ export function Carte({ face, w = 150, price, state = '', onClick, title, classN
     >
       <div className="carte-in" style={{ transform: `scale(${k})` }}>
         <Face face={face} />
+        {teinte && <span className="carte-teinte" style={{ background: teinte }} />}
         {price != null && (
           <span className="carte-prix"><img src="/img/piece.webp" alt="" /><b>{price}</b></span>
         )}

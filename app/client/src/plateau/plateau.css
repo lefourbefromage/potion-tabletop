@@ -409,3 +409,13 @@
 @keyframes fleche-flux { to { stroke-dashoffset: -18; } }
 @keyframes fleche-pouls { 50% { transform: scale(1.35); } }
 @media (prefers-reduced-motion: reduce) { .fleche-pointilles, .fleche-source { animation: none; } }
+
+/* ingrédient transmuté automatiquement (Pierre philosophale / Alchimiste) : la carte prend la couleur
+   de sa nouvelle famille (--fam), avec la Pierre posée au centre */
+.carte.transmutee { box-shadow: 0 0 0 3px var(--fam), 0 0 22px 6px color-mix(in srgb, var(--fam) 75%, transparent); }
+.carte-teinte { position: absolute; inset: 0; border-radius: 9px; mix-blend-mode: color; pointer-events: none; }
+.carte-pierre { position: absolute; left: 50%; top: 42%; width: 78px; margin: -36px 0 0 -39px; pointer-events: none; animation: pierre-pulse 1.6s ease-in-out infinite; }
+.carte-pierre img { width: 100%; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+/* famille visée, sur le coussin de la Pierre */
+.carte-pierre img.carte-pierre-fam { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); width: 32px; height: 32px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.55)); }
+@keyframes pierre-pulse { 50% { transform: scale(1.08); } }
