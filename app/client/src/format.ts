@@ -12,7 +12,6 @@ export const FAM_LETTER = { H: 'H', O: 'O', M: 'M', L: 'L' } as const;
 
 export function cardLabel(c: Card | { t: 'hidden' }): string {
   if (c.t === 'hidden') return '🂠';
-  if (c.t === 'ing' && c.ghost) return `${FAM_NAME[c.f]} (Pierre)`;
   return cardName(c);
 }
 export function cardClass(c: Card | { t: 'hidden' }): string {

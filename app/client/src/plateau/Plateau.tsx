@@ -2,8 +2,8 @@
 // Scène fixe de 1440 × 900 mise à l'échelle de la fenêtre. Le moteur ne change pas : tout passe par viewFor / Action.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ATTACKS, DEF_FOR, FAMS, FAM_NAME, PHASE_NAME, ROLE_NAME, SORT_NAME, buyPrice, cardPrice, isFullMoon, shopsOpen, viewFor,
-  type Action, type AttackKind, type Card, type Command, type Fam, type GameState, type GameView, type SortCard, type SortKind,
+  ATTACKS, BONUS_NAME, DEF_FOR, FAMS, FAM_NAME, isPermanent, PHASE_NAME, ROLE_NAME, SORT_NAME, buyPrice, cardPrice, shopsOpen, viewFor,
+  type Action, type AttackKind, type BonusKind, type Card, type Command, type Fam, type GameState, type GameView, type SortCard, type SortKind,
 } from '@potion/rules';
 import { SeatSelect, type SeatKind } from '../seats';
 import { Carte, type CardFace, type CardState } from './Carte';
@@ -88,38 +88,34 @@ const SLOT_POS: Record<Slot, { x: number; y: number; side: boolean }> = {
 // centré entre la Boutique (bord droit 494) et le Magicien (bord gauche 930) : même écart de chaque côté
 const CMD_POS: [number, number, number][] = [[535, 232, -3], [659, 222, 2], [781, 236, 3], [573, 380, -2], [721, 384, 2]];
 
-/** Même calcul que le moteur (brew) : la sélection remplit-elle la recette, avec `ghost` ingrédient(s) remplacé(s) par la Pierre ? */
-function fits(cmd: Command, fams: Fam[], ghost: number, joker: number) {
+/** Même calcul que le moteur (brew) : la sélection remplit-elle la recette (avec les jokers Occulte du Nécromancien) ? */
+function fits(cmd: Command, fams: Fam[], joker: number) {
   const size = FAMS.reduce((s, f) => s + cmd.need[f], 0);
-  if (fams.length !== size - ghost) return false;
+  if (fams.length !== size) return false;
   const cnt = { H: 0, O: 0, M: 0, L: 0 } as Record<Fam, number>;
   for (const f of fams) cnt[f]++;
   const def = { H: 0, O: 0, M: 0, L: 0 } as Record<Fam, number>;
   for (const f of FAMS) def[f] = Math.max(0, cmd.need[f] - cnt[f]);
   let j = Math.min(joker, Math.max(0, cnt.O - cmd.need.O));
   for (const f of ['H', 'M'] as Fam[]) while (j > 0 && def[f] > 0) { def[f]--; j--; }
-  return FAMS.reduce((s, f) => s + def[f], 0) === ghost;
+  return FAMS.reduce((s, f) => s + def[f], 0) === 0;
 }
 
-type BrewOpts = { transmute?: { card: string; to: Fam }; pierrePL?: boolean };
+type BrewOpts = { transmute?: { card: string; to: Fam } };
 /**
- * Cherche comment poser la sélection sur cette commande : d'abord telle quelle, puis avec une transmutation,
- * puis avec la Pierre de pleine lune. Tout est automatique : l'ingrédient transmuté est marqué en main.
+ * Cherche comment poser la sélection sur cette commande : d'abord telle quelle, puis avec une transmutation.
+ * Tout est automatique : l'ingrédient transmuté est marqué en main.
  */
 function solveBrew(cmd: Command, ings: { id: string; f: Fam }[], o: {
-  canTransmute: boolean; fams: Fam[]; pierreOk: boolean; joker: number;
+  canTransmute: boolean; fams: Fam[]; joker: number;
 }): BrewOpts | null {
-  const ghosts = o.pierreOk ? [0, 1] : [0];
-  for (const g of ghosts) {
-    const pl = g ? { pierrePL: true } : {};
-    const base = ings.map(c => c.f);
-    if (fits(cmd, base, g, o.joker)) return pl;
-    if (!o.canTransmute) continue;
-    for (let i = 0; i < ings.length; i++) {
-      for (const to of o.fams) {
-        if (to === ings[i].f) continue;
-        if (fits(cmd, base.map((f, k) => (k === i ? to : f)), g, o.joker)) return { ...pl, transmute: { card: ings[i].id, to } };
-      }
+  const base = ings.map(c => c.f);
+  if (fits(cmd, base, o.joker)) return {};
+  if (!o.canTransmute) return null;
+  for (let i = 0; i < ings.length; i++) {
+    for (const to of o.fams) {
+      if (to === ings[i].f) continue;
+      if (fits(cmd, base.map((f, k) => (k === i ? to : f)), o.joker)) return { transmute: { card: ings[i].id, to } };
     }
   }
   return null;
@@ -202,7 +198,7 @@ export function Plateau(props: PlateauProps) {
   const brewing = free && !castCard && selIngs.length > 0;
   const attackMode = !!spell && isAttack(spell.k);
   const needCau = !!spell && NEED_CAULDRON.includes(spell.k);
-  const fouilleMax = isFullMoon(V) ? 2 : 1;
+  const fouilleMax = 1;
 
   const castWith = (params: { target?: number; cauldron?: number; take?: string; give?: string[]; pick?: string[] }) => {
     if (archiCard) act({ type: 'archimage', cast: true, ...params });
@@ -225,21 +221,23 @@ export function Plateau(props: PlateauProps) {
   // chaudrons où poser une potion
   const usable = me.cauldrons.map((c, i) => (c.state === 'empty' && !c.usedThisTurn && (!c.emptiedThisTurn || V.alchiReuseLeft > 0) ? i : -1)).filter(i => i >= 0);
   const brewCau = usable[0] ?? me.cauldrons.findIndex(c => c.state === 'empty');
-  const hasPierre = hand.some(c => c.t === 'bonus' && c.k === 'pierre');
+  const hasPierre = hand.some(c => c.t === 'bonus' && c.k === 'pierre') || me.perms.some(c => c.k === 'pierre');
   const canTransmute = (hasPierre || !!me.roles?.includes('alchimiste')) && !V.transmuteUsed;
   // familles possibles : l'Alchimiste peut aussi transmuter en Légendaire (V2.3)
-  const trFams: Fam[] = me.roles?.includes('alchimiste') && C.roles.alchiToL ? ['H', 'O', 'M', 'L'] : ['H', 'O', 'M'];
+  // essai V2.4 : la Pierre à usage unique transmute aussi en Légendaire
+  const toL = me.roles?.includes('alchimiste') ? !!C.roles.alchiToL : C.pierreUnique && hasPierre;
+  const trFams: Fam[] = toL ? ['H', 'O', 'M', 'L'] : ['H', 'O', 'M'];
   // à la nouvelle lune, toute potion est déjà validée tout de suite : l'Eau n'apporte rien
   const hasEau = hand.some(c => c.t === 'bonus' && c.k === 'eau') && shopsOpen(V);
   // l'Eau de lune sélectionnée avec les ingrédients part avec la commande, comme bonus
   const eau = hasEau && selCards.some(c => c.t === 'bonus' && c.k === 'eau');
   const joker = me.roles?.includes('necromancien') ? C.roles.necroJoker : 0;
   const solve = (cmd: Command, ings: { id: string; f: Fam }[] = selIngs) => solveBrew(cmd, ings, {
-    canTransmute, fams: trFams, pierreOk: hasPierre && isFullMoon(V), joker,
+    canTransmute, fams: trFams, joker,
   });
   // recette encore atteignable avec cette sélection (mise en avant), sinon estompée
   // recette encore atteignable en ajoutant des ingrédients que j'ai vraiment en main
-  // (mêmes possibilités que pour poser : transmutation, Pierre de pleine lune, jokers du Nécromancien)
+  // (mêmes possibilités que pour poser : transmutation, jokers du Nécromancien)
   const restIngs = hand.filter((c): c is Extract<Card, { t: 'ing' }> => c.t === 'ing' && !sel.includes(c.id));
   const compatible = (cmd: Command) => {
     const size = FAMS.reduce((n, f) => n + cmd.need[f], 0);
@@ -254,13 +252,13 @@ export function Plateau(props: PlateauProps) {
     return pick(0, []);
   };
   const brew = (cauldron: number, entry?: number, cmd?: Command) => {
-    // si la recette n'est complète qu'avec une transmutation ou la Pierre, on les ajoute nous-mêmes
+    // si la recette n'est complète qu'avec une transmutation, on l'ajoute nous-mêmes
     // chaudron en attente (après une Surchauffe) : on le complète pour sa propre commande
     const target = cmd ?? me.cauldrons[cauldron]?.cmd;
     const o = target ? solve(target) : null;
     act({
       type: 'brew', cauldron, entry, cards: selIngs.map(c => c.id),
-      transmute: o?.transmute, pierrePL: o?.pierrePL || undefined, eau: eau || undefined,
+      transmute: o?.transmute, eau: eau || undefined,
     });
   };
   // ingrédient qui sera transmuté : pour la commande survolée, sinon pour la seule commande complète
@@ -381,7 +379,7 @@ export function Plateau(props: PlateauProps) {
   const n = fanCards.length;
   // une seule main en éventail, les sorts regroupés à droite avec un petit décalage.
   // Tri par famille (interrupteur sous la main) : ingrédients H, O, M, L, puis objets, puis sorts attaque, défense, utilitaire.
-  const SORT_ORDER: SortFam[] = ['att', 'dc', 'dp', 'ut'];
+  const SORT_ORDER: SortFam[] = ['att', 'dc', 'ut'];
   const rang = (c: Card) => c.t === 'ing' ? FAMS.indexOf(c.f) : c.t === 'bonus' ? 10 : c.t === 'sort' ? 20 + SORT_ORDER.indexOf(SORT_FAM[c.k]) : 30;
   const nom = (c: Card) => c.t === 'bonus' || c.t === 'sort' ? c.k : '';
   const trier = (cs: Card[]) => triMain ? [...cs].sort((a, b) => rang(a) - rang(b) || nom(a).localeCompare(nom(b))) : cs;
@@ -447,8 +445,6 @@ export function Plateau(props: PlateauProps) {
       const gone = p.hand.filter(c => !inHand.has(c.id));
       const ings = gone.filter(c => c.t === 'ing');
       const bonus: Card[] = gone.filter(c => c.t === 'bonus' && c.k === 'eau');
-      const size = FAMS.reduce((n, f) => n + cmd.need[f], 0);
-      if (ings.length < size && p.hand.some(c => c.t === 'bonus' && c.k === 'pierre')) bonus.unshift({ id: 'pierre-' + key, t: 'bonus', k: 'pierre' });
       if (fromBoard) quitteTableau(cmd);
       setLaunch({
         key, cauldron: i, newCard: p.cauldrons[i]?.cmd?.id !== cmd.id, phase: 'run',
@@ -510,7 +506,7 @@ export function Plateau(props: PlateauProps) {
           <header className="barre">
             <span className="tour">{over ? 'Partie terminée' : <>Tour de <b style={{ color: SEAT_COLOR[V.current % SEAT_COLOR.length] }}>{V.players[V.current].name}</b></>}</span>
             <div className="barre-lune">
-              <span className="phase">{PHASE_NAME[V.phase]}{isFullMoon(V) ? ' · sorts renforcés' : ''}{!shopsOpen(V) ? ' · marché fermé' : ''}</span>
+              <span className="phase">{PHASE_NAME[V.phase]}{!shopsOpen(V) ? ' · marché fermé' : ''}</span>
               <div className="lunes" role="img" aria-label={`Phase de la lune : ${PHASE_NAME[V.phase]}`}>
                 {PHASE_NAME.slice(1).map((name, i) => (
                   <span key={i} title={name} className={'lune' + (i + 1 === V.phase ? ' cur' : '') + (i + 1 < V.phase ? ' passee' : '')}>
@@ -774,6 +770,7 @@ export function Plateau(props: PlateauProps) {
             {free && archimage && selCards.length === 1 && selCards[0].t === 'sort' && !inBook(selCards[0]) && <button type="button" className="bouton" onClick={() => act({ type: 'book', card: sel[0] })}>Inscrire au grimoire <small>+{C.roles.archimageBookPts} pts</small></button>}
             {free && selCards.length === 1 && selCards[0].t === 'bonus' && selCards[0].k === 'chaudron' && nCau < 2 && <button type="button" className="bouton" onClick={() => act({ type: 'useBonus', card: sel[0] })}>Poser le Chaudron <small>un 2e chaudron</small></button>}
             {free && selCards.length === 1 && selCards[0].t === 'bonus' && selCards[0].k === 'genie' && <button type="button" className="bouton" onClick={() => act({ type: 'useBonus', card: sel[0] })}>Libérer le Génie <small>Fortune ou Vœu</small></button>}
+            {free && selCards.length === 1 && selCards[0].t === 'bonus' && isPermanent(C, selCards[0].k) && <button type="button" className="bouton" onClick={() => act({ type: 'pose', card: sel[0] })}>Poser {BONUS_NAME[selCards[0].k]} <small>devant vous</small></button>}
             {free && selCards.length === 1 && selCards[0].t === 'bonus' && selCards[0].k === 'bourse' && <button type="button" className="bouton" onClick={() => act({ type: 'openBourse', card: sel[0] })}>Ouvrir la Bourse <small>4 Items</small></button>}
             {myTurn && glaneuse && selCards.length > 0 && <button type="button" className="bouton" onClick={() => act({ type: 'sell', cards: selCards.map(c => c.id) })}>Revendre{selCards.length > 1 ? ` ${selCards.length} cartes` : ''} <small>+{selCards.length * C.sellPrice} or</small></button>}
             {!myTurn && !over && <>
@@ -920,7 +917,7 @@ function Portrait(p: {
   seat: number; name: string; gold: number; done: Command[]; prestige: number; config: GameView['config']; points: boolean; active: boolean; ai: boolean;
   /** côté de l'écran : l'infobulle de la fiole s'ouvre vers l'intérieur */
   cote: 'gauche' | 'droite';
-  perms: SortKind[]; roles?: string[]; target: boolean; onClick?: () => void;
+  perms: BonusKind[]; roles?: string[]; target: boolean; onClick?: () => void;
 }) {
   return (
     <div className={'portrait' + (p.target ? ' cible' : '')} onClick={p.onClick} title={`${p.name}${p.points ? ` · ${p.prestige} prestige` : ''}${p.ai ? ' · IA' : ''}`}>
@@ -937,14 +934,13 @@ function Portrait(p: {
   );
 }
 
-/** Ce que montre mon chaudron : la recette, les ingrédients debout dedans, les bonus épinglés (Pierre qui remplace un ingrédient, Eau de lune). */
+/** Ce que montre mon chaudron : la recette, les ingrédients debout dedans, l'Eau de lune épinglée. */
 function contenuDe(c: GameView['players'][number]['cauldrons'][number]): Contenu {
   const ings = c.slots.filter((s): s is Extract<Card, { t: 'ing' }> => s.t === 'ing');
   return {
     cmd: c.cmd,
-    ings: ings.filter(s => !s.ghost),
+    ings,
     bonus: [
-      ...ings.filter(s => s.ghost).map(s => ({ id: 'pierre-' + s.id, t: 'bonus', k: 'pierre' }) as Card),
       // V2.3.2 : l'Eau de lune reste épinglée jusqu'à la validation, à la fin du tour
       ...(c.eau ? [{ id: 'eau-' + c.cmd?.id, t: 'bonus', k: 'eau' } as Card] : []),
     ],

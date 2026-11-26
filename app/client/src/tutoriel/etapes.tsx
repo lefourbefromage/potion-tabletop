@@ -3,7 +3,7 @@
 // les textes des sorts et des rôles de regles/cartes.json (texts.ts). Rien n'est recopié.
 import type { ReactNode } from 'react';
 import {
-  FAM_NAME, PHASE_NAME, ROLE_NAME, SORT_NAME, cardPrice, cmdValue,
+  BONUS_NAME, FAM_NAME, PHASE_NAME, ROLE_NAME, SORT_NAME, cardPrice, cmdValue,
   type Action, type Command, type Fam, type GameState,
 } from '@potion/rules';
 import { ROLE_TEXT, SORT_TEXT, avatarSrc } from '../plateau/texts';
@@ -242,7 +242,7 @@ export const ETAPES: Etape[] = [
   {
     id: 'sort',
     texte: ({ G }) => <>
-      Chaque tour, vous pouvez lancer <b>1 sort</b>. Cliquez sur votre <b>{SORT_NAME.gobelin}</b> ({sansPoint(SORT_TEXT.gobelin[0])}),
+      Chaque tour, vous pouvez lancer <b>1 sort</b>. Cliquez sur votre <b>{SORT_NAME.gobelin}</b> ({sansPoint(SORT_TEXT.gobelin)}),
       puis sur <b>{G.players[MORGANE].name}</b>.
     </>,
     cible: () => (q('.main .carte.st-sel') ? portrait(MORGANE) : q('.main img[src$="/sort-gobelin.webp"]')?.closest('.carte') ?? null),
@@ -263,8 +263,8 @@ export const ETAPES: Etape[] = [
     texte: ({ G }) => <>
       {G.players[MORGANE].name} a une parade : elle joue un <b>{SORT_NAME.parchemin}</b>, la carte de défense contre le
       {' '}{SORT_NAME.gobelin}. Votre attaque est annulée. Chaque attaque a sa <b>défense</b>, gardée en main et jouée quand on
-      est visé. En retour, <b>{SORT_NAME.distraction}</b> fait passer l'attaque malgré la défense. Les défenses permanentes
-      ({SORT_NAME.corneille}, {SORT_NAME.flamme}) se posent devant soi.
+      est visé. En retour, <b>{SORT_NAME.distraction}</b> fait passer l'attaque malgré la défense. Les protections permanentes
+      ({BONUS_NAME.corneille}, {BONUS_NAME.flamme}, {BONUS_NAME.mimic}) sont des objets qui se posent devant soi.
     </>,
     cible: () => qs('.sc .sc-avatar')[1] ?? null,
     cote: 'bas',

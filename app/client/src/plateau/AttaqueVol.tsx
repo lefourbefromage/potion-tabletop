@@ -4,13 +4,13 @@
 // L'attaque passe :
 // 3. le voleur (fantôme) apparaît et bouge un peu ; tirage au sort : les cartes se soulèvent de gauche à droite,
 //    de moins en moins vite (roue de loterie), et s'arrêtent sur une carte ; le voleur la rejoint et la retourne ;
-// 4. la carte va sous l'avatar de l'attaquant (« Carte volée ! »). Pleine lune : un second tirage pour la 2e carte.
+// 4. la carte va sous l'avatar de l'attaquant (« Carte volée ! »).
 // La cible se défend (Détection des invisibles) :
 // – pendant l'attente, le voleur flotte lentement au-dessus de la main ;
 // – un rayon lumineux clignote puis éclaire le voleur, qui devient visible et fuit par le haut (« Aucun effet »).
 // Horloge, avatars, cartes d'attaque et de défense : DuelCommun.tsx.
 import { type CSSProperties } from 'react';
-import { cardName, type Card, type SortKind } from '@potion/rules';
+import { cardName, type BonusKind, type Card } from '@potion/rules';
 import { Carte, type CardFace } from './Carte';
 import { AV, AV_L, AV_Y, Avatars, CarteAttaque, CarteContre, CarteDefense, Yeux, titreAttente, HIDDEN, TC, Titre, useDuelTimeline, type Contre, type DuelAnswer, type ScOutcome } from './DuelCommun';
 
@@ -52,7 +52,7 @@ type Props = {
   seed: number;
   defense: boolean;
   /** la cible a une protection permanente (Flamme éternelle, Corneille à 3 yeux) : elle se pose comme une défense */
-  perm?: SortKind;
+  perm?: BonusKind;
   outcome: ScOutcome;
   /** vu par la cible (sa carte de défense en bas) */
   faces: boolean;

@@ -13,7 +13,7 @@
 //  - les besoins d'une commande visée ne déduisent pas les cartes déjà en main (totalNeeds) ;
 //  - la Glaneuse valorise encore la variété des familles en main (reste de son ancien objectif).
 import { DEF_FOR, FAMS, PERM_FOR, RARITY_ORDER } from '../data';
-import { bookCheck, buyPrice, cmdSize, cmdValue, hasRole, isFullMoon, isLastPhase, shopsOpen } from '../engine';
+import { bookCheck, buyPrice, cmdSize, cmdValue, hasPierre, hasRole, isLastPhase, isPermanent, shopsOpen } from '../engine';
 import type { Action, AttackKind, Card, Command, Config, Fam, GameState, Need, Player, SortKind } from '../types';
 
 export type AiProfile = { name: string; reflexion: number; agressivite: number; objectif: number };
@@ -27,8 +27,9 @@ export const AI_PROFILES: AiProfile[] = [
 
 const TU = { coinStep: 0.3, coinCap: 0.7, tgt: 1.3, junk: 0.7, thrAtk: 1, compl: 1, drawMul: 1.2, keepL: 6 };
 const OFFENSIVE: SortKind[] = ['souffle', 'surchauffe', 'invisibilite', 'gobelin'];
-const DEFS: SortKind[] = ['parefeu', 'parchemin', 'detection', 'corneille', 'flamme'];
-const PERMS: SortKind[] = ['corneille', 'flamme'];
+const DEFS: SortKind[] = ['parefeu', 'parchemin', 'detection'];
+/** V2.4 : protections permanentes = objets */
+const PROTECTIONS = ['corneille', 'flamme', 'mimic'];
 const CONSUMABLE_DEFS: SortKind[] = ['parefeu', 'parchemin', 'detection'];
 const ADV_BONUS = 4; // ancien bonus de la Glaneuse, encore utilisé par l'évaluation du simulateur
 
@@ -153,7 +154,7 @@ function cardUse(x: X, c: Card, nd: Need): number {
     }
     return u;
   }
-  if (c.t === 'bonus') return c.k === 'pierre' ? 14 : c.k === 'eau' ? 9 : 4;
+  if (c.t === 'bonus') return c.k === 'pierre' ? 14 : c.k === 'eau' ? 9 : PROTECTIONS.includes(c.k) ? 10 : 4;
   let u = OFFENSIVE.includes(c.k) ? 3 + 5 * x.pr.agressivite : 5;
   if (hasRole(p, 'archimage') && G.phase >= C.fullMoon) {
     const dup = p.hand.some(y => y !== c && y.t === 'sort' && y.k === c.k);
@@ -185,7 +186,14 @@ function bonusValue(x: X, k: string, nd: Need) {
   if (k === 'chaudron') return x.p.cauldrons.length < 2 && tl >= 2 ? avgCmd(x) * 0.25 * Math.min(1, tl / 3) : 0;
   if (k === 'ticket') return 1;
   if (k === 'genie') return x.C.geniePts * 0.9; // Vœu : commande inconnue de la pioche
+  if (PROTECTIONS.includes(k)) return x.p.perms.some(c => c.k === k) ? 0 : protectionValue(x);
   return 0.5;
+}
+/** valeur d'une protection permanente (V2.4 : objet ; même estimation qu'avant, quand c'était un sort) */
+function protectionValue(x: X) {
+  const opp = others(x);
+  const threat = opp.reduce((s, q) => s + estSorts(q), 0) / Math.max(1, opp.length);
+  return (0.8 + threat * 0.8 + (attacksTaken(x) ? 0.8 : 0)) * Math.max(1, turnsLeft(x)) * 0.8;
 }
 function drawItemValue(x: X, nd: Need, noBonus = false) {
   const tot = Object.values(x.C.deck).reduce((s, v) => s + v, 0);
@@ -210,7 +218,7 @@ function attacksTaken(x: X) { return x.G.events.some(e => e.type === 'attack' &&
 
 function attackValue(x: X, q: Player, k: AttackKind) {
   const { G, C } = x;
-  const pl = isFullMoon(G), n = pl ? 2 : 1;
+  const n = 1;
   let v = 0;
   if (k === 'souffle') {
     const cau = q.cauldrons.find(c => c.state === 'decoct'); if (!cau) return 0;
@@ -232,7 +240,7 @@ function attackValue(x: X, q: Player, k: AttackKind) {
 function blockChance(x: X, q: Player, k: AttackKind) {
   const dis = x.p.hand.some(c => c.t === 'sort' && c.k === 'distraction');
   const perm = PERM_FOR[k];
-  if (perm && q.perms.some(c => c.k === perm) && !(x.C.roles.voleurIgnoresPerm && hasRole(x.p, 'voleur'))) return dis ? 0.15 : 1;
+  if (perm && q.perms.some(c => c.k === perm) && !(x.C.roles.voleurIgnoresPerm && hasRole(x.p, 'voleur'))) return 1; // V2.4 : Distraction ne contre pas une protection
   const tot = Object.values(x.C.sorts).reduce((s, v) => s + v[0], 0);
   const share = x.C.sorts[DEF_FOR[k]][0] / Math.max(1, tot) * 0.3;
   const pb = 1 - Math.pow(1 - share, q.hand.length);
@@ -245,7 +253,7 @@ function sortValue(x: X, k: SortKind) {
   else if (DEFS.includes(k)) {
     const opp = others(x);
     const threat = opp.reduce((s, q) => s + estSorts(q), 0) / Math.max(1, opp.length);
-    v = (0.8 + threat * 0.8 + (attacksTaken(x) ? 0.8 : 0)) * (PERMS.includes(k) ? Math.max(1, tl) * 0.8 : 1);
+    v = 0.8 + threat * 0.8 + (attacksTaken(x) ? 0.8 : 0);
   } else if (k === 'stagiaire') v = 2 * drawItemValue(x, totalNeeds(x)) * 0.8;
   else if (k === 'fouille') { const nd = totalNeeds(x); v = x.G.discard.some(c => c.t === 'ing' && nd[c.f] > 0) ? 2.5 : 0.8; }
   else if (k === 'distraction') v = 1.5;
@@ -320,7 +328,6 @@ function attackBest(x: X, c: Extract<Card, { t: 'sort' }>) {
 /** Choix d'un sort : attaque (sort, cible), défense permanente, puis utilitaires. free = sort gratuit de l'Archimage. */
 function spellDecision(x: X, free?: Extract<Card, { t: 'sort' }>): Action | null {
   const { G, C, p } = x;
-  const pl = isFullMoon(G);
   const tl = turnsLeft(x);
   // essai V2.3 : l'Archimage garde pour son livre les sorts qu'il n'y a pas encore inscrits (sauf attaque qui vaut beaucoup, plus bas)
   const sorts = free ? [free] : sortsIn(p.hand).filter(c => !newForBook(x, c) || OFFENSIVE.includes(c.k));
@@ -342,7 +349,7 @@ function spellDecision(x: X, free?: Extract<Card, { t: 'sort' }>): Action | null
       let go: boolean;
       if (free || tl === 0) go = best.ev > 0;
       else {
-        const thr = 2.2 * (1.3 - x.pr.agressivite) * (pl ? 0.7 : 1) * TU.thrAtk;
+        const thr = 2.2 * (1.3 - x.pr.agressivite) * TU.thrAtk;
         const i = pickSoft(x, [...cands.map(y => y.ev), thr]);
         go = i < cands.length && cands[i].ev > 0; if (go) best = cands[i];
       }
@@ -356,15 +363,13 @@ function spellDecision(x: X, free?: Extract<Card, { t: 'sort' }>): Action | null
     }
   }
   if (archiKeep) return null;
-  // défenses permanentes (les défenses consommables se gardent pour réagir)
-  const perm = sorts.find(c => PERMS.includes(c.k));
-  if (perm) return wrap(perm.id, {});
+  // les défenses consommables se gardent pour réagir
   // utilitaires
   const nd = totalNeeds(x);
   const fou = sorts.find(c => c.k === 'fouille');
   if (fou) {
     const want = G.discard.filter(c => c.t === 'ing' && nd[c.f] > 0).sort((a, b) => C.value[(b as { f: Fam }).f] - C.value[(a as { f: Fam }).f]);
-    if (want.length) return wrap(fou.id, { pick: want.slice(0, pl ? 2 : 1).map(c => c.id) });
+    if (want.length) return wrap(fou.id, { pick: [want[0].id] });
   }
   const sta = sorts.find(c => c.k === 'stagiaire');
   if (sta) return wrap(sta.id, {});
@@ -372,9 +377,8 @@ function spellDecision(x: X, free?: Extract<Card, { t: 'sort' }>): Action | null
   if (troc && shopsOpen(G)) {
     const target = G.merchant.find(c => c.t === 'ing' && nd[c.f] > 0);
     const junk = p.hand.filter(c => c.t === 'ing' && nd[c.f] <= 0 && !keepForMission(x, c));
-    const rate = pl ? 2 : 1;
-    if (target && junk.length * rate >= C.price[(target as { f: Fam }).f]) {
-      const k = Math.ceil(C.price[(target as { f: Fam }).f] / rate);
+    if (target && junk.length >= C.price[(target as { f: Fam }).f]) {
+      const k = C.price[(target as { f: Fam }).f];
       return wrap(troc.id, { take: target.id, give: junk.slice(0, k).map(c => c.id) });
     }
   }
@@ -390,7 +394,7 @@ function keepForMission(x: X, c: Card) {
 }
 
 /** Choisit les cartes de la main pour une recette (avec joker Occulte, transmutation ou Pierre). */
-function pickCards(x: X, cmd: Command, mode: 'full' | 'pierre' | 'pierrePL', nd: Need) {
+function pickCards(x: X, cmd: Command, mode: 'full' | 'pierre', nd: Need) {
   const hand = x.p.hand.filter((c): c is Extract<Card, { t: 'ing' }> => c.t === 'ing');
   const used = new Set<string>();
   const take = (f: Fam) => { const c = hand.find(y => y.f === f && !used.has(y.id)); if (c) used.add(c.id); return c; };
@@ -402,24 +406,22 @@ function pickCards(x: X, cmd: Command, mode: 'full' | 'pierre' | 'pierrePL', nd:
     used.add(spare.id); transmute = { card: spare.id, to: missF };
     for (const f of FAMS) for (let k = 0; k < (f === missF ? cmd.need[f] - 1 : cmd.need[f]); k++) take(f);
   } else {
-    let ghost = mode === 'pierrePL' ? 1 : 0;
     for (const f of FAMS) for (let k = 0; k < cmd.need[f]; k++) {
       if (take(f)) continue;
       if (f !== 'L' && hasRole(x.p, 'necromancien')) {
         const extraO = hand.filter(y => y.f === 'O' && !used.has(y.id)).length - Math.max(0, cmd.need.O - hand.filter(y => y.f === 'O' && used.has(y.id)).length);
         if (extraO > 0 && take('O')) continue;
       }
-      if (ghost > 0) { ghost--; continue; }
     }
   }
-  return { cards: [...used], transmute, pierrePL: mode === 'pierrePL' || undefined };
+  return { cards: [...used], transmute };
 }
 
 function brewDecision(x: X): Action | null {
   const { G, C, p } = x;
   const nd = totalNeeds(x);
   const h = handCount(p.hand);
-  const hasPierre = p.hand.some(c => c.t === 'bonus' && c.k === 'pierre');
+  const pierre = hasPierre(p);
   const hasEau = p.hand.some(c => c.t === 'bonus' && c.k === 'eau');
   for (let ci = 0; ci < p.cauldrons.length; ci++) {
     const cau = p.cauldrons[ci];
@@ -433,16 +435,15 @@ function brewDecision(x: X): Action | null {
     }
     if (cau.state !== 'empty') continue;
     const rb0 = roleBonus(x, p.hand, p.gold);
-    const cands: { cmd: Command; i: number; s: number; mode: 'full' | 'pierre' | 'pierrePL' }[] = [];
+    const cands: { cmd: Command; i: number; s: number; mode: 'full' | 'pierre' }[] = [];
     for (const { cmd, i } of visibleCmds(G)) {
       let miss = 0; let missF: Fam | null = null;
       for (const f of FAMS) { const d = Math.max(0, cmd.need[f] - h[f]); miss += d; if (d) missF = f; }
       // l'Alchimiste peut transmuter en Légendaire (V2.3)
       const alchi = hasRole(p, 'alchimiste');
-      let mode: 'full' | 'pierre' | 'pierrePL' | null = null;
+      let mode: 'full' | 'pierre' | null = null;
       if (miss === 0 || occJoker(x, cmd.need, h) >= miss) mode = 'full';
-      else if (miss === 1 && hasPierre && isFullMoon(G)) mode = 'pierrePL';
-      else if (miss === 1 && (hasPierre || alchi) && !G.transmuteUsed && (missF !== 'L' || (alchi && C.roles.alchiToL)) && p.hand.some(c => c.t === 'ing' && h[c.f] > cmd.need[c.f])) mode = 'pierre';
+      else if (miss === 1 && (pierre || alchi) && !G.transmuteUsed && (missF !== 'L' || (alchi ? !!C.roles.alchiToL : C.pierreUnique)) && p.hand.some(c => c.t === 'ing' && h[c.f] > cmd.need[c.f])) mode = 'pierre';
       if (!mode) continue;
       let s = cmdValue(C, cmd);
       if (hasRole(p, 'glaneuse') && (cmd.rarity === 'Épique' || cmd.rarity === 'Légendaire')) s += C.roles.glaneuseEpicLeg;
@@ -466,15 +467,17 @@ function brewDecision(x: X): Action | null {
       if (cands.length > 1) best = cands[pickSoft(x, cands.map(c => c.s))];
     }
     const v = cmdValue(C, best.cmd);
-    const eau = hasEau && !isLastPhase(G) && ((isFullMoon(G) && v >= 8) || (v >= 12 && x.r() < x.pr.reflexion));
+    const eau = hasEau && !isLastPhase(G) && v >= 12 && x.r() < x.pr.reflexion;
     return { type: 'brew', cauldron: ci, entry: best.i, ...pickCards(x, best.cmd, best.mode, nd), eau: eau || undefined };
   }
   return null;
 }
 
-/** Actions à tout moment du tour (cartes du 19/11) : ouvrir une Bourse, reprendre un Item du coffre de la Radine. */
+/** Actions à tout moment du tour (cartes du 19/11) : poser un objet permanent (V2.4), ouvrir une Bourse, reprendre un Item du coffre de la Radine. */
 function anytimeDecision(x: X): Action | null {
   const { G, C, p } = x;
+  const perm = p.hand.find(c => c.t === 'bonus' && isPermanent(C, c.k));
+  if (perm) return { type: 'pose', card: perm.id };
   const bourse = p.hand.find(c => c.t === 'bonus' && c.k === 'bourse');
   if (bourse && (p.hand.length + 3 <= C.handLimit || isLastPhase(G))) return { type: 'openBourse', card: bourse.id };
   if (hasRole(p, 'radine') && p.chest.length && p.cauldrons.some(c => c.state === 'empty')) {
@@ -542,6 +545,9 @@ function promptDecision(x: X): Action {
     case 'keep': { const nd = totalNeeds(x); return { type: 'keep', card: pr.cards.slice().sort((a, b) => cardUse(x, b, nd) - cardUse(x, a, nd))[0].id }; }
     case 'stagiaire': { const nd = totalNeeds(x); return { type: 'stagiaire', cards: pr.cards.slice().sort((a, b) => cardUse(x, b, nd) - cardUse(x, a, nd)).slice(0, pr.keep).map(c => c.id) }; }
     case 'react': {
+      // coup fourré (V2.4) : la protection gardée en main se pose, toujours (elle reste et ne peut pas être contrée)
+      const prot = p.hand.find(c => c.t === 'bonus' && c.k === PERM_FOR[pr.attack.k]);
+      if (prot) return { type: 'react', card: prot.id };
       const def = p.hand.find(c => c.t === 'sort' && c.k === DEF_FOR[pr.attack.k])!;
       let play = true;
       // seul l'Archimage hésite : le sort gardé peut lui rapporter ses points de fin

@@ -6,6 +6,38 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 
 <!-- Le titre de la version de regles.md (ligne « version: ») doit exister ici : « ## V2.3 — 2026-11-25 » ou « ## V2.3 — 2026-11-24 ». node outils/regles.js --verifier le contrôle. -->
 
+## V2.4 — 2026-11-26
+
+**Objectif** : la pleine lune ne sert plus qu'à tirer son rôle ; les protections permanentes deviennent des Objets, une par attaque volante.
+
+**Changements par rapport à la V2.3.2**
+- Pleine lune : plus aucun effet de pleine lune sur les cartes (sorts, Eau de lune, Pierre philosophale). La pleine lune sert seulement à tirer son rôle.
+- Corneille à 3 yeux et Flamme éternelle quittent la pioche Sorts pour la pioche Items (objets, achetés chez le commerçant). Pioche Sorts : 33 cartes ; pioche Items : 97 cartes (16 objets).
+- Nouvel objet : Mimic, protection permanente contre le Gobelin.
+- Corneille à 3 yeux : ne protège plus que de l'Invisibilité.
+- Protections permanentes (Corneille, Flamme, Mimic) : se posent devant soi à tout moment de son tour, sans compter comme le sort du tour ; posés, ils ne comptent plus dans la main et ne peuvent plus être volés.
+- Pierre philosophale : à usage unique, Légendaire compris (avant : une fois par tour, toute la partie, jamais de Légendaire) ; elle coûte 5 pièces (avant : 7), toujours gardée en main.
+- Prix des protections : Corneille à 3 yeux 5 pièces (avant : 6), Flamme éternelle 6 (avant : 5), Mimic 4.
+- Coup fourré : une protection gardée en main peut se poser au moment où l'attaque correspondante vous vise, même hors de votre tour ; l'attaque est annulée et la protection reste posée.
+- Distraction : ne contre plus les protections permanentes (posées ou en coup fourré), seulement les défenses consommables.
+- Cartes : textes sans pleine lune (11 sorts, Eau de lune), Pierre philosophale (usage unique), Distraction, Corneille et Flamme refaites en Objets (le coup fourré est écrit sur la carte), nouvelle carte Mimic illustrée.
+
+**Équilibre mesuré** (3 000 parties, 7 rôles ensemble, % de victoire à 2/3/4/5 joueurs ; part équitable 50/33/25/20 ; entre parenthèses, la V2.3.2)
+
+| Rôle | 2 j | 3 j | 4 j | 5 j | État |
+|---|---|---|---|---|---|
+| Ingénieuse | 44 (43) | 30 (31) | 21 (22) | 18 (18) | OK, un peu bas à 2 j |
+| Glaneuse | 46 (45) | 31 (30) | 26 (25) | 21 (18) | OK |
+| Voleur | 53 (53) | 33 (35) | 27 (27) | 23 (23) | OK, en haut de la marge à 5 j |
+| Radine | 54 (54) | 34 (36) | 23 (25) | 20 (19) | OK |
+| Archimage | 47 (46) | 32 (32) | 26 (25) | 19 (21) | OK |
+| Alchimiste | 54 (55) | 35 (36) | 25 (25) | 18 (20) | OK |
+| Nécromancien | 52 (53) | 37 (34) | 27 (26) | 20 (20) | Un peu haut à 3 j (+4) |
+
+L'équilibre bouge peu (3 points au plus) : la Glaneuse remonte à 5 j, le Nécromancien monte à 3 j, juste au-dessus de la marge. Score moyen 90/86/67/64 (V2.3.2 : 93/89/69/65), dont bonus 22,3/21,7/10,0/9,9 : sans effets de pleine lune, les parties rapportent un peu moins. Mesures des objets (porteur, excès de victoires) : Pierre à usage unique +1 point environ, Flamme +5, Corneille et Mimic −1 à −2. L'IA pose toujours sa protection aussitôt (pas de bluff).
+
+**Empreinte** (`node outils/empreinte.js`) : `80f40a6f8648899b739833899fcb66997bac1f52`.
+
 ## V2.3.2 — 2026-11-24
 
 **Objectif** : rendre l'Eau de lune compréhensible (le chaudron vidé ne resservait qu'au tour suivant, sans que la carte le dise).

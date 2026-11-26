@@ -6,7 +6,7 @@
 //    – si la cible a sa défense : se range à gauche, le chaudron brûle déjà, et la cible a 10 s pour cliquer ;
 // L'attaque passe :
 // 3. le chaudron prend feu (grosse flamme, fumée) ;
-// 4. un ingrédient au hasard (2 à la pleine lune) sort un peu du chaudron, noircit et brûle ;
+// 4. un ingrédient au hasard sort un peu du chaudron, noircit et brûle ;
 // 5. le feu s'arrête, les ingrédients restants vont un par un sous le profil de la cible en se retournant.
 // La cible se défend :
 // 3'. sa carte va à droite et le souffle glacé éteint le feu (« Attaque contrée ! ») ;
@@ -15,7 +15,7 @@
 // l'Allume-feu, un jet de feu fait fondre la glace.
 // Puis tout s'efface. Horloge, avatars, cartes d'attaque et de défense : DuelCommun.tsx.
 import { type CSSProperties } from 'react';
-import { FAM_NAME, type Card, type Command, type SortKind } from '@potion/rules';
+import { FAM_NAME, type BonusKind, type Card, type Command } from '@potion/rules';
 import { Carte, type CardFace } from './Carte';
 import { AV, AV_R, AV_Y, Avatars, CarteAttaque, CarteContre, CarteDefense, Yeux, titreAttente, HIDDEN, TC, Titre, useDuelTimeline, type Contre, type DuelAnswer, type ScOutcome } from './DuelCommun';
 
@@ -62,7 +62,7 @@ type Props = {
   /** la cible a de quoi se défendre */
   defense: boolean;
   /** la cible a une protection permanente (Flamme éternelle, Corneille à 3 yeux) : elle se pose comme une défense */
-  perm?: SortKind;
+  perm?: BonusKind;
   outcome: ScOutcome;
   /** la cible, c'est moi et je dois répondre : ma carte de défense */
   answer?: DuelAnswer;

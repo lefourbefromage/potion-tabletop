@@ -46,7 +46,6 @@
 .carte-loupe-ic { position: absolute; right: 4px; bottom: 4px; width: 22px; height: 22px; border-radius: 50%; background: rgba(241,232,212,.92); box-shadow: 0 1px 4px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .12s; pointer-events: none; }
 .carte:hover .carte-loupe-ic { opacity: 1; }
 .carte-apercu { position: fixed; z-index: 1000; border-radius: 16px; box-shadow: 0 18px 50px rgba(0,0,0,.75); pointer-events: none; }
-.carte-ghost { position: absolute; top: 8px; left: 8px; background: var(--parchemin); border-radius: 4px; padding: 0 5px; font-size: 11px; font-weight: 800; }
 /* agrandissement au survol */
 .zoom:hover { transform: scale(1.6); z-index: 40; position: relative; box-shadow: 0 14px 30px rgba(0,0,0,.6); }
 /* carte du rôle : se lève un peu, comme les cartes de la main (la loupe montre la carte en grand) */

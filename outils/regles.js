@@ -18,7 +18,7 @@ const F_CARTES = path.join(RACINE, 'regles', 'cartes.json');
 const F_DONNEES = path.join(RACINE, 'regles', 'donnees.json');
 
 const FAM = ['H', 'O', 'M', 'L'];
-const BONUS = ['ticket', 'chaudron', 'eau', 'pierre', 'bourse', 'genie']; // ordre de construction de la pioche
+const BONUS = ['ticket', 'chaudron', 'eau', 'pierre', 'bourse', 'genie', 'corneille', 'flamme', 'mimic']; // ordre de construction de la pioche (V2.4 : les protections permanentes sont des objets)
 const RARETES = ['Simple', 'Rare', 'Épique', 'Légendaire'];
 const SECTIONS = { ingredients: 'ingredients', objets: 'objets', sorts: 'sorts', roles: 'roles' };
 
@@ -172,7 +172,7 @@ function verifier({ quiet } = {}) {
     ingredients: (r) => r['Ingrédient'], objets: (r) => r['Carte'], sorts: (r) => r['Sort'], roles: (r) => r['Rôle'],
   };
   const texteRegle = {
-    ingredients: () => '', objets: (r) => r['Effet'], sorts: (r) => r['Effet'] + ' ' + r['Pleine lune'], roles: (r) => r['Pouvoir'] + ' ' + r['Bonus de fin'],
+    ingredients: () => '', objets: (r) => r['Effet'], sorts: (r) => r['Effet'], roles: (r) => r['Pouvoir'] + ' ' + r['Bonus de fin'],
   };
   const regleDe = {}; // clé -> texte de la règle
   for (const s of Object.keys(SECTIONS)) {

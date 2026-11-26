@@ -34,7 +34,6 @@ export type GameRecord = {
   boardVisible: number;
   attacks: number;
   attacksBlocked: number;
-  reflected: number;
   surchauffesPending: number;
   validationsByPhase: number[];
   actions: number;
@@ -51,7 +50,7 @@ export function simulateGame({ n, seed, config = defaultConfig(), profiles }: Si
   const rec = {
     attacksMade: Array(n).fill(0), attacksTaken: Array(n).fill(0),
     goldByPhase: Array.from({ length: n }, () => [] as number[]), prestigeByPhase: Array.from({ length: n }, () => [] as number[]),
-    attacks: 0, blocked: 0, reflected: 0, pending: 0, validations: Array(config.phases).fill(0), boardSum: 0, boardN: 0, actions: 0,
+    attacks: 0, blocked: 0, pending: 0, validations: Array(config.phases).fill(0), boardSum: 0, boardN: 0, actions: 0,
   };
   let seen = 0, phase = G.phase, turn = -1;
   const snap = (g: GameState) => g.players.forEach((p, i) => { rec.goldByPhase[i].push(p.gold); rec.prestigeByPhase[i].push(p.prestige); });
@@ -60,7 +59,6 @@ export function simulateGame({ n, seed, config = defaultConfig(), profiles }: Si
       const e = g.events[k];
       if (e.type === 'attack') { const d = e.data as { attacker: number; target: number }; rec.attacks++; rec.attacksMade[d.attacker]++; rec.attacksTaken[d.target]++; }
       else if (e.type === 'blocked' && e.text.startsWith('L\'attaque')) rec.blocked++;
-      else if (e.type === 'reflect') rec.reflected++;
       else if (e.type === 'validate') rec.validations[e.phase - 1]++;
       else if (e.type === 'effect' && e.text.startsWith('Surchauffe')) rec.pending++;
     }
@@ -92,7 +90,7 @@ export function simulateGame({ n, seed, config = defaultConfig(), profiles }: Si
       };
     }),
     boardVisible: rec.boardN ? rec.boardSum / rec.boardN : 0,
-    attacks: rec.attacks, attacksBlocked: rec.blocked, reflected: rec.reflected, surchauffesPending: rec.pending,
+    attacks: rec.attacks, attacksBlocked: rec.blocked, surchauffesPending: rec.pending,
     validationsByPhase: rec.validations, actions: rec.actions,
   };
 }

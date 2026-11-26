@@ -3,7 +3,7 @@
 // texte et prix d'achat compris. La pastille de prix ne s'affiche que si le prix réel diffère du prix imprimé.
 import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { BONUS_NAME, FAM_NAME, ROLE_NAME, SORT_NAME, type Card, type Command, type RoleId } from '@potion/rules';
+import { BONUS_NAME, FAM_NAME, ROLE_NAME, SORT_NAME, type BonusKind, type Card, type Command, type RoleId } from '@potion/rules';
 import { Icon } from './Icon';
 import { BONUS_TEXT, ROLE_TEXT, SORT_TEXT } from './texts';
 
@@ -31,13 +31,15 @@ type Props = {
 };
 
 const IMG = '/img/cartes/';
+/** image d'une carte Objet (copiée par outils/cartes-appli.py ; le Mimic attend son illustration) */
+export const carteObjet = (k: BonusKind) => `${IMG}${k}.webp`;
 
 /** Recette en toutes lettres, pour les lecteurs d'écran (l'image porte la recette en pictogrammes). */
 const cmdAlt = (cmd: Command) => `Commande ${cmd.rarity} : ${(['H', 'O', 'M', 'L'] as const).filter(f => cmd.need[f]).map(f => `${cmd.need[f]} ${FAM_NAME[f]}`).join(', ')}`;
 
 export function cardTitle(face: CardFace): string {
   switch (face.t) {
-    case 'ing': return face.ghost ? `${FAM_NAME[face.f]} (Pierre)` : FAM_NAME[face.f];
+    case 'ing': return FAM_NAME[face.f];
     case 'bonus': return BONUS_NAME[face.k];
     case 'sort': return SORT_NAME[face.k];
     case 'cmd': return `Commande ${face.cmd.rarity}`;
@@ -114,17 +116,15 @@ function Face({ face }: { face: CardFace }) {
       return (
         <>
           <img className="carte-img" src={`${IMG}ing-${face.f}.webp`} alt={FAM_NAME[face.f]} />
-          {face.ghost && <span className="carte-ghost">Pierre</span>}
         </>
       );
-    case 'bonus': return <img className="carte-img" src={`${IMG}${face.k}.webp`} alt={`${BONUS_NAME[face.k]} : ${BONUS_TEXT[face.k]}`} />;
+    case 'bonus': return <img className="carte-img" src={carteObjet(face.k)} alt={`${BONUS_NAME[face.k]} : ${BONUS_TEXT[face.k]}`} />;
     case 'role': {
       const [power, bonus] = ROLE_TEXT[face.role];
       return <img className="carte-img" src={`${IMG}role-${face.role}.webp`} alt={`${ROLE_NAME[face.role]} : ${power} ${bonus}`} />;
     }
     case 'sort': {
-      const [txt, moon] = SORT_TEXT[face.k];
-      return <img className="carte-img" src={`${IMG}sort-${face.k}.webp`} alt={`${SORT_NAME[face.k]} : ${txt} ${moon}`} />;
+      return <img className="carte-img" src={`${IMG}sort-${face.k}.webp`} alt={`${SORT_NAME[face.k]} : ${SORT_TEXT[face.k]}`} />;
     }
   }
 }

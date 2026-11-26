@@ -26,9 +26,9 @@ Vérifier en posant 4 copies côte à côte (en CSS : `background: url(fond.webp
 
 ## Fichiers
 
-- [`da/plateau/wireframe-annote.png`](da/plateau/wireframe-annote.png) (+ `.svg`) : zones et coordonnées, pour nous et pour l'intégration dans l'interface. **Ne pas le donner à ChatGPT** : il recopierait le texte et les hachures.
-- [`da/plateau/guide-composition.png`](da/plateau/guide-composition.png) (+ `.svg`) : même mise en page en aplats, sans texte, **étals unis, sans emplacements**. C'est l'image à joindre au prompt.
-- [`da/plateau/emplacements.png`](da/plateau/emplacements.png) (+ `.svg`) : calque transparent des **emplacements de cartes** (pioches, 6 items, 3 sorts, 2 défausses), au format carte exact, dans le style de la série (creux sombre, ombre en aplat, contour encre). À poser par-dessus l'image générée, aux mêmes coordonnées.
+- `da/plateau/wireframe-annote.png` (+ `.svg`, supprimé le 26/11, reste dans l'historique git) : zones et coordonnées, pour nous et pour l'intégration dans l'interface. **Ne pas le donner à ChatGPT** : il recopierait le texte et les hachures.
+- `da/plateau/guide-composition.png` (+ `.svg`, supprimé le 26/11) : même mise en page en aplats, sans texte, **étals unis, sans emplacements**. C'est l'image à joindre au prompt.
+- `da/plateau/emplacements.png` (+ `.svg`, supprimé le 26/11) : calque transparent des **emplacements de cartes** (pioches, 6 items, 3 sorts, 2 défausses), au format carte exact, dans le style de la série (creux sombre, ombre en aplat, contour encre). À poser par-dessus l'image générée, aux mêmes coordonnées.
 
 **Pourquoi un calque à part** (essais du 18/11) : ChatGPT ne respecte pas le format portrait des cartes pour les cases, et remplace la case de pioche par un objet (un coffre, un coffret de magicien). On ne lui demande donc plus de dessiner les emplacements : les étals sont générés unis, et les cases viennent du calque (Photopea, ou directement en CSS dans l'interface, qui connaît leurs coordonnées).
 
@@ -97,7 +97,7 @@ Aucun texte, aucune lettre, aucun chiffre, aucun personnage.
 
 ## Essai 1 (18/11) : à garder et corriger sur place
 
-[`da/plateau/essais/essai-1.webp`](da/plateau/essais/essai-1.webp). **Bon** : style, herbe, plaques de terre, tableau, positions conformes au guide. **Raté** : ChatGPT dessine quand même des casiers dans les étals (il ignore « vide » : un « étal » appelle des casiers), occupe la place des pioches (tissu et lanterne à gauche, draperie à droite) et ne fait qu'une fosse.
+`da/plateau/essais/essai-1.webp` (supprimé le 26/11). **Bon** : style, herbe, plaques de terre, tableau, positions conformes au guide. **Raté** : ChatGPT dessine quand même des casiers dans les étals (il ignore « vide » : un « étal » appelle des casiers), occupe la place des pioches (tissu et lanterne à gauche, draperie à droite) et ne fait qu'une fosse.
 
 Leçon : les consignes négatives (« pas de… », « vide ») ne marchent pas. Il faut décrire ce qu'on veut voir, et **ne pas regénérer** une image bonne à 80 % : on corrige zone par zone avec l'outil de **sélection** de ChatGPT (ouvrir l'image, « Sélectionner », peindre la zone, puis écrire la consigne). Une zone par message.
 

@@ -6,7 +6,7 @@ import {
   RULES_VERSION, SORT_NAME, defaultConfig,
 } from './data';
 import type {
-  Action, AttackCtx, AttackKind, BoardEntry, Card, Cauldron, CastParams, Command, Config, Fam, GameLog, GameState,
+  Action, AttackCtx, AttackKind, BoardEntry, BonusCard, Card, Cauldron, CastParams, Command, Config, Fam, GameLog, GameState,
   IngCard, Player, PlayerResult, PlayerSetup, Prompt, RoleId, SortCard, Visibility,
 } from './types';
 
@@ -34,6 +34,10 @@ export const isLastPhase = (G: Pick<GameState, "phase" | "config">) => G.phase =
 export const shopsOpen = (G: Pick<GameState, "phase" | "config">) => !isLastPhase(G);
 export const cardName = (c: Card) => c.t === 'ing' ? FAM_NAME[c.f] : c.t === 'bonus' ? BONUS_NAME[c.k] : SORT_NAME[c.k];
 export const cardPrice = (C: Config, c: Card) => c.t === 'ing' ? C.price[c.f] : c.t === 'bonus' ? C.price[c.k] : C.sorts[c.k][1];
+/** V2.4 : la Pierre philosophale, posée ou encore en main */
+/** objet qui se pose devant soi (V2.4 : les protections ; la Pierre à usage unique ne se pose pas) */
+export const isPermanent = (C: Config, k: string) => (PERMANENT as string[]).includes(k) && !(k === 'pierre' && C.pierreUnique);
+export const hasPierre = (p: Player) => p.perms.some(c => c.k === 'pierre') || p.hand.some(c => c.t === 'bonus' && c.k === 'pierre');
 const P = (G: GameState, seat: number) => G.players[seat] ?? fail('Joueur inconnu.');
 const nm = (G: GameState, seat: number) => G.players[seat].name;
 
@@ -63,10 +67,9 @@ function drawSort(G: GameState): SortCard | null {
   }
   return G.sorts.pop() ?? null;
 }
-/** Les sorts vont dans leur propre défausse, le reste dans la défausse des Items ; un ingrédient fantôme (Pierre) disparaît. */
+/** Les sorts vont dans leur propre défausse, le reste dans la défausse des Items. */
 function toDiscard(G: GameState, c: Card) {
   if (c.t === 'sort') G.sortDiscard.push(c);
-  else if (c.t === 'ing' && c.ghost) return;
   else G.discard.push(c);
 }
 function takeFromHand(p: Player, id: string): Card {
@@ -98,6 +101,15 @@ function useBonus(G: GameState, p: Player, id: string) {
   if (c.t === 'bonus' && c.k === 'chaudron' && p.cauldrons.length >= 2) fail('Vous avez déjà 2 chaudrons.');
   takeFromHand(p, id);
   gainCard(G, p, c);
+}
+
+/** V2.4 : poser devant soi un objet permanent (Pierre philosophale, protection). Pendant son tour, à tout moment ; ce n'est pas le sort du tour. */
+function pose(G: GameState, p: Player, id: string) {
+  const c = p.hand.find(x => x.id === id) ?? fail('Cette carte n\'est pas dans votre main.');
+  if (!(c.t === 'bonus' && isPermanent(G.config, c.k))) fail('Seuls les objets permanents se posent devant vous.');
+  takeFromHand(p, id);
+  p.perms.push(c as BonusCard);
+  ev(G, `${p.name} pose ${cardName(c)} devant lui.`, 'perm', 'all', p.seat, { k: (c as BonusCard).k });
 }
 
 /** Bourse de composants (cartes du 19/11) : gardée en main, ouverte quand on veut pendant son tour. Défaussée, elle fait piocher 4 cartes Items. */
@@ -175,7 +187,7 @@ function validate(G: GameState, p: Player, cau: Cauldron | null, cmd: Command, h
   if (!cau) return;
   const ri = reservedIndex(G, cmd.id);
   if (ri >= 0) G.board[ri] = { kind: 'free' };
-  const real = cau.slots.filter(s => !s.ghost);
+  const real = cau.slots.slice();
   resetCauldron(cau);
   if (hasRole(p, 'ingenieuse') && G.config.roles.ingenieuseRandom && real.length) {
     const k = real.splice(randInt(G, real.length), 1)[0];
@@ -193,13 +205,9 @@ function validate(G: GameState, p: Player, cau: Cauldron | null, cmd: Command, h
   real.forEach(s => toDiscard(G, s));
 }
 
-/** Eau de lune : (pleine lune) 1 ingrédient repris au hasard, puis validation ; le chaudron ne resert qu'au tour suivant (sauf Alchimiste). */
+/** Eau de lune : validation ; le chaudron ne resert qu'au tour suivant (sauf Alchimiste). */
 function eauValidate(G: GameState, p: Player, cau: Cauldron) {
   const cmd = cau.cmd!;
-  if (isFullMoon(G)) {
-    const real = cau.slots.filter(s => !s.ghost);
-    if (real.length) { const s = real[randInt(G, real.length)]; cau.slots.splice(cau.slots.indexOf(s), 1); p.hand.push(s); ev(G, `Pleine lune : ${p.name} reprend un ingrédient (${FAM_NAME[s.f]}).`, 'eau'); }
-  }
   cau.emptiedThisTurn = true;
   validate(G, p, cau, cmd, 'Eau de lune');
 }
@@ -234,7 +242,7 @@ export function createGame(players: PlayerSetup[], seed: number, config: Config 
   };
   let n = 0;
   for (const f of FAMS) for (let i = 0; i < C.deck[f]; i++) G.items.push({ id: `i${++n}`, t: 'ing', f });
-  for (const k of ['ticket', 'chaudron', 'eau', 'pierre', 'bourse', 'genie'] as const)
+  for (const k of ['ticket', 'chaudron', 'eau', 'pierre', 'bourse', 'genie', 'corneille', 'flamme', 'mimic'] as const)
     for (let i = 0; i < C.deck[k]; i++) G.items.push({ id: `i${++n}`, t: 'bonus', k });
   n = 0;
   for (const k of Object.keys(C.sorts) as (keyof Config['sorts'])[])
@@ -420,7 +428,6 @@ function endGame(G: GameState) {
 
 // ---------- sorts ----------
 function castSpell(G: GameState, p: Player, card: SortCard, params: CastParams, free: boolean) {
-  const pl = isFullMoon(G);
   const k = card.k;
   const remove = () => { const i = p.hand.indexOf(card); if (i >= 0) p.hand.splice(i, 1); toDiscard(G, card); if (!free) G.spellUsed = true; };
   if ((ATTACKS as string[]).includes(k)) {
@@ -438,16 +445,8 @@ function castSpell(G: GameState, p: Player, card: SortCard, params: CastParams, 
       if (!exposed.includes(cauldron!)) fail('Ce chaudron n\'a pas de potion en décoction.');
     }
     remove();
-    ev(G, `${p.name} lance ${SORT_NAME[ak]} sur ${tgt.name}${free ? ' (sort gratuit de l\'Archimage)' : ''}.`, 'attack', 'all', p.seat, { attacker: p.seat, target: tgt.seat, k: ak, pl, cmd: cauldron != null ? tgt.cauldrons[cauldron].cmd : undefined });
-    startAttack(G, { attacker: p.seat, target: tgt.seat, k: ak, pl, cauldron });
-    return;
-  }
-  if ((PERMANENT as string[]).includes(k)) {
-    const i = p.hand.indexOf(card); if (i >= 0) p.hand.splice(i, 1);
-    if (!free) G.spellUsed = true;
-    p.perms.push(card);
-    ev(G, `${p.name} pose ${SORT_NAME[k]} devant lui (défense permanente).`, 'perm', 'all', p.seat);
-    if (k === 'flamme' && pl) for (const cau of p.cauldrons) if (cau.state === 'decoct') validate(G, p, cau, cau.cmd!, 'Flamme éternelle, pleine lune');
+    ev(G, `${p.name} lance ${SORT_NAME[ak]} sur ${tgt.name}${free ? ' (sort gratuit de l\'Archimage)' : ''}.`, 'attack', 'all', p.seat, { attacker: p.seat, target: tgt.seat, k: ak, cmd: cauldron != null ? tgt.cauldrons[cauldron].cmd : undefined });
+    startAttack(G, { attacker: p.seat, target: tgt.seat, k: ak, cauldron });
     return;
   }
   if (k === 'parefeu' || k === 'parchemin' || k === 'detection') fail('Cette défense se joue en réaction, quand l\'attaque correspondante vous vise.');
@@ -456,7 +455,7 @@ function castSpell(G: GameState, p: Player, card: SortCard, params: CastParams, 
     remove();
     const cards: Card[] = [];
     for (let i = 0; i < 4; i++) { const c = drawItem(G); if (c) cards.push(c); }
-    const keep = Math.min(pl ? 3 : 2, cards.length);
+    const keep = Math.min(2, cards.length);
     // données pour l'animation : nombre de cartes tirées et à garder (les cartes ne sont montrées qu'au lanceur, par l'invite)
     ev(G, `${p.name} envoie son Assistant stagiaire.`, 'stagiaire', 'all', p.seat, { step: 'cast', n: cards.length, keep });
     if (cards.length) G.prompts.unshift({ kind: 'stagiaire', seat: p.seat, cards, keep });
@@ -467,9 +466,8 @@ function castSpell(G: GameState, p: Player, card: SortCard, params: CastParams, 
     const take = G.merchant.find(c => c.id === params.take) ?? fail('Choisissez un objet chez le commerçant.');
     const give = params.give ?? [];
     if (new Set(give).size !== give.length || give.includes(card.id)) fail('Cartes données invalides.');
-    const rate = pl ? 2 : 1;
     const price = cardPrice(G.config, take);
-    if (give.length * rate < price) fail(`Il faut donner ${Math.ceil(price / rate)} carte(s) pour cet objet.`);
+    if (give.length < price) fail(`Il faut donner ${price} carte(s) pour cet objet.`);
     give.forEach(id => { if (!p.hand.some(c => c.id === id)) fail('Cette carte n\'est pas dans votre main.'); });
     remove();
     for (const id of give) toDiscard(G, takeFromHand(p, id));
@@ -480,8 +478,7 @@ function castSpell(G: GameState, p: Player, card: SortCard, params: CastParams, 
   }
   if (k === 'fouille') {
     const pick = params.pick ?? [];
-    const max = pl ? 2 : 1;
-    if (!pick.length || pick.length > max || new Set(pick).size !== pick.length) fail(`Choisissez ${max === 1 ? '1 carte' : '1 ou 2 cartes'} dans la défausse.`);
+    if (pick.length !== 1) fail('Choisissez 1 carte dans la défausse.');
     const cards = pick.map(id => G.discard.find(c => c.id === id) ?? fail('Cette carte n\'est pas dans la défausse.'));
     remove();
     for (const c of cards) { G.discard.splice(G.discard.indexOf(c), 1); gainCard(G, p, c); }
@@ -494,14 +491,17 @@ function castSpell(G: GameState, p: Player, card: SortCard, params: CastParams, 
 function startAttack(G: GameState, ctx: AttackCtx) {
   const att = G.players[ctx.attacker], tgt = G.players[ctx.target];
   const perm = PERM_FOR[ctx.k];
-  if (perm && tgt.perms.some(c => c.k === perm) && !(G.config.roles.voleurIgnoresPerm && hasRole(att, 'voleur'))) {
+  const ignore = G.config.roles.voleurIgnoresPerm && hasRole(att, 'voleur');
+  // V2.4 : une protection posée annule l'attaque, et Distraction ne la contre pas
+  if (perm && tgt.perms.some(c => c.k === perm) && !ignore) {
     ctx.perm = true;
-    ev(G, `${tgt.name} est protégé par ${SORT_NAME[perm]}.`, 'blocked', 'all', undefined, { perm });
-    askCounter(G, ctx);
+    ev(G, `${tgt.name} est protégé par ${BONUS_NAME[perm]}.`, 'blocked', 'all', undefined, { perm });
+    blocked(G, ctx);
     return;
   }
-  if (tgt.hand.some(c => c.t === 'sort' && c.k === DEF_FOR[ctx.k])) { G.prompts.unshift({ kind: 'react', seat: tgt.seat, attack: ctx }); return; }
-  applyEffect(G, att, tgt, ctx.k, ctx.pl, ctx.cauldron);
+  // réaction : défense consommable, ou coup fourré avec la protection gardée en main (V2.4)
+  if (tgt.hand.some(c => (c.t === 'sort' && c.k === DEF_FOR[ctx.k]) || (!ignore && c.t === 'bonus' && c.k === perm))) { G.prompts.unshift({ kind: 'react', seat: tgt.seat, attack: ctx }); return; }
+  applyEffect(G, att, tgt, ctx.k, ctx.cauldron);
 }
 function askCounter(G: GameState, ctx: AttackCtx) {
   const att = G.players[ctx.attacker];
@@ -509,16 +509,10 @@ function askCounter(G: GameState, ctx: AttackCtx) {
   blocked(G, ctx);
 }
 function blocked(G: GameState, ctx: AttackCtx) {
-  const att = G.players[ctx.attacker], tgt = G.players[ctx.target];
-  ev(G, `L'attaque de ${att.name} est annulée.`, 'blocked');
-  if (ctx.pl && ctx.defense !== 'souffle') {
-    ev(G, `Pleine lune : l'effet est renvoyé à ${att.name} !`, 'reflect');
-    applyEffect(G, tgt, att, ctx.k, false, null);
-  }
+  ev(G, `L'attaque de ${G.players[ctx.attacker].name} est annulée.`, 'blocked');
 }
 
-function applyEffect(G: GameState, att: Player, tgt: Player, k: AttackKind, pl: boolean, cauldron: number | null) {
-  const x = pl ? 2 : 1;
+function applyEffect(G: GameState, att: Player, tgt: Player, k: AttackKind, cauldron: number | null) {
   const pickCau = () => {
     if (cauldron != null && tgt.cauldrons[cauldron]?.state === 'decoct') return tgt.cauldrons[cauldron];
     return tgt.cauldrons.filter(c => c.state === 'decoct').sort((a, b) => b.slots.length - a.slots.length)[0];
@@ -526,15 +520,15 @@ function applyEffect(G: GameState, att: Player, tgt: Player, k: AttackKind, pl: 
   if (k === 'souffle') {
     const cau = pickCau();
     if (!cau) { ev(G, `Le Souffle glacé ne trouve aucune potion chez ${tgt.name}.`, 'effect'); return; }
-    cau.delay += 1; // cartes du 19/11 : plus d'effet de pleine lune
+    cau.delay += 1;
     ev(G, `La décoction de ${tgt.name} est retardée d'un tour.`, 'effect');
   } else if (k === 'surchauffe') {
     const cau = pickCau();
     if (!cau) { ev(G, `La Surchauffe ne trouve aucune potion chez ${tgt.name}.`, 'effect'); return; }
     const burnt: string[] = [];
     const burntCards: Card[] = [];
-    for (let i = 0; i < x && cau.slots.length; i++) { const s = cau.slots.splice(randInt(G, cau.slots.length), 1)[0]; burnt.push(FAM_NAME[s.f]); burntCards.push({ ...s }); toDiscard(G, s); }
-    const back = cau.slots.filter(s => !s.ghost);
+    for (let i = 0; i < 1 && cau.slots.length; i++) { const s = cau.slots.splice(randInt(G, cau.slots.length), 1)[0]; burnt.push(FAM_NAME[s.f]); burntCards.push({ ...s }); toDiscard(G, s); }
+    const back = cau.slots.slice();
     tgt.hand.push(...back);
     cau.slots = []; cau.asFam = {}; cau.delay = 0; cau.state = 'pending'; cau.pendingFresh = true;
     // données pour l'animation : les ingrédients brûlés sont publics, ceux repris en main ne sont montrés qu'à la cible
@@ -542,12 +536,12 @@ function applyEffect(G: GameState, att: Player, tgt: Player, k: AttackKind, pl: 
     if (back.length) ev(G, `Ingrédients repris : ${back.map(cardName).join(', ')}.`, 'returned', [tgt.seat], undefined, { cards: back.map(c => ({ ...c })) });
   } else if (k === 'invisibilite') {
     const stolen: Card[] = [];
-    for (let i = 0; i < x && tgt.hand.length; i++) { const c = tgt.hand.splice(randInt(G, tgt.hand.length), 1)[0]; att.hand.push(c); stolen.push(c); }
+    for (let i = 0; i < 1 && tgt.hand.length; i++) { const c = tgt.hand.splice(randInt(G, tgt.hand.length), 1)[0]; att.hand.push(c); stolen.push(c); }
     // données pour l'animation : le nombre est public, les cartes ne sont montrées qu'au voleur et à la cible
     ev(G, `${att.name} vole ${stolen.length} carte(s) à ${tgt.name}.`, 'effect', 'all', undefined, { n: stolen.length });
     if (stolen.length) ev(G, `Cartes volées : ${stolen.map(cardName).join(', ')}.`, 'stolen', [att.seat, tgt.seat], undefined, { cards: stolen.map(c => ({ ...c })) });
   } else {
-    const g = Math.min(tgt.gold, 2 * x);
+    const g = Math.min(tgt.gold, 2);
     tgt.gold -= g; att.gold += g;
     ev(G, `Gobelin : ${att.name} vole ${g} pièce(s) à ${tgt.name}.`, 'effect', 'all', undefined, { n: g });
   }
@@ -575,18 +569,17 @@ function brew(G: GameState, p: Player, a: Extract<Action, { type: 'brew' }>) {
   const asFam: Record<string, Fam> = {};
   if (a.transmute) {
     if (G.transmuteUsed) fail('Une seule transmutation par tour.');
-    if (!(hasRole(p, 'alchimiste') || p.hand.some(c => c.t === 'bonus' && c.k === 'pierre'))) fail('Il faut la Pierre philosophale (ou être Alchimiste) pour transmuter.');
+    if (!(hasRole(p, 'alchimiste') || hasPierre(p))) fail('Il faut la Pierre philosophale (ou être Alchimiste) pour transmuter.');
     if (!a.cards.includes(a.transmute.card)) fail('La carte transmutée doit faire partie de la potion.');
-    const canL = hasRole(p, 'alchimiste') && G.config.roles.alchiToL;
-    if (a.transmute.to === 'L' && !canL) fail("Seul l'Alchimiste transmute en Légendaire.");
+    // l'Alchimiste transmute par son pouvoir ; sinon c'est la Pierre (à usage unique : Légendaire compris)
+    const canL = hasRole(p, 'alchimiste') ? !!G.config.roles.alchiToL : G.config.pierreUnique;
+    if (a.transmute.to === 'L' && !canL) fail(G.config.pierreUnique ? 'Votre transmutation ne fait pas de Légendaire.' : "Seul l'Alchimiste transmute en Légendaire.");
     asFam[a.transmute.card] = a.transmute.to;
   }
-  if (a.pierrePL && !(isFullMoon(G) && p.hand.some(c => c.t === 'bonus' && c.k === 'pierre'))) fail('La Pierre ne remplace un ingrédient qu\'à la pleine lune.');
   if (a.eau && !p.hand.some(c => c.t === 'bonus' && c.k === 'eau')) fail('Vous n\'avez pas d\'Eau de lune.');
   // correspondance avec la recette
-  const ghost = a.pierrePL ? 1 : 0;
   const size = cmdSize(cmd);
-  if (cards.length !== size - ghost) fail(`Cette commande demande ${size} ingrédients${ghost ? ' (dont 1 remplacé par la Pierre)' : ''}.`);
+  if (cards.length !== size) fail(`Cette commande demande ${size} ingrédients.`);
   const cnt: Record<Fam, number> = { H: 0, O: 0, M: 0, L: 0 };
   for (const c of cards) cnt[asFam[c.id] ?? c.f]++;
   const def: Record<Fam, number> = { H: 0, O: 0, M: 0, L: 0 };
@@ -597,7 +590,15 @@ function brew(G: GameState, p: Player, a: Extract<Action, { type: 'brew' }>) {
     for (const f of ['H', 'M'] as Fam[]) while (j > 0 && def[f] > 0) { def[f]--; j--; spare--; }
   }
   const missing = FAMS.reduce((s, f) => s + def[f], 0);
-  if (missing !== ghost) fail('Ces ingrédients ne correspondent pas à la recette.');
+  if (missing) fail('Ces ingrédients ne correspondent pas à la recette.');
+  // la Pierre en main se pose d'office quand elle sert (la poser est libre à tout moment du tour)
+  if (a.transmute && !hasRole(p, 'alchimiste')) {
+    if (G.config.pierreUnique) {
+      const pi = p.hand.find(c => c.t === 'bonus' && c.k === 'pierre')!;
+      toDiscard(G, takeFromHand(p, pi.id));
+      ev(G, `${p.name} utilise sa Pierre philosophale (défaussée).`, 'pierre', 'all', p.seat);
+    } else if (!p.perms.some(c => c.k === 'pierre')) pose(G, p, p.hand.find(c => c.t === 'bonus' && c.k === 'pierre')!.id);
+  }
   // pose
   if (!pendingMode) {
     if (G.config.reservePlaces) G.board[entryIdx] = { kind: 'reserved', cmdId: cmd.id, seat: p.seat };
@@ -607,12 +608,11 @@ function brew(G: GameState, p: Player, a: Extract<Action, { type: 'brew' }>) {
   }
   for (const c of cards) cau.slots.push(takeFromHand(p, c.id) as IngCard);
   cau.asFam = asFam;
-  if (ghost) { const f = FAMS.find(x => def[x] > 0)!; cau.slots.push({ id: `g${++G.idSeq}`, t: 'ing', f, ghost: true }); }
   if (a.transmute) G.transmuteUsed = true;
   if (reuse) G.alchiReuseLeft--;
   cau.usedThisTurn = true; cau.emptiedThisTurn = false; cau.pendingFresh = false;
   ev(G, `${p.name} pose une potion pour une commande ${cmd.rarity} (${cmdValue(G.config, cmd)} prestige)${pendingMode ? ', après la Surchauffe' : ''}.`, 'brew', 'all', p.seat, { cmd: cmd.id });
-  ev(G, `Ingrédients posés : ${cards.map(c => FAM_NAME[asFam[c.id] ?? c.f]).join(', ')}${ghost ? ' + 1 par la Pierre' : ''}.`, 'brewCards', [p.seat]);
+  ev(G, `Ingrédients posés : ${cards.map(c => FAM_NAME[asFam[c.id] ?? c.f]).join(', ')}.`, 'brewCards', [p.seat]);
   onPosed(G, p, cau, !!a.eau && !isLastPhase(G));
 }
 
@@ -694,6 +694,7 @@ function act(G: GameState, seat: number, a: Action) {
   if (seat !== G.current) fail(`C'est au tour de ${nm(G, G.current)}.`);
   if (a.type === 'openBourse') return openBourse(G, p, a.card);
   if (a.type === 'useBonus') return useBonus(G, p, a.card);
+  if (a.type === 'pose') return pose(G, p, a.card);
   if (a.type === 'chest') return chestMove(G, p, a.card, a.dir);
   if (a.type === 'book') return bookStore(G, p, a.card);
   if (a.type === 'sell') {
@@ -804,9 +805,18 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
     case 'react': {
       const x = a as Extract<Action, { type: 'react' }>;
       const ctx = pr.attack;
-      if (!x.card) { applyEffect(G, G.players[ctx.attacker], p, ctx.k, ctx.pl, ctx.cauldron); return; }
+      if (!x.card) { applyEffect(G, G.players[ctx.attacker], p, ctx.k, ctx.cauldron); return; }
       const c = p.hand.find(h => h.id === x.card) ?? fail('Cette carte n\'est pas dans votre main.');
-      if (c.t !== 'sort' || c.k !== DEF_FOR[ctx.k]) fail(`Seul ${SORT_NAME[DEF_FOR[ctx.k]]} annule cette attaque.`);
+      const perm = PERM_FOR[ctx.k];
+      if (perm && c.t === 'bonus' && c.k === perm) {
+        // coup fourré (V2.4) : la protection se pose, l'attaque est annulée sans contre possible
+        p.perms.push(takeFromHand(p, c.id) as BonusCard);
+        ctx.perm = true;
+        ev(G, `Coup fourré : ${p.name} pose ${BONUS_NAME[perm]} devant lui.`, 'defense', 'all', p.seat, { k: perm, perm });
+        blocked(G, ctx);
+        return;
+      }
+      if (c.t !== 'sort' || c.k !== DEF_FOR[ctx.k]) fail(`Seul ${SORT_NAME[DEF_FOR[ctx.k]]}${perm ? ` ou ${BONUS_NAME[perm]}` : ''} annule cette attaque.`);
       toDiscard(G, takeFromHand(p, c.id));
       ctx.defense = (c as SortCard).k;
       ev(G, `${p.name} se défend avec ${SORT_NAME[ctx.defense]}.`, 'defense', 'all', p.seat, { k: ctx.defense });
@@ -822,8 +832,7 @@ function answer(G: GameState, p: Player, pr: Prompt, a: Action) {
       toDiscard(G, takeFromHand(p, c.id));
       const tgt = G.players[ctx.target];
       ev(G, `${p.name} contre avec Distraction : l'attaque passe !`, 'counter');
-      if (ctx.pl && tgt.perms.length) { tgt.perms.forEach(s => toDiscard(G, s)); tgt.perms = []; ev(G, `Pleine lune : ${tgt.name} perd toutes ses protections.`, 'counter'); }
-      applyEffect(G, p, tgt, ctx.k, ctx.pl, ctx.cauldron);
+      applyEffect(G, p, tgt, ctx.k, ctx.cauldron);
       return;
     }
     case 'discard': {

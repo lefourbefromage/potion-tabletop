@@ -1,6 +1,6 @@
 // Joueur aléatoire : choisit une action légale au hasard (sert aux tests et à remplir des places pour essayer l'interface).
 import { FAMS } from './data';
-import { RuleError, activeSeat, applyAction, cmdSize, isFullMoon, shopsOpen } from './engine';
+import { RuleError, activeSeat, applyAction, cmdSize, isPermanent, shopsOpen } from './engine';
 import type { Action, Card, Command, Fam, GameState, IngCard, Player } from './types';
 
 type Rnd = () => number;
@@ -47,6 +47,7 @@ function candidates(G: GameState, r: Rnd): Action[] {
   const acts: Action[] = [];
   if (p.roles.includes('glaneuse') && p.hand.length && r() < 0.1) acts.push({ type: 'sell', cards: [pick(r, p.hand).id] });
   { const b = p.hand.find(c => c.t === 'bonus' && c.k === 'bourse'); if (b && r() < 0.3) acts.push({ type: 'openBourse', card: b.id }); }
+  for (const c of p.hand) if (c.t === 'bonus' && isPermanent(G.config, c.k) && r() < 0.5) acts.push({ type: 'pose', card: c.id });
   if (p.roles.includes('radine') && !G.chestMoved && r() < 0.3) {
     const items = p.hand.filter(c => c.t !== 'sort');
     if (p.chest.length && r() < 0.5) acts.push({ type: 'chest', card: pick(r, p.chest).id, dir: 'take' });
@@ -77,7 +78,6 @@ function candidates(G: GameState, r: Rnd): Action[] {
         const pickIds = subset(r, ings, cmdSize(e.cmd)).map(c => c.id);
         const to: Fam = pick(r, ['H', 'O', 'M'] as Fam[]);
         if (pickIds.length) acts.push({ type: 'brew', cauldron: ci, entry: ei, cards: pickIds, transmute: { card: pickIds[0], to } });
-        if (isFullMoon(G)) acts.push({ type: 'brew', cauldron: ci, entry: ei, cards: pickIds.slice(1), pierrePL: true });
       }
     });
   });

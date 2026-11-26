@@ -2,7 +2,7 @@
 // sur un plateau vide, pour les régler une par une sans monter une partie. Curseur « instant » : fige l'animation.
 // Vu par la cible : c'est vous qui cliquez (ou non) sur la défense ; vu par l'attaquant : c'est vous qui contrez.
 import { useEffect, useState } from 'react';
-import type { Card, Command, SortKind } from '@potion/rules';
+import type { BonusKind, Card, Command, SortKind } from '@potion/rules';
 import { AttaqueChaudron, T, finApres, type AttaqueChaudronKind } from './AttaqueChaudron';
 import { AttaqueVol, TV } from './AttaqueVol';
 import { AttaqueGobelin, finGobelin } from './AttaqueGobelin';
@@ -18,14 +18,14 @@ type Kind = AttaqueChaudronKind | 'invisibilite' | 'gobelin' | 'genie' | 'stagia
 const sortCard = (k: string) => ({ t: 'sort', k, id: 'demo-' + k } as Card);
 const DEFENSE: Record<Kind, Card> = { surchauffe: sortCard('souffle'), souffle: sortCard('parefeu'), invisibilite: sortCard('detection'), gobelin: sortCard('parchemin'), genie: sortCard('parchemin'), stagiaire: sortCard('parchemin') };
 const DISTRACTION = sortCard('distraction');
-type Scenario = 'sans' | 'refus' | 'defense' | 'contre' | 'contre-refus' | 'perm' | 'perm-contre';
+type Scenario = 'sans' | 'refus' | 'defense' | 'contre' | 'contre-refus' | 'perm';
 const NOMS: Record<Scenario, string> = {
   sans: 'sans défense possible', refus: 'défense possible, refusée', defense: 'défense jouée',
   contre: 'défense jouée, contrée (Distraction)', 'contre-refus': 'défense jouée, contre possible refusé',
-  perm: 'protection permanente', 'perm-contre': 'protection permanente, contrée (Distraction)',
+  perm: 'protection permanente (Distraction ne la contre pas)',
 };
 // protection permanente de la cible (la Surchauffe n'en a pas)
-const PERM: Partial<Record<Kind, SortKind>> = { souffle: 'flamme', invisibilite: 'corneille', gobelin: 'corneille' };
+const PERM: Partial<Record<Kind, BonusKind>> = { souffle: 'flamme', invisibilite: 'corneille', gobelin: 'mimic' };
 const ATTAQUES: Record<Kind, string> = { surchauffe: 'Surchauffe', souffle: 'Souffle glacé', invisibilite: 'Invisibilité (vol)', gobelin: 'Gobelin', genie: 'Génie en bouteille', stagiaire: 'Assistant stagiaire' };
 const ATTENTE = 2500;  // celui qu'on ne joue pas « réfléchit » ce temps-là
 const ATTENTE_CONTRE = 2000;
@@ -34,7 +34,6 @@ export function DemoAnim() {
   const [run, setRun] = useState(0);
   const [k, setK] = useState<Kind>(() => (location.hash.includes('souffle') ? 'souffle' : location.hash.includes('vol') ? 'invisibilite' : location.hash.includes('gobelin') ? 'gobelin' : location.hash.includes('genie') ? 'genie' : location.hash.includes('stagiaire') ? 'stagiaire' : 'surchauffe'));
   const [cible, setCible] = useState(true);
-  const [pl, setPl] = useState(false);
   const [sc, setSc] = useState<Scenario>('sans');
   const [boucle, setBoucle] = useState(false);
   const [fini, setFini] = useState(false);
@@ -55,8 +54,8 @@ export function DemoAnim() {
   }, []);
 
   const defense = sc !== 'sans';
-  const isPerm = (sc === 'perm' || sc === 'perm-contre') && !!PERM[k];
-  const contrePossible = sc === 'contre' || sc === 'contre-refus' || sc === 'perm-contre';
+  const isPerm = sc === 'perm' && !!PERM[k];
+  const contrePossible = sc === 'contre' || sc === 'contre-refus';
   const finale: ScOutcome = sc === 'defense' || sc === 'contre-refus' || sc === 'perm' ? 'blocked' : 'hit';
 
   // la cible (ou l'attaquant) qu'on ne joue pas répond tout seul
@@ -72,7 +71,7 @@ export function DemoAnim() {
   }, [run, sc, cible, at != null]);
   useEffect(() => {
     if (!defJouee || !cible || at != null) return;
-    const t = setTimeout(() => contrer(sc === 'contre' || sc === 'perm-contre'), ATTENTE_CONTRE);
+    const t = setTimeout(() => contrer(sc === 'contre'), ATTENTE_CONTRE);
     return () => clearTimeout(t);
   }, [defJouee, run]);
   useEffect(() => {
@@ -84,8 +83,8 @@ export function DemoAnim() {
 
   // l'issue repart de zéro à chaque lecture (avant le rendu, pour que l'animation ne voie jamais l'ancienne)
   const rejouer = (s2: Scenario = sc) => {
-    // protection permanente : elle est là dès le début (bloque tout de suite, ou l'attaquant peut contrer)
-    setAt(null); setFini(false); setDefJouee(s2 === 'perm-contre'); setContree(false); setGeChoix('pending'); setStKept(null);
+    // protection permanente : elle est là dès le début et bloque tout de suite
+    setAt(null); setFini(false); setDefJouee(false); setContree(false); setGeChoix('pending'); setStKept(null);
     setOutcome(s2 === 'sans' ? 'hit' : s2 === 'perm' ? 'blocked' : 'pending'); setRun(r => r + 1);
   };
 
@@ -104,19 +103,19 @@ export function DemoAnim() {
     answer: !cible && contrePossible && defJouee && !frozen && outcome === 'pending' ? { card: DISTRACTION, onAnswer: c => contrer(!!c) } : undefined,
   };
 
-  // Surchauffe passée : 1 ingrédient brûlé (2 à la pleine lune) ; sinon tous les ingrédients restent dans le chaudron
+  // Surchauffe passée : 1 ingrédient brûlé ; sinon tous les ingrédients restent dans le chaudron
   const brule = k === 'surchauffe' && o === 'hit';
-  const burnt = brule ? (pl ? [ing('O', 1), ing('M', 1)] : [ing('O', 1)]) : [];
+  const burnt = brule ? [ing('O', 1)] : [];
   const back = brule ? [ing('H', 1), ing('M', 2)] : [ing('H', 1), ing('O', 1), ing('M', 2)];
-  const volees = pl ? [ing('O', 1), ing('L', 1)] : [ing('O', 1)];
-  const finDe = k === 'gobelin' ? finGobelin(finale, pl ? 4 : 2) : k === 'invisibilite' ? (finale === 'hit' ? (pl ? 15000 : 11000) : TV.defFin) : finApres(finale, 2, k as AttaqueChaudronKind);
+  const volees = [ing('O', 1)];
+  const finDe = k === 'gobelin' ? finGobelin(finale, 2) : k === 'invisibilite' ? (finale === 'hit' ? 11000 : TV.defFin) : finApres(finale, 2, k as AttaqueChaudronKind);
   const geDecide = TGe.choixMin + 1500;
   const stDecide = TSt.choixMin + 2000;
   const total = k === 'stagiaire' ? stDecide + TSt.fin + TSt.sortie : k === 'genie' ? geDecide + (geFige === 'wish' ? TGe.finVoeu : TGe.finFortune) + TGe.sortie
     : decideAt + (sc === 'contre' ? TC.yeux : 0) + finDe + T.sortie;
   const CMD_VOEU: Command = { id: 'c34', rarity: 'Légendaire', need: { H: 2, O: 1, M: 1, L: 1 } };
 
-  const key = `${k}${run}${cible}${pl}${sc}${frozen}`;
+  const key = `${k}${run}${cible}${sc}${frozen}`;
   const common = {
     attacker: 0, target: 2, targetName: 'Lisa', faces: cible, defense, outcome: o,
     answer, contre, onDone: () => setFini(true), at: at ?? undefined, decideAt, defenseAt, perm: isPerm ? PERM[k] : undefined,
@@ -127,7 +126,7 @@ export function DemoAnim() {
       <div className="scene-cadre" style={{ width: W * scale, height: H * scale }}>
         <div className="planches" style={{ transform: `scale(${scale})` }}>
           {(!fini || frozen) && k === 'invisibilite' && <AttaqueVol key={key} {...common} handCount={6} stolen={volees} seed={run + 2} />}
-          {(!fini || frozen) && k === 'gobelin' && <AttaqueGobelin key={key} {...common} n={pl ? 4 : 2} />}
+          {(!fini || frozen) && k === 'gobelin' && <AttaqueGobelin key={key} {...common} n={2} />}
           {(!fini || frozen) && k === 'genie' && (
             <AnimGenie key={key + geFige} seat={0} name="Merlin" pts={8} cmd={CMD_VOEU} cmdPts={18}
               choix={frozen ? (at < geDecide ? 'pending' : geFige) : geChoix}
@@ -156,7 +155,6 @@ export function DemoAnim() {
             <button type="button" className="btn clair" onClick={() => rejouer()}>Rejouer</button>
             <label><input type="checkbox" checked={boucle} onChange={e => setBoucle(e.target.checked)} /> en boucle</label>
             <label><input type="checkbox" checked={cible} onChange={e => { setCible(e.target.checked); rejouer(); }} /> vu par la cible</label>
-            <label><input type="checkbox" checked={pl} onChange={e => { setPl(e.target.checked); rejouer(); }} /> pleine lune</label>
             <label>instant <input type="range" min={0} max={total} step={50} value={at ?? 0} onChange={e => setAt(+e.target.value)} style={{ width: 240, verticalAlign: 'middle' }} /> {frozen ? `${(at / 1000).toFixed(2)} s` : 'lecture'}</label>
             {defense && <small>{cible ? 'vu par la cible : vous cliquez (ou non) sur la défense' : contrePossible ? 'vu par l’attaquant : vous contrez (ou non) avec Distraction' : ''}</small>}
           </div>

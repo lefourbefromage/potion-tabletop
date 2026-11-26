@@ -6,7 +6,7 @@
 // gobelin arrive d'en haut à droite et rebondit dessus (« Vol bloqué ! »).
 // Horloge, avatars, cartes d'attaque et de défense : DuelCommun.tsx.
 import { type CSSProperties } from 'react';
-import type { SortKind } from '@potion/rules';
+import type { BonusKind } from '@potion/rules';
 import { AV, AV_L, AV_Y, Avatars, CarteAttaque, CarteContre, CarteDefense, Yeux, titreAttente, TC, Titre, useDuelTimeline, type Contre, type DuelAnswer, type ScOutcome } from './DuelCommun';
 
 /** Minutage propre au Gobelin (ms, depuis la décision D). */
@@ -36,7 +36,7 @@ type Props = {
   n: number;
   defense: boolean;
   /** la cible a une protection permanente (Flamme éternelle, Corneille à 3 yeux) : elle se pose comme une défense */
-  perm?: SortKind;
+  perm?: BonusKind;
   outcome: ScOutcome;
   faces: boolean;
   answer?: DuelAnswer;

@@ -12,12 +12,12 @@ export const FAM_NAME: Record<Fam, string> = { H: 'Herbe', O: 'Occulte', M: 'Min
 export const BONUS_NAME: Record<BonusKind, string> = {
   ticket: 'Ticket promo', chaudron: 'Chaudron', eau: 'Eau de lune',
   pierre: 'Pierre philosophale', bourse: 'Bourse de composants', genie: 'Génie en bouteille',
+  corneille: 'Corneille à 3 yeux', flamme: 'Flamme éternelle', mimic: 'Mimic',
 };
 
 export const SORT_NAME: Record<SortKind, string> = {
   souffle: 'Souffle glacé', surchauffe: 'Surchauffe', invisibilite: 'Invisibilité', gobelin: 'Gobelin',
   parefeu: 'Allume-feu', parchemin: 'Parchemin de protection', detection: 'Détection des invisibles',
-  corneille: 'Corneille à 3 yeux', flamme: 'Flamme éternelle',
   stagiaire: 'Assistant stagiaire', troc: 'Troc', distraction: 'Distraction', fouille: 'Fouille',
 };
 
@@ -37,9 +37,10 @@ export const PHASE_NAME = [
 export const ATTACKS: AttackKind[] = ['souffle', 'surchauffe', 'invisibilite', 'gobelin'];
 /** défense consommable (jouée en réaction depuis la main) contre chaque attaque */
 export const DEF_FOR: Record<AttackKind, SortKind> = { souffle: 'parefeu', gobelin: 'parchemin', invisibilite: 'detection', surchauffe: 'souffle' };
-/** défense permanente contre chaque attaque */
-export const PERM_FOR: Partial<Record<AttackKind, SortKind>> = { souffle: 'flamme', gobelin: 'corneille', invisibilite: 'corneille' };
-export const PERMANENT: SortKind[] = ['corneille', 'flamme'];
+/** protection permanente (objet posé) contre chaque attaque (V2.4 : une par attaque, sauf la Surchauffe) */
+export const PERM_FOR: Partial<Record<AttackKind, BonusKind>> = { souffle: 'flamme', gobelin: 'mimic', invisibilite: 'corneille' };
+/** objets permanents : se posent devant soi (V2.4 ; la Pierre seulement avec pierreUnique: false, essai abandonné) */
+export const PERMANENT: BonusKind[] = ['pierre', 'corneille', 'flamme', 'mimic'];
 
 /** les 35 commandes (regles.md) : [rareté, Herbe, Occulte, Minéral, Légendaire] */
 export const COMMANDES: [Rarity, number, number, number, number][] =
@@ -57,7 +58,7 @@ export function defaultConfig(): Config {
     value: { ...D.value },
     sizeBonus: D.sizeBonus.slice(),
     sorts: Object.fromEntries(Object.entries(D.sorts).map(([k, x]) => [k, [x[0], x[1]]])) as Config['sorts'],
-    reservePlaces: false, instantBoard: true, boardRefillEndTurn: true, eauEndTurn: true, marketTopUp: true,
+    reservePlaces: false, instantBoard: true, boardRefillEndTurn: true, eauEndTurn: true, pierreUnique: true, marketTopUp: true,
     cmdGold: D.cmdGold, cmdGoldLeg: D.cmdGoldLeg, geniePts: D.geniePts,
     rolesPerPlayer: D.rolesPerPlayer.slice(),
     roles: {

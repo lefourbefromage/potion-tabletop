@@ -51,15 +51,20 @@ SERIES = {
         'genie': ('objet', {'fr': 'Génie en bouteille', 'en': 'Genie in a Bottle'}),
         'philosophal': ('objet', {'fr': 'Pierre philosophale', 'en': "Philosopher's Stone"}),
         'ticket': ('objet', {'fr': 'Ticket promo', 'en': 'Discount Ticket'}),
+        # V2.4 : les protections permanentes sont des Objets (titres et textes dans regles/cartes.json)
+        'corneille': ('objet', {'fr': 'Corneille à 3 yeux', 'en': 'Three-Eyed Crow'}),
+        'flamme-eternelle': ('objet', {'fr': 'Flamme éternelle', 'en': 'Eternal Flame'}),
+        'mimic': ('objet', {'fr': 'Mimic', 'en': 'Mimic'}),
     },
     # Sorts : les titres viennent de regles/cartes.json ; ici, le nom de fichier du fond.
     'sorts': {s: ('sort', {'fr': s, 'en': s}) for s in [
         'souffle-glace', 'surchauffe', 'invisibilite', 'gobelin', 'allume-feu', 'parchemin',
-        'detection', 'corneille', 'flamme-eternelle', 'assistant-stagiaire', 'troc',
+        'detection', 'assistant-stagiaire', 'troc',
         'distraction', 'fouille']},
 }
-# Les fonds des Sorts sont directement dans docs/da/sorts/ (pas de sous-dossier fonds/).
-FONDS = {'sorts': DA / 'sorts'}
+# Les fonds des Sorts sont dans docs/da/sorts/fond/ (au singulier). Corneille, Flamme et Mimic, Objets
+# depuis la V2.4, sont dans docs/da/objets/fonds/ avec une illustration au cadre de Sort.
+FONDS = {'sorts': DA / 'sorts' / 'fond'}
 # Place du ruban, en fraction de la carte : largeur, et centre vertical. Ingrédients : en bas.
 # Objets : comme le ruban des Rôles (63–71 % de la hauteur), la plaque de description viendra
 # en dessous.
@@ -310,7 +315,8 @@ def serie(nom, cartes=None):
     for c_nom, (p_nom, titres) in SERIES[nom].items():
         if cartes and c_nom not in cartes:
             continue
-        if not (fonds / f'{c_nom}.png').exists():
+        f_fond = fonds / f'{c_nom}.png'
+        if not f_fond.exists():
             print(f'{c_nom} : pas de fond, ignorée')
             continue
         for langue in LANGUES:
@@ -318,7 +324,7 @@ def serie(nom, cartes=None):
             def bloc(t):  # effet + effet de pleine lune facultatif
                 return {'pouvoir': t['effet'], 'lune': t.get('lune')} if t.get('effet') else None
             effets = {l: bloc(textes[c_nom][l]) for l in LANGUES if bloc(textes.get(c_nom, {}).get(l, {}))}
-            c = carte(fonds / f'{c_nom}.png', p_nom, tx.get('titre', titres[langue]), RUBANS[nom], PLAQUES.get(nom),
+            c = carte(f_fond, p_nom, tx.get('titre', titres[langue]), RUBANS[nom], PLAQUES.get(nom),
                       CENTRE_RUBAN.get(c_nom), bloc(tx), langue, effets or None, prix_carte(nom, textes[c_nom]['cle'], D))
             c.save(rendu / f'{c_nom}-{langue}.png')
             faites[langue].append(c)

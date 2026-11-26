@@ -2,16 +2,16 @@
 
 export type Fam = 'H' | 'O' | 'M' | 'L';
 export type Rarity = 'Simple' | 'Rare' | 'Épique' | 'Légendaire';
-export type BonusKind = 'ticket' | 'chaudron' | 'eau' | 'pierre' | 'bourse' | 'genie';
+/** V2.4 : Corneille, Flamme éternelle et Mimic sont des objets (protections permanentes), comme la Pierre (objet permanent) */
+export type BonusKind = 'ticket' | 'chaudron' | 'eau' | 'pierre' | 'bourse' | 'genie' | 'corneille' | 'flamme' | 'mimic';
 export type SortKind =
   | 'souffle' | 'surchauffe' | 'invisibilite' | 'gobelin'
   | 'parefeu' | 'parchemin' | 'detection'
-  | 'corneille' | 'flamme'
   | 'stagiaire' | 'troc' | 'distraction' | 'fouille';
 export type AttackKind = 'souffle' | 'surchauffe' | 'invisibilite' | 'gobelin';
 export type RoleId = 'ingenieuse' | 'glaneuse' | 'voleur' | 'radine' | 'archimage' | 'alchimiste' | 'necromancien';
 
-export type IngCard = { id: string; t: 'ing'; f: Fam; ghost?: boolean };
+export type IngCard = { id: string; t: 'ing'; f: Fam };
 export type BonusCard = { id: string; t: 'bonus'; k: BonusKind };
 export type SortCard = { id: string; t: 'sort'; k: SortKind };
 export type Card = IngCard | BonusCard | SortCard;
@@ -52,7 +52,8 @@ export type Player = {
   book: Card[];
   gold: number;
   cauldrons: Cauldron[];
-  perms: SortCard[];
+  /** objets permanents posés devant le joueur (Pierre philosophale, protections) : hors de la main, intouchables */
+  perms: BonusCard[];
   done: Command[];
   prestige: number;
   roles: RoleId[];
@@ -62,11 +63,10 @@ export type AttackCtx = {
   attacker: number;
   target: number;
   k: AttackKind;
-  pl: boolean;
   cauldron: number | null;
   /** la défense jouée (si la cible a réagi) */
   defense?: SortKind;
-  /** l'attaque a été bloquée par une défense permanente */
+  /** l'attaque a été bloquée par une protection permanente */
   perm?: boolean;
 };
 
@@ -160,6 +160,8 @@ export type Config = {
   boardRefillEndTurn: boolean;
   /** V2.3.2 : l'Eau de lune valide la potion à la fin du tour du joueur (false = tout de suite ; l'Alchimiste valide toujours tout de suite) */
   eauEndTurn: boolean;
+  /** V2.4 : Pierre philosophale à usage unique (gardée en main, défaussée après sa transmutation, Légendaire compris) ; false = objet permanent, une fois par tour, jamais de Légendaire (essai de la V2.4) */
+  pierreUnique: boolean;
   /** 20/11 : les étals sont complétés après le tour de chaque joueur */
   marketTopUp: boolean;
   cmdGold: number;
@@ -235,7 +237,6 @@ export type Action =
       entry?: number;
       cards: string[];
       transmute?: { card: string; to: Fam };
-      pierrePL?: boolean;
       eau?: boolean;
     }
   | { type: 'emptyCauldron'; cauldron: number }
@@ -244,6 +245,8 @@ export type Action =
   | { type: 'openBourse'; card: string }
   /** activer un Chaudron ou un Génie gardé en main depuis la donne de départ (`keepStartBonus`) */
   | { type: 'useBonus'; card: string }
+  /** V2.4 : poser devant soi un objet permanent de sa main (Pierre philosophale, protection), à tout moment de son tour */
+  | { type: 'pose'; card: string }
   /** Radine : ranger 1 Item de la main dans le coffre, ou en reprendre 1 (1 fois par tour) */
   | { type: 'chest'; card: string; dir: 'store' | 'take' }
   | { type: 'book'; card: string }

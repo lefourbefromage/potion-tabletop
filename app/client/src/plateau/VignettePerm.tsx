@@ -1,14 +1,15 @@
-// Vignette d'une protection permanente posée devant un joueur (Corneille à 3 yeux, Flamme éternelle) :
+// Vignette d'un objet permanent posé devant un joueur (V2.4 : Pierre philosophale, Corneille à 3 yeux, Flamme éternelle, Mimic) :
 // une petite image carrée ; au survol, la carte en grand à côté.
 // Images : public/img/vignettes/<sort>.webp (sources docs/da/sorts/vignettes/, réduites par outils/decouper-attaques-chaudron.py).
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { SORT_NAME, type SortKind } from '@potion/rules';
-import { SORT_TEXT } from './texts';
+import { BONUS_NAME, type BonusKind } from '@potion/rules';
+import { BONUS_TEXT } from './texts';
+import { carteObjet } from './Carte';
 
 const APERCU_W = 300, M = 14;
 
-export function VignettePerm({ k, size = 40 }: { k: SortKind; size?: number }) {
+export function VignettePerm({ k, size = 40 }: { k: BonusKind; size?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [apercu, setApercu] = useState<CSSProperties | null>(null);
   const montrer = () => {
@@ -32,9 +33,9 @@ export function VignettePerm({ k, size = 40 }: { k: SortKind; size?: number }) {
   }, [!!apercu]);
   return (
     <span ref={ref} className="vignette-perm" style={{ width: size, height: size }}
-      onMouseEnter={montrer} onMouseLeave={() => setApercu(null)} aria-label={`${SORT_NAME[k]} : ${SORT_TEXT[k][0]}`}>
+      onMouseEnter={montrer} onMouseLeave={() => setApercu(null)} aria-label={`${BONUS_NAME[k]} : ${BONUS_TEXT[k]}`}>
       <img src={`/img/vignettes/${k}.webp`} alt="" />
-      {apercu && createPortal(<img className="carte-apercu" src={`/img/cartes/sort-${k}.webp`} alt="" style={apercu} />, document.body)}
+      {apercu && createPortal(<img className="carte-apercu" src={carteObjet(k)} alt="" style={apercu} />, document.body)}
     </span>
   );
 }
