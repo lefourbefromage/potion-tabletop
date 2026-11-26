@@ -136,6 +136,8 @@ const MARGE = 12;
 function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx; tic: number; onSuivant: () => void; onLibre: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [formes, setFormes] = useState<Forme[]>([]);
+  // cartes non montrées posées par-dessus une carte montrée (main en éventail) : elles restent dans l'ombre
+  const [dessus, setDessus] = useState<Forme[]>([]);
   const [pos, setPos] = useState<Pos | null>(null);
   const brillent = useRef<Element[]>([]);
 
@@ -156,6 +158,8 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
     // un seul cadre autour de l'ensemble (bloc de la pleine lune : texte + carte)
     const fs = etape.ensemble && boites.length ? [zone(englobe(boites))] : els.map(forme);
     setFormes(t => (sameAll(t, fs) ? t : fs));
+    const ds = etape.ensemble ? [] : couvrantes(els).map(forme);
+    setDessus(t => (sameAll(t, ds) ? t : ds));
 
     const b = ref.current?.getBoundingClientRect();
     const bw = b?.width ?? 420, bh = b?.height ?? 180, m = 14, g = 24, vw = window.innerWidth, vh = window.innerHeight;
@@ -193,6 +197,11 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
             <mask id="tuto-trous">
               <rect width="100%" height="100%" fill="white" />
               {formes.map((f, i) => <Dessin key={i} f={f} noir />)}
+              {dessus.map((f, i) => <Dessin key={'d' + i} f={f} fill="white" />)}
+            </mask>
+            <mask id="tuto-sans-dessus">
+              <rect width="100%" height="100%" fill="white" />
+              {dessus.map((f, i) => <Dessin key={i} f={f} />)}
             </mask>
           </defs>
           <rect width="100%" height="100%" mask="url(#tuto-trous)" />
@@ -212,8 +221,10 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
               <feComposite in="or" in2="SourceAlpha" operator="out" />
             </filter>
           </defs>
-          <g filter="url(#tuto-lueur-f)">
-            {formes.filter(f => f.sorte !== 'zone').map((f, i) => <Dessin key={i} f={f} />)}
+          <g mask="url(#tuto-sans-dessus)">
+            <g filter="url(#tuto-lueur-f)">
+              {formes.filter(f => f.sorte !== 'zone').map((f, i) => <Dessin key={i} f={f} />)}
+            </g>
           </g>
         </svg>
       )}
@@ -241,9 +252,22 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
 const sorteDe = (e: Element): Forme['sorte'] => (e.matches('.carte, .pastille-place') ? 'carte' : e.matches('.bouton, button') ? 'bouton' : 'zone');
 
 /** Forme dans le SVG : rectangle arrondi (incliné), ou image du bouton à sa taille. `noir` : pour percer le masque. */
-function Dessin({ f, noir }: { f: Forme; noir?: boolean }) {
+function Dessin({ f, noir, fill = 'black' }: { f: Forme; noir?: boolean; fill?: string }) {
   if (f.img) return <image href={f.img} x={f.left} y={f.top} width={f.width} height={f.height} preserveAspectRatio="none" filter={noir ? 'url(#tuto-noir)' : undefined} />;
-  return <rect x={f.left} y={f.top} width={f.width} height={f.height} rx={f.rx} fill="black" transform={f.angle ? `rotate(${f.angle} ${f.cx} ${f.cy})` : undefined} />;
+  return <rect x={f.left} y={f.top} width={f.width} height={f.height} rx={f.rx} fill={fill} transform={f.angle ? `rotate(${f.angle} ${f.cx} ${f.cy})` : undefined} />;
+}
+
+/** Cartes de ma main non montrées qui passent au-dessus d'une carte montrée (z-index de leur place dans l'éventail). */
+function couvrantes(cibles: Element[]): Element[] {
+  const main = [...document.querySelectorAll('.main .carte')];
+  const z = (c: Element) => Number(getComputedStyle(c.closest('.main-carte') ?? c).zIndex) || 0;
+  const montrees = main.filter(c => cibles.includes(c));
+  if (!montrees.length) return [];
+  return main.filter(c => !cibles.includes(c) && montrees.some(m => {
+    const a = m.getBoundingClientRect(), b = c.getBoundingClientRect();
+    const touche = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    return touche && (z(c) > z(m) || (z(c) === z(m) && main.indexOf(c) > main.indexOf(m)));
+  }));
 }
 
 /** zone rectangulaire, agrandie de la marge */
@@ -254,8 +278,7 @@ function zone(r: Rect): Forme {
 
 /**
  * Forme d'un élément à l'écran. Carte : sa taille, son arrondi et son inclinaison réels (rotations et échelle des parents
- * cumulées), centrée sur sa boîte à l'écran ; dans la main en éventail, elle s'arrête au bord de la carte suivante
- * (qui la recouvre). Bouton : sa boîte. Zone : sa boîte avec une marge.
+ * cumulées), centrée sur sa boîte à l'écran. Bouton : sa boîte (et son image de fond). Zone : sa boîte avec une marge.
  */
 function forme(e: Element): Forme {
   const r = e.getBoundingClientRect();
@@ -274,13 +297,7 @@ function forme(e: Element): Forme {
   }
   const he = e as HTMLElement;
   const w = he.offsetWidth * s, h = he.offsetHeight * s;
-  const f: Forme = { left: cx - w / 2, top: cy - h / 2, width: w, height: h, cx, cy, angle, rx: (parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0) * s, sorte };
-  if (e.closest('.main')) {
-    const cartes = [...document.querySelectorAll('.main .carte')];
-    const suivante = cartes[cartes.indexOf(e) + 1]?.getBoundingClientRect();
-    if (suivante && suivante.left < r.right) f.width = Math.max(20, Math.min(w, suivante.left - f.left));
-  }
-  return f;
+  return { left: cx - w / 2, top: cy - h / 2, width: w, height: h, cx, cy, angle, rx: (parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0) * s, sorte };
 }
 
 function englobe(rs: Rect[]): Rect {
