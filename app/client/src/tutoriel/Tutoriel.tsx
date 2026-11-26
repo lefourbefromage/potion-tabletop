@@ -9,7 +9,7 @@ import { ETAPES, type Ctx, type Etape } from './etapes';
 import { MOI, coupScripte, creerBots, creerTutoriel, sauterALaPleineLune } from './preparation';
 import './tutoriel.css';
 
-const AI = [false, true, true];
+const AI = [false, true, true, true];
 /** délai entre deux coups des adversaires */
 const VITESSE = 650;
 
@@ -29,6 +29,8 @@ export function Tutoriel() {
   const etape: Etape | null = libre ? null : ETAPES[idx];
 
   useEffect(() => { const t = setInterval(() => setTic(x => x + 1), 200); return () => clearInterval(t); }, []);
+  // pendant le tutoriel, l'aperçu des cartes (loupe) passe au-dessus du voile
+  useEffect(() => { document.body.classList.toggle('tuto-actif', !libre); return () => document.body.classList.remove('tuto-actif'); }, [libre]);
 
   /** passe à l'étape i, en rangeant l'état si elle le demande */
   function allerA(i: number, g: GameState) {
@@ -119,37 +121,87 @@ export function Tutoriel() {
 }
 
 type Rect = { left: number; top: number; width: number; height: number };
+type Pos = { left: number; top: number; fleche: 'haut' | 'bas' | 'gauche' | 'droite' | null; f: number };
 
-/** Bulle qui montre un élément du plateau (anneau lumineux autour), ou au centre de l'écran. */
+/** marge autour des éléments montrés (trou dans le voile) */
+const MARGE = 12;
+/** boutons et cartes : ils brillent eux-mêmes ; les zones ont un cadre lumineux */
+const BRILLE = '.bouton, .carte, button';
+
+/**
+ * Bulle du tutoriel : le plateau est assombri, sauf les éléments montrés (trous dans le voile).
+ * Boutons et cartes brillent (attribut data-tuto-glow, que React ne touche pas) ; les zones ont un cadre lumineux.
+ */
 function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx; tic: number; onSuivant: () => void; onLibre: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [cible, setCible] = useState<Rect | null>(null);
-  const [pos, setPos] = useState<{ left: number; top: number; fleche: 'haut' | 'bas' | null; fx: number } | null>(null);
+  const [trous, setTrous] = useState<Rect[]>([]);
+  const [cadres, setCadres] = useState<Rect[]>([]);
+  const [pos, setPos] = useState<Pos | null>(null);
+  const brillent = useRef<Element[]>([]);
 
   useLayoutEffect(() => {
-    const el = etape.cible?.(ctx) ?? null;
-    const r = el?.getBoundingClientRect();
-    const rect = r && r.width > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null;
-    setCible(c => (same(c, rect) ? c : rect));
-    const b = ref.current?.getBoundingClientRect();
-    const bw = b?.width ?? 380, bh = b?.height ?? 160, m = 14, vw = window.innerWidth, vh = window.innerHeight;
-    if (!rect) { setPos({ left: (vw - bw) / 2, top: etape.attente ? 70 : (vh - bh) / 2, fleche: null, fx: 0 }); return; }
-    const place = { haut: rect.top - bh - 22, bas: rect.top + rect.height + 22 };
-    let side: 'haut' | 'bas' = etape.cote ?? (place.haut > m ? 'haut' : 'bas');
-    if (side === 'haut' && place.haut < m) side = 'bas';
-    if (side === 'bas' && place.bas + bh > vh - m) side = 'haut';
-    const top = Math.max(m, Math.min(vh - bh - m, place[side]));
-    const cx = rect.left + rect.width / 2;
-    const left = Math.max(m, Math.min(vw - bw - m, cx - bw / 2));
-    setPos({ left, top, fleche: side === 'haut' ? 'bas' : 'haut', fx: Math.max(20, Math.min(bw - 20, cx - left)) });
-  }, [etape, ctx.G, tic]);
+    const c = etape.cible?.(ctx) ?? null;
+    const els = (Array.isArray(c) ? c : [c]).filter((e): e is Element => !!e && e.getBoundingClientRect().width > 0);
+    // éléments qui brillent : on pose l'attribut sur les nouveaux, on l'enlève des anciens
+    const glow = els.filter(e => e.matches(BRILLE));
+    for (const e of brillent.current) if (!glow.includes(e)) e.removeAttribute('data-tuto-glow');
+    for (const e of glow) e.setAttribute('data-tuto-glow', '');
+    brillent.current = glow;
+    // survol imposé (carrefour : la moitié du bon côté reste mise en avant)
+    const sv = etape.survol?.();
+    const cote = sv?.classList.contains('gauche') ? 'foret' : 'village';
+    if (sv && !sv.closest('.carrefour')?.classList.contains(cote)) sv.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }));
 
+    let rects = els.map(visible);
+    let zones = els.filter(e => !glow.includes(e)).map(visible);
+    // un seul cadre autour de l'ensemble (bloc de la pleine lune : texte + carte)
+    if (etape.ensemble && rects.length) { rects = [englobe(rects)]; zones = rects; }
+    setTrous(t => (sameAll(t, rects) ? t : rects));
+    setCadres(t => (sameAll(t, zones) ? t : zones));
+
+    const b = ref.current?.getBoundingClientRect();
+    const bw = b?.width ?? 420, bh = b?.height ?? 180, m = 14, g = 24, vw = window.innerWidth, vh = window.innerHeight;
+    if (!rects.length) { setPos({ left: (vw - bw) / 2, top: etape.attente ? 70 : (vh - bh) / 2, fleche: null, f: 0 }); return; }
+    // rectangle qui englobe tout ce qui est montré
+    const L = Math.min(...rects.map(r => r.left)) - MARGE, T = Math.min(...rects.map(r => r.top)) - MARGE;
+    const R = Math.max(...rects.map(r => r.left + r.width)) + MARGE, B = Math.max(...rects.map(r => r.top + r.height)) + MARGE;
+    const cx = (L + R) / 2, cy = (T + B) / 2;
+    const clampX = (x: number) => Math.max(m, Math.min(vw - bw - m, x));
+    const clampY = (y: number) => Math.max(m, Math.min(vh - bh - m, y));
+    const essais: Pos[] = [];
+    const haut = { left: clampX(cx - bw / 2), top: T - bh - g, fleche: 'bas' as const };
+    const bas = { left: clampX(cx - bw / 2), top: B + g, fleche: 'haut' as const };
+    const gauche = { left: L - bw - g, top: clampY(cy - bh / 2), fleche: 'droite' as const };
+    const droite = { left: R + g, top: clampY(cy - bh / 2), fleche: 'gauche' as const };
+    const ordre = etape.cote === 'bas' ? [bas, haut, droite, gauche] : etape.cote === 'cote' ? [droite, gauche, haut, bas] : [haut, bas, droite, gauche];
+    for (const o of ordre) {
+      const ok = o.top >= m && o.top + bh <= vh - m && o.left >= m && o.left + bw <= vw - m;
+      const vertical = o.fleche === 'haut' || o.fleche === 'bas';
+      if (ok) essais.push({ ...o, f: vertical ? Math.max(24, Math.min(bw - 24, cx - o.left)) : Math.max(24, Math.min(bh - 24, cy - o.top)) });
+    }
+    setPos(essais[0] ?? { left: clampX(cx - bw / 2), top: m, fleche: null, f: 0 });
+  }, [etape, ctx.G, tic]);
+  // en quittant le tutoriel, plus rien ne brille
+  useEffect(() => () => { brillent.current.forEach(e => e.removeAttribute('data-tuto-glow')); brillent.current = []; }, []);
+
+  const sombre = !etape.attente;
   return (
     <>
-      {cible && <div className="tuto-anneau" style={{ left: cible.left - 6, top: cible.top - 6, width: cible.width + 12, height: cible.height + 12 }} aria-hidden="true" />}
+      {sombre && (
+        <svg className="tuto-voile" aria-hidden="true">
+          <defs>
+            <mask id="tuto-trous">
+              <rect width="100%" height="100%" fill="white" />
+              {trous.map((r, i) => <rect key={i} x={r.left - MARGE} y={r.top - MARGE} width={r.width + 2 * MARGE} height={r.height + 2 * MARGE} rx={16} fill="black" />)}
+            </mask>
+          </defs>
+          <rect width="100%" height="100%" mask="url(#tuto-trous)" />
+        </svg>
+      )}
+      {cadres.map((r, i) => <div key={i} className="tuto-anneau" style={{ left: r.left - MARGE, top: r.top - MARGE, width: r.width + 2 * MARGE, height: r.height + 2 * MARGE }} aria-hidden="true" />)}
       <div ref={ref} className={'tuto-bulle' + (etape.attente ? ' attente' : '') + (pos?.fleche ? ' fleche-' + pos.fleche : '')}
         role="dialog" aria-live="polite" aria-label="Tutoriel"
-        style={pos ? { left: pos.left, top: pos.top, ['--fx' as string]: `${pos.fx}px` } : { visibility: 'hidden' }}>
+        style={pos ? { left: pos.left, top: pos.top, ['--f' as string]: `${pos.f}px` } : { visibility: 'hidden' }}>
         <div className="tuto-texte">{etape.texte(ctx)}</div>
         {etape.suivant && <div className="tuto-btns"><button type="button" className="bouton" onClick={onSuivant}>{etape.suivant}</button></div>}
         {etape.conclusion && (
@@ -163,5 +215,25 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
   );
 }
 
-const same = (a: Rect | null, b: Rect | null) =>
-  a === b || (!!a && !!b && Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1 && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1);
+/**
+ * Partie visible d'un élément : dans la main en éventail, une carte est en partie couverte par la suivante,
+ * le trou du voile s'arrête donc au bord de la carte suivante (sinon elle serait éclairée aussi).
+ */
+function visible(e: Element): Rect {
+  const r = e.getBoundingClientRect();
+  const rect = { left: r.left, top: r.top, width: r.width, height: r.height };
+  if (!e.closest('.main')) return rect;
+  const cartes = [...document.querySelectorAll('.main .carte')];
+  const suivante = cartes[cartes.indexOf(e) + 1]?.getBoundingClientRect();
+  if (suivante && suivante.left < r.right) rect.width = Math.max(24, suivante.left - r.left - MARGE);
+  return rect;
+}
+
+function englobe(rs: Rect[]): Rect {
+  const left = Math.min(...rs.map(r => r.left)), top = Math.min(...rs.map(r => r.top));
+  return { left, top, width: Math.max(...rs.map(r => r.left + r.width)) - left, height: Math.max(...rs.map(r => r.top + r.height)) - top };
+}
+
+const same = (a: Rect, b: Rect) =>
+  Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1 && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1;
+const sameAll = (a: Rect[], b: Rect[]) => a.length === b.length && a.every((r, i) => same(r, b[i]));

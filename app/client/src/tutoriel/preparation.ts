@@ -11,13 +11,24 @@ import {
 export const MOI = 0;
 export const MORGANE = 1;
 export const BALTHAZAR = 2;
-export const NOMS = ['Novice', 'Morgane', 'Balthazar'];
-/** rôles tirés à la pleine lune pour le joueur (3 joueurs : 2 rôles chacun) */
-export const MES_ROLES: RoleId[] = ['ingenieuse', 'voleur'];
+export const YSOLDE = 3;
+/** 4 joueurs : 1 seul rôle chacun à la pleine lune */
+export const NOMS = ['Novice', 'Morgane', 'Balthazar', 'Ysolde'];
+export const ADVERSAIRES = [MORGANE, BALTHAZAR, YSOLDE];
+/** rôle tiré à la pleine lune pour le joueur */
+export const MES_ROLES: RoleId[] = ['voleur'];
 
 /** recettes des deux commandes du script */
 export const RECETTE_1: Need = { H: 2, O: 1, M: 0, L: 0 }; // Rare, posée au 1er tour
 export const RECETTE_2: Need = { H: 0, O: 1, M: 1, L: 0 }; // Simple, posée au 2e tour
+const need = (H: number, O: number, M: number, L: number): Need => ({ H, O, M, L });
+/**
+ * Tableau du 1er tour : seule la Rare (2 Herbes + 1 Occulte) est faisable avec la main (2 Herbes, Occulte, 2 Minéraux).
+ * Ensuite arrivent la Simple (Occulte + Minéral) à la fin du 1er tour, puis 3 Herbes à la fin du tour de table :
+ * au 2e tour (main : 2 Minéraux + l'Occulte acheté), seule la Simple est faisable.
+ */
+const TABLEAU_1: Need[] = [need(0, 3, 0, 0), RECETTE_1, need(4, 0, 0, 0), need(1, 3, 0, 0), need(2, 2, 1, 0)];
+const ARRIVEES: Need[] = [RECETTE_2, need(3, 0, 0, 0)];
 
 type Voulu = { t: 'ing'; f: Fam } | { t: 'sort'; k: SortKind } | { t: 'bonus'; k: BonusKind };
 const ing = (f: Fam): Voulu => ({ t: 'ing', f });
@@ -75,6 +86,16 @@ export function mettreCommande(G: GameState, recette: Need, place: number) {
   if (old?.kind === 'cmd') G.cmdDeck.splice(d, 0, old.cmd);
 }
 
+/** Les prochaines commandes à arriver au tableau seront celles-ci, dans cet ordre. */
+function empilerCommandes(G: GameState, recettes: Need[]) {
+  const cmds = recettes.map(r => {
+    const i = G.cmdDeck.findIndex(c => memeRecette(c.need, r));
+    if (i < 0) throw new Error('Tutoriel : commande introuvable dans la pioche.');
+    return G.cmdDeck.splice(i, 1)[0];
+  });
+  G.cmdDeck.push(...cmds.reverse());
+}
+
 /** La commande de cette recette au tableau (place et carte). */
 export function commandeAuTableau(G: GameState, recette: Need): { place: number; cmd: Command } | null {
   const place = G.board.findIndex(e => e.kind === 'cmd' && memeRecette(e.cmd.need, recette));
@@ -82,7 +103,7 @@ export function commandeAuTableau(G: GameState, recette: Need): { place: number;
   return e?.kind === 'cmd' ? { place, cmd: e.cmd } : null;
 }
 
-/** Début du tutoriel : 3 joueurs, le joueur commence, tout est rangé pour le premier tour. */
+/** Début du tutoriel : 4 joueurs, le joueur commence, tout est rangé pour le premier tour. */
 export function creerTutoriel(): GameState {
   const players = NOMS.map((name, i) => (i === MOI ? { name, keepStartBonus: true } : { name }));
   // première graine où le joueur commence (le premier joueur est tiré au hasard par le moteur)
@@ -94,11 +115,12 @@ export function creerTutoriel(): GameState {
   remplacerMain(G, MOI, [ing('H'), ing('O'), ing('M'), sort('gobelin')]);
   remplacerMain(G, MORGANE, [ing('H'), ing('M'), ing('O'), sort('parchemin')]);
   remplacerMain(G, BALTHAZAR, [ing('H'), ing('H'), ing('M'), sort('stagiaire')]);
+  remplacerMain(G, YSOLDE, [ing('O'), ing('M'), ing('H'), sort('fouille')]);
   // ce que le joueur pioche au 1er tour : une Herbe (la 2e de la recette), un Minéral, et un Allume-feu
   empiler(G, [ing('H'), ing('M')]);
   empiler(G, [sort('parefeu')]);
-  mettreCommande(G, RECETTE_2, 0);
-  mettreCommande(G, RECETTE_1, 1);
+  TABLEAU_1.forEach((r, i) => mettreCommande(G, r, i));
+  empilerCommandes(G, ARRIVEES);
   // pas d'objet chez le commerçant pendant le script (rien à expliquer en plus)
   mettreAuMarche(G, G.merchant.map(c => (c.t === 'ing' ? ing(c.f) : ing('H'))));
   return G;
@@ -144,7 +166,7 @@ export function coupScripte(G: GameState): Action {
 
 /** IA v2 des adversaires (graines fixes : le tutoriel se déroule toujours pareil). */
 export function creerBots(): Map<number, Bot> {
-  return new Map([MORGANE, BALTHAZAR].map((seat, i) => [seat, createBot('v2', 1000 + seat, AI_PROFILES[i % AI_PROFILES.length])]));
+  return new Map(ADVERSAIRES.map((seat, i) => [seat, createBot('v2', 1000 + seat, AI_PROFILES[i % AI_PROFILES.length])]));
 }
 
 /**
@@ -161,11 +183,11 @@ export function sauterALaPleineLune(G0: GameState, bots: Map<number, Bot>): Game
     const action = G.phase === pleine - 1 && seat !== MOI ? bots.get(seat)!.step(G).action : coupScripte(G);
     let next = applyAction(G, seat, action);
     if (next.phase === pleine) {
-      // (2 rôles à 3 joueurs : Ingénieuse + Voleur ; s'il n'y en avait qu'un, le premier)
+      // (1 rôle à 4 joueurs : le Voleur ; s'il y en avait plusieurs, ils contiendraient le Voleur)
       for (let r = 1; r < 100_000; r++) {
         const essai = applyAction({ ...G, rng: r }, seat, action);
         const roles = essai.players[MOI].roles;
-        if (roles.length && MES_ROLES.slice(0, roles.length).every(x => roles.includes(x))) { next = essai; break; }
+        if (roles.length && MES_ROLES.every(x => roles.includes(x))) { next = essai; break; }
       }
     }
     G = next;
