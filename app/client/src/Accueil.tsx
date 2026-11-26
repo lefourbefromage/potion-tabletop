@@ -17,7 +17,7 @@ type Props = {
 };
 
 export function Accueil({ onStart, onImport, onStats, onEnLigne, error }: Props) {
-  const [n, setN] = useState(3);
+  const [n, setN] = useState(4);
   const [names, setNames] = useState(['Vincent', 'Lisa', 'Joueur 3', 'Joueur 4', 'Joueur 5']);
   const [seats, setSeats] = useState<SeatKind[]>(['human', 'v2:0', 'v2:1', 'v2:2', 'v2:4']);
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
@@ -26,8 +26,9 @@ export function Accueil({ onStart, onImport, onStats, onEnLigne, error }: Props)
   return (
     <div className="accueil">
       <header className="acc-barre">
-        <span className="acc-logo">Potion</span>
+        <a className="acc-logo" href="#" style={{ textDecoration: 'none' }}>Potion</a>
         <nav>
+          <a className="acc-lien" href="#">Accueil</a>
           <button type="button" className="acc-lien" onClick={onEnLigne}>Jouer en ligne</button>
           <button type="button" className="acc-lien" onClick={onStats}>
             <Icon k="log" size={18} color="#E3C27E" />Statistiques

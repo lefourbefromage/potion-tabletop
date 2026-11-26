@@ -88,3 +88,33 @@
 
 .acc-pied { padding: 14px 32px; display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; color: #C9C3B2; background: #0E1626; border-top: 2px solid #05080F; }
 .acc-pied .droite { margin-left: auto; }
+
+/* ----- page d'entrée (Entree.tsx) ----- */
+.acc-lien { text-decoration: none; }
+.acc-parchemin.entree { gap: 18px; padding: 26px 30px; }
+.entree-choix { display: flex; flex-direction: column; gap: 12px; }
+.entree-gros {
+  display: flex; flex-direction: column; gap: 2px; padding: 16px 20px; border-radius: 12px; text-decoration: none;
+  background: #C2412F; color: #F1E8D4; border: 3px solid #1B2233; box-shadow: 0 5px 0 #1B2233; transition: transform .12s, box-shadow .12s;
+}
+.entree-gros b { font-family: 'Pirata One', serif; font-weight: 400; font-size: 34px; line-height: 1; }
+.entree-gros span { font-size: 16px; opacity: .9; }
+.entree-gros.solo { background: #2E3A52; }
+.entree-gros:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #1B2233; }
+.entree-gros:active { transform: translateY(3px); box-shadow: 0 2px 0 #1B2233; }
+.entree-gros:focus-visible { outline: 3px solid #E3C27E; outline-offset: 3px; }
+.entree-code { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 10px; background: #E8DCC2; border: 2px dashed #B8A888; }
+.entree-code label { font-weight: 700; font-size: 16px; }
+.entree-code > div { display: flex; gap: 8px; }
+.entree-code input {
+  flex: 1; min-width: 0; height: 46px; box-sizing: border-box; border-radius: 8px; border: 2px solid #1B2233; background: #FBF6EA;
+  color: #2E241B; padding: 0 12px; font-size: 18px; letter-spacing: .04em;
+}
+.entree-code button {
+  height: 46px; padding: 0 18px; border-radius: 8px; border: 2px solid #1B2233; background: #F1E8D4; color: #2E241B;
+  font-weight: 700; font-size: 16px; cursor: pointer;
+}
+.entree-code button:hover:not(:disabled) { background: #FFFDF6; }
+.entree-code button:disabled { opacity: .5; cursor: not-allowed; }
+.entree-apprendre { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 16px; color: #5E5040; }
+.entree-apprendre a { color: #8A2C1F; font-weight: 700; }

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { RULES_VERSION } from '@potion/rules';
 import { nouveauSalon } from './reseau';
+import { entrerDirectement } from './EnLigne';
 import { PORTRAIT_COUNT, lirePortrait, portraitSrc } from './portraits';
 import '../accueil.css';
 import './enligne.css';
@@ -40,7 +41,10 @@ export function EntreeEnLigne() {
     if (!preparer()) return;
     setOccupe(true);
     try {
-      window.location.hash = `#/salon/${await nouveauSalon()}`;
+      const id = await nouveauSalon();
+      // le pseudo vient d'être saisi : pas de seconde page « Rejoindre la partie »
+      entrerDirectement(id);
+      window.location.hash = `#/salon/${id}`;
     } catch (e) {
       setErreur((e as Error).message);
       setOccupe(false);
@@ -55,6 +59,7 @@ export function EntreeEnLigne() {
       return;
     }
     if (!preparer()) return;
+    entrerDirectement(id);
     window.location.hash = `#/salon/${id}`;
   }
 
@@ -63,7 +68,7 @@ export function EntreeEnLigne() {
       <header className="acc-barre">
         <a className="acc-logo" href="#" style={{ textDecoration: 'none' }}>Potion</a>
         <nav>
-          <a className="acc-lien" href="#">Partie locale</a>
+          <a className="acc-lien" href="#/solo">Jouer seul</a>
         </nav>
       </header>
 

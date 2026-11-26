@@ -5,11 +5,13 @@ import { DemoAnim } from './plateau/DemoAnim';
 import { EnLigne } from './online/EnLigne';
 import { EntreeEnLigne } from './online/EntreeEnLigne';
 import { Musique } from './Musique';
+import { Entree } from './Entree';
 import './style.css';
 
 const SALON = '#/salon/';
 
-// Adresse (#) : #anim… page de démonstration des animations ; #/salon/<id> : jeu en ligne ; sinon l'accueil local.
+// Adresse (#) : #anim… page de démonstration des animations ; #/en-ligne : entrée du jeu en ligne ; #/salon/<id> : jeu en ligne ;
+// #/solo : partie locale (formulaire, plateau, statistiques) ; sinon la page d'entrée (jouer en ligne / seul, code d'invitation).
 // La musique d'ambiance (Musique) reste sur toutes les pages.
 function Racine() {
   const [h, setH] = useState(location.hash);
@@ -21,7 +23,8 @@ function Racine() {
   if (h.startsWith('#anim')) return <DemoAnim />;
   if (h === '#/en-ligne') return <EntreeEnLigne />;
   if (h.startsWith(SALON)) return <EnLigne key={h} id={h.slice(SALON.length)} />;
-  return <App />;
+  if (h.startsWith('#/solo')) return <App />;
+  return <Entree />;
 }
 
 createRoot(document.getElementById('root')!).render(

@@ -13,6 +13,13 @@ type Souvenir = { token: string; name: string };
 type Vue = Extract<ServerMsg, { t: 'lobby' | 'partie' }>;
 const cleSalon = (id: string) => `potion.salon.${id}`;
 
+const cleDirect = (id: string) => `potion.direct.${id}`;
+
+/** Arrivée par le code d'invitation de l'accueil avec un pseudo déjà connu : le salon rejoint sans passer par « Rejoindre la partie ». */
+export function entrerDirectement(id: string) {
+  sessionStorage.setItem(cleDirect(id), '1');
+}
+
 function lireSouvenir(id: string): Souvenir | null {
   try { return JSON.parse(sessionStorage.getItem(cleSalon(id)) ?? 'null') as Souvenir | null; } catch { return null; }
 }
@@ -38,6 +45,15 @@ export function EnLigne({ id }: { id: string }) {
           // retour sur la page ou coupure : on reprend sa place avec le jeton gardé dans l'onglet
           nomEnvoye.current = sv.name;
           c.send({ t: 'join', name: sv.name, token: sv.token });
+        }
+        else if (sessionStorage.getItem(cleDirect(id))) {
+          // code saisi sur l'accueil avec un pseudo connu : on rejoint tout de suite
+          sessionStorage.removeItem(cleDirect(id));
+          const nom = (localStorage.getItem('potion.pseudo') ?? '').trim();
+          if (nom) {
+            nomEnvoye.current = nom;
+            c.send({ t: 'join', name: nom, token: null, avatar: Number(localStorage.getItem('potion.portrait') ?? 0) || 0 });
+          }
         }
         // sinon : premier passage par ce lien, la page « Rejoindre la partie » demande le pseudo et le portrait
       },
