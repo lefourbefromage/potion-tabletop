@@ -121,29 +121,29 @@ export function Tutoriel() {
 }
 
 type Rect = { left: number; top: number; width: number; height: number };
+/** forme d'un élément montré : rectangle (avant rotation) autour de son centre, inclinaison, arrondi */
+type Forme = Rect & { cx: number; cy: number; angle: number; rx: number; sorte: 'carte' | 'bouton' | 'zone' };
 type Pos = { left: number; top: number; fleche: 'haut' | 'bas' | 'gauche' | 'droite' | null; f: number };
 
-/** marge autour des éléments montrés (trou dans le voile) */
+/** marge autour des zones montrées (trou dans le voile et cadre) */
 const MARGE = 12;
-/** boutons et cartes : ils brillent eux-mêmes ; les zones ont un cadre lumineux */
-const BRILLE = '.bouton, .carte, button';
 
 /**
  * Bulle du tutoriel : le plateau est assombri, sauf les éléments montrés (trous dans le voile).
- * Boutons et cartes brillent (attribut data-tuto-glow, que React ne touche pas) ; les zones ont un cadre lumineux.
+ * Une carte est découpée pile à son bord (inclinaison comprise) et un halo brille autour, par-dessus le voile.
+ * Un bouton brille lui-même (attribut data-tuto-glow, que React ne touche pas). Une zone a un cadre lumineux.
  */
 function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx; tic: number; onSuivant: () => void; onLibre: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [trous, setTrous] = useState<Rect[]>([]);
-  const [cadres, setCadres] = useState<Rect[]>([]);
+  const [formes, setFormes] = useState<Forme[]>([]);
   const [pos, setPos] = useState<Pos | null>(null);
   const brillent = useRef<Element[]>([]);
 
   useLayoutEffect(() => {
     const c = etape.cible?.(ctx) ?? null;
     const els = (Array.isArray(c) ? c : [c]).filter((e): e is Element => !!e && e.getBoundingClientRect().width > 0);
-    // éléments qui brillent : on pose l'attribut sur les nouveaux, on l'enlève des anciens
-    const glow = els.filter(e => e.matches(BRILLE));
+    // boutons qui brillent : on pose l'attribut sur les nouveaux, on l'enlève des anciens
+    const glow = els.filter(e => sorteDe(e) === 'bouton');
     for (const e of brillent.current) if (!glow.includes(e)) e.removeAttribute('data-tuto-glow');
     for (const e of glow) e.setAttribute('data-tuto-glow', '');
     brillent.current = glow;
@@ -152,19 +152,17 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
     const cote = sv?.classList.contains('gauche') ? 'foret' : 'village';
     if (sv && !sv.closest('.carrefour')?.classList.contains(cote)) sv.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }));
 
-    let rects = els.map(visible);
-    let zones = els.filter(e => !glow.includes(e)).map(visible);
+    const boites = els.map(e => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; });
     // un seul cadre autour de l'ensemble (bloc de la pleine lune : texte + carte)
-    if (etape.ensemble && rects.length) { rects = [englobe(rects)]; zones = rects; }
-    setTrous(t => (sameAll(t, rects) ? t : rects));
-    setCadres(t => (sameAll(t, zones) ? t : zones));
+    const fs = etape.ensemble && boites.length ? [zone(englobe(boites))] : els.map(forme);
+    setFormes(t => (sameAll(t, fs) ? t : fs));
 
     const b = ref.current?.getBoundingClientRect();
     const bw = b?.width ?? 420, bh = b?.height ?? 180, m = 14, g = 24, vw = window.innerWidth, vh = window.innerHeight;
-    if (!rects.length) { setPos({ left: (vw - bw) / 2, top: etape.attente ? 70 : (vh - bh) / 2, fleche: null, f: 0 }); return; }
+    if (!boites.length) { setPos({ left: (vw - bw) / 2, top: etape.attente ? 70 : (vh - bh) / 2, fleche: null, f: 0 }); return; }
     // rectangle qui englobe tout ce qui est montré
-    const L = Math.min(...rects.map(r => r.left)) - MARGE, T = Math.min(...rects.map(r => r.top)) - MARGE;
-    const R = Math.max(...rects.map(r => r.left + r.width)) + MARGE, B = Math.max(...rects.map(r => r.top + r.height)) + MARGE;
+    const L = Math.min(...boites.map(r => r.left)) - MARGE, T = Math.min(...boites.map(r => r.top)) - MARGE;
+    const R = Math.max(...boites.map(r => r.left + r.width)) + MARGE, B = Math.max(...boites.map(r => r.top + r.height)) + MARGE;
     const cx = (L + R) / 2, cy = (T + B) / 2;
     const clampX = (x: number) => Math.max(m, Math.min(vw - bw - m, x));
     const clampY = (y: number) => Math.max(m, Math.min(vh - bh - m, y));
@@ -192,13 +190,18 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
           <defs>
             <mask id="tuto-trous">
               <rect width="100%" height="100%" fill="white" />
-              {trous.map((r, i) => <rect key={i} x={r.left - MARGE} y={r.top - MARGE} width={r.width + 2 * MARGE} height={r.height + 2 * MARGE} rx={16} fill="black" />)}
+              {formes.map((f, i) => <rect key={i} x={f.left} y={f.top} width={f.width} height={f.height} rx={f.rx} fill="black" transform={f.angle ? `rotate(${f.angle} ${f.cx} ${f.cy})` : undefined} />)}
             </mask>
           </defs>
           <rect width="100%" height="100%" mask="url(#tuto-trous)" />
         </svg>
       )}
-      {cadres.map((r, i) => <div key={i} className="tuto-anneau" style={{ left: r.left - MARGE, top: r.top - MARGE, width: r.width + 2 * MARGE, height: r.height + 2 * MARGE }} aria-hidden="true" />)}
+      {/* halo des cartes et cadre des zones, par-dessus le voile */}
+      {formes.filter(f => f.sorte !== 'bouton').map((f, i) => (
+        <div key={i} className={f.sorte === 'carte' ? 'tuto-halo' : 'tuto-anneau'} aria-hidden="true"
+          style={{ left: f.left, top: f.top, width: f.width, height: f.height, borderRadius: f.rx,
+            transform: f.angle ? `rotate(${f.angle}deg)` : undefined, transformOrigin: `${f.cx - f.left}px ${f.cy - f.top}px` }} />
+      ))}
       <div ref={ref} className={'tuto-bulle' + (etape.attente ? ' attente' : '') + (pos?.fleche ? ' fleche-' + pos.fleche : '')}
         role="dialog" aria-live="polite" aria-label="Tutoriel"
         style={pos ? { left: pos.left, top: pos.top, ['--f' as string]: `${pos.f}px` } : { visibility: 'hidden' }}>
@@ -215,18 +218,39 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
   );
 }
 
+const sorteDe = (e: Element): Forme['sorte'] => (e.matches('.carte') ? 'carte' : e.matches('.bouton, button') ? 'bouton' : 'zone');
+
+/** zone rectangulaire, agrandie de la marge */
+function zone(r: Rect): Forme {
+  return { left: r.left - MARGE, top: r.top - MARGE, width: r.width + 2 * MARGE, height: r.height + 2 * MARGE,
+    cx: r.left + r.width / 2, cy: r.top + r.height / 2, angle: 0, rx: 16, sorte: 'zone' };
+}
+
 /**
- * Partie visible d'un élément : dans la main en éventail, une carte est en partie couverte par la suivante,
- * le trou du voile s'arrête donc au bord de la carte suivante (sinon elle serait éclairée aussi).
+ * Forme d'un élément à l'écran. Carte : sa taille, son arrondi et son inclinaison réels (rotations et échelle des parents
+ * cumulées), centrée sur sa boîte à l'écran ; dans la main en éventail, elle s'arrête au bord de la carte suivante
+ * (qui la recouvre). Bouton : sa boîte. Zone : sa boîte avec une marge.
  */
-function visible(e: Element): Rect {
+function forme(e: Element): Forme {
   const r = e.getBoundingClientRect();
-  const rect = { left: r.left, top: r.top, width: r.width, height: r.height };
-  if (!e.closest('.main')) return rect;
-  const cartes = [...document.querySelectorAll('.main .carte')];
-  const suivante = cartes[cartes.indexOf(e) + 1]?.getBoundingClientRect();
-  if (suivante && suivante.left < r.right) rect.width = Math.max(24, suivante.left - r.left - MARGE);
-  return rect;
+  const sorte = sorteDe(e);
+  if (sorte === 'zone') return zone(r);
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  if (sorte === 'bouton') return { left: r.left, top: r.top, width: r.width, height: r.height, cx, cy, angle: 0, rx: 10, sorte };
+  let angle = 0, s = 1;
+  for (let a: Element | null = e; a && a !== document.body; a = a.parentElement) {
+    const t = getComputedStyle(a).transform;
+    if (t && t !== 'none') { const m = new DOMMatrix(t); angle += (Math.atan2(m.b, m.a) * 180) / Math.PI; s *= Math.hypot(m.a, m.b); }
+  }
+  const he = e as HTMLElement;
+  const w = he.offsetWidth * s, h = he.offsetHeight * s;
+  const f: Forme = { left: cx - w / 2, top: cy - h / 2, width: w, height: h, cx, cy, angle, rx: (parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0) * s, sorte };
+  if (e.closest('.main')) {
+    const cartes = [...document.querySelectorAll('.main .carte')];
+    const suivante = cartes[cartes.indexOf(e) + 1]?.getBoundingClientRect();
+    if (suivante && suivante.left < r.right) f.width = Math.max(20, Math.min(w, suivante.left - f.left));
+  }
+  return f;
 }
 
 function englobe(rs: Rect[]): Rect {
@@ -234,6 +258,7 @@ function englobe(rs: Rect[]): Rect {
   return { left, top, width: Math.max(...rs.map(r => r.left + r.width)) - left, height: Math.max(...rs.map(r => r.top + r.height)) - top };
 }
 
-const same = (a: Rect, b: Rect) =>
-  Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1 && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1;
-const sameAll = (a: Rect[], b: Rect[]) => a.length === b.length && a.every((r, i) => same(r, b[i]));
+const same = (a: Forme, b: Forme) =>
+  Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1 && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1
+  && Math.abs(a.angle - b.angle) < 0.2 && a.sorte === b.sorte;
+const sameAll = (a: Forme[], b: Forme[]) => a.length === b.length && a.every((r, i) => same(r, b[i]));
