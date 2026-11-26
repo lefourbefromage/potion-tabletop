@@ -6,6 +6,7 @@ import { EnLigne } from './online/EnLigne';
 import { EntreeEnLigne } from './online/EntreeEnLigne';
 import { Musique } from './Musique';
 import { Tutoriel } from './tutoriel/Tutoriel';
+import { Regles } from './regles/Regles';
 import './style.css';
 
 const SALON = '#/salon/';
@@ -20,6 +21,7 @@ function Racine() {
     return () => window.removeEventListener('hashchange', f);
   }, []);
   if (h.startsWith('#anim')) return <DemoAnim />;
+  if (h === '#/regles') return <Regles />;
   if (h === '#/en-ligne') return <EntreeEnLigne />;
   if (h === '#/tutoriel') return <Tutoriel />;
   if (h.startsWith(SALON)) return <EnLigne key={h} id={h.slice(SALON.length)} />;
