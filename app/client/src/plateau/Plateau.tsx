@@ -721,13 +721,11 @@ export function Plateau(props: PlateauProps) {
                   style={{ left: x, zIndex: st && st !== 'dim' ? 20 + i : i, ['--tf' as string]: `rotate(${d * (n > 8 ? 2 : 3)}deg) translateY(${lift}px)` }}>
                   <Carte face={c} w={CARD_W} state={st} className={trPreview?.card === c.id ? 'transmutee' : undefined}
                     style={trPreview?.card === c.id ? { ['--fam' as string]: FAM_COLOR[trPreview.to] } : undefined}
+                    teinte={trPreview?.card === c.id ? FAM_COLOR[trPreview.to] : undefined}
                     onClick={(handClickable && (st !== 'dim' || glaneuse)) || (ticketTime && isTicket(c)) ? () => toggle(c.id) : undefined}>
                     {/* transmutation automatique : cet ingrédient change de famille pour compléter la recette */}
                     {/* la carte prend la couleur de sa nouvelle famille, la Pierre posée au centre */}
-                    {trPreview?.card === c.id && <>
-                      <span className="carte-teinte" />
-                      <span className="carte-pierre" title={`Transmuté en ${FAM_NAME[trPreview.to]}`}><img src="/img/pierre-philo.webp" alt="" /></span>
-                    </>}
+                    {trPreview?.card === c.id && <span className="carte-pierre" title={`Transmuté en ${FAM_NAME[trPreview.to]}`}><img src="/img/pierre-philo.webp" alt="" /></span>}
                   </Carte>
                 </div>
               );
