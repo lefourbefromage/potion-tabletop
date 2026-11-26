@@ -101,25 +101,6 @@ function fits(cmd: Command, fams: Fam[], ghost: number, joker: number) {
   return FAMS.reduce((s, f) => s + def[f], 0) === ghost;
 }
 
-/**
- * La sélection peut-elle encore mener à cette recette en ajoutant des ingrédients ?
- * Même décompte que `fits` (Occultes en trop comme jokers du Nécromancien), avec au plus une transmutation
- * pour un ingrédient en trop (vers une famille qui manque encore). La Pierre de pleine lune ne retire rien : sans effet ici.
- */
-function couldFit(cmd: Command, fams: Fam[], joker: number, transmute: boolean, trFams: Fam[]) {
-  const size = FAMS.reduce((s, f) => s + cmd.need[f], 0);
-  if (fams.length > size) return false;
-  const cnt = { H: 0, O: 0, M: 0, L: 0 } as Record<Fam, number>;
-  for (const f of fams) cnt[f]++;
-  const def = { H: 0, O: 0, M: 0, L: 0 } as Record<Fam, number>;
-  for (const f of FAMS) def[f] = Math.max(0, cmd.need[f] - cnt[f]);
-  let extra = FAMS.reduce((s, f) => s + Math.max(0, cnt[f] - cmd.need[f]), 0);
-  let j = Math.min(joker, Math.max(0, cnt.O - cmd.need.O));
-  for (const f of ['H', 'M'] as Fam[]) while (j > 0 && def[f] > 0) { def[f]--; j--; extra--; }
-  if (extra === 0) return true;
-  return extra === 1 && transmute && trFams.some(f => def[f] > 0);
-}
-
 type BrewOpts = { transmute?: { card: string; to: Fam }; pierrePL?: boolean };
 /**
  * Cherche comment poser la sélection sur cette commande : d'abord telle quelle, puis avec une transmutation,
@@ -253,12 +234,24 @@ export function Plateau(props: PlateauProps) {
   // l'Eau de lune sélectionnée avec les ingrédients part avec la commande, comme bonus
   const eau = hasEau && selCards.some(c => c.t === 'bonus' && c.k === 'eau');
   const joker = me.roles?.includes('necromancien') ? C.roles.necroJoker : 0;
-  const solve = (cmd: Command) => solveBrew(cmd, selIngs, {
+  const solve = (cmd: Command, ings: { id: string; f: Fam }[] = selIngs) => solveBrew(cmd, ings, {
     canTransmute, fams: trFams, pierreOk: hasPierre && isFullMoon(V), joker,
   });
   // recette encore atteignable avec cette sélection (mise en avant), sinon estompée
+  // recette encore atteignable en ajoutant des ingrédients que j'ai vraiment en main
+  // (mêmes possibilités que pour poser : transmutation, Pierre de pleine lune, jokers du Nécromancien)
+  const restIngs = hand.filter((c): c is Extract<Card, { t: 'ing' }> => c.t === 'ing' && !sel.includes(c.id));
   const compatible = (cmd: Command) => {
-    return couldFit(cmd, selIngs.map(c => c.f), joker, canTransmute, trFams);
+    const size = FAMS.reduce((n, f) => n + cmd.need[f], 0);
+    if (selIngs.length > size) return false;
+    const room = Math.min(restIngs.length, size - selIngs.length);
+    const pick = (from: number, chosen: typeof restIngs): boolean => {
+      if (chosen.length && solve(cmd, [...selIngs, ...chosen])) return true;
+      if (chosen.length >= room) return false;
+      for (let k = from; k < restIngs.length; k++) if (pick(k + 1, [...chosen, restIngs[k]])) return true;
+      return false;
+    };
+    return pick(0, []);
   };
   const brew = (cauldron: number, entry?: number, cmd?: Command) => {
     // si la recette n'est complète qu'avec une transmutation ou la Pierre, on les ajoute nous-mêmes
