@@ -18,6 +18,8 @@ export type Etape = {
   cible?: (c: Ctx) => Element | (Element | null)[] | null;
   /** place de la bulle : plutôt au-dessus (par défaut), en dessous, ou sur le côté */
   cote?: 'haut' | 'bas' | 'cote';
+  /** la bulle se place à côté de cet élément (sinon : de l'ensemble des éléments montrés) */
+  ancre?: (c: Ctx) => Element | null;
   /** un seul trou et un seul cadre autour de tous les éléments montrés */
   ensemble?: boolean;
   /** élément dont le survol est imposé (moitié du carrefour) */
@@ -138,6 +140,8 @@ export const ETAPES: Etape[] = [
       {selection() >= 3 && cmd1(G) ? <> Cliquez maintenant sur la commande.</> : null}
     </>,
     cible: ({ G }) => [...cartesRecette({ H: 2, O: 1 }), carteCommande(cmd1(G)?.cmd)],
+    ancre: ({ G }) => carteCommande(cmd1(G)?.cmd),
+    cote: 'cote',
     permis: (el, { G }) => carteMain(el, ['H', 'O']) || estCommande(el, cmd1(G)?.cmd),
     accepte: (as, { G }) => as.length === 1 && as[0].type === 'brew' && as[0].entry === cmd1(G)?.place,
   },
@@ -222,6 +226,7 @@ export const ETAPES: Etape[] = [
       le permet. Cliquez sur <b>Acheter</b>.
     </>,
     cible: () => [q('.panier'), boutonTexte('.actions-btns', 'Acheter')],
+    ancre: () => q('.panier'),
     cote: 'cote',
     permis: el => bouton(el, 'Acheter'),
     accepte: (as, { G }) => {
@@ -270,6 +275,8 @@ export const ETAPES: Etape[] = [
       </>;
     },
     cible: ({ G }) => [...cartesRecette({ O: 1, M: 1 }), carteCommande(cmd2(G)?.cmd)],
+    ancre: ({ G }) => carteCommande(cmd2(G)?.cmd),
+    cote: 'cote',
     permis: (el, { G }) => carteMain(el, ['O', 'M']) || estCommande(el, cmd2(G)?.cmd),
     accepte: (as, { G }) => as.length === 1 && as[0].type === 'brew' && as[0].entry === cmd2(G)?.place,
   },

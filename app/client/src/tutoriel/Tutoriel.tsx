@@ -136,8 +136,9 @@ const MARGE = 12;
 function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx; tic: number; onSuivant: () => void; onLibre: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [formes, setFormes] = useState<Forme[]>([]);
-  // cartes non montrées posées par-dessus une carte montrée (main en éventail) : elles restent dans l'ombre
-  const [dessus, setDessus] = useState<Forme[]>([]);
+  // formes dessinées dans l'ordre d'empilement : éléments montrés (trou) et, dans la main en éventail,
+  // cartes non montrées posées par-dessus une carte montrée (elles restent dans l'ombre)
+  const [calques, setCalques] = useState<Calque[]>([]);
   const [pos, setPos] = useState<Pos | null>(null);
   const brillent = useRef<Element[]>([]);
 
@@ -158,11 +159,14 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
     // un seul cadre autour de l'ensemble (bloc de la pleine lune : texte + carte)
     const fs = etape.ensemble && boites.length ? [zone(englobe(boites))] : els.map(forme);
     setFormes(t => (sameAll(t, fs) ? t : fs));
-    const ds = etape.ensemble ? [] : couvrantes(els).map(forme);
-    setDessus(t => (sameAll(t, ds) ? t : ds));
+    const cs = etape.ensemble ? fs.map(f => ({ ...f, trou: true })) : empiler(els);
+    setCalques(t => (sameAll(t, cs) && t.every((x, i) => x.trou === cs[i].trou) ? t : cs));
 
     const b = ref.current?.getBoundingClientRect();
     const bw = b?.width ?? 420, bh = b?.height ?? 180, m = 14, g = 24, vw = window.innerWidth, vh = window.innerHeight;
+    // la bulle se place à côté de l'élément d'ancrage s'il y en a un (la commande), sinon de l'ensemble montré
+    const a = etape.ancre?.(ctx)?.getBoundingClientRect();
+    if (a && a.width > 0) boites.splice(0, boites.length, { left: a.left, top: a.top, width: a.width, height: a.height });
     if (!boites.length) { setPos({ left: (vw - bw) / 2, top: etape.attente ? 70 : (vh - bh) / 2, fleche: null, f: 0 }); return; }
     // rectangle qui englobe tout ce qui est montré
     const L = Math.min(...boites.map(r => r.left)) - MARGE, T = Math.min(...boites.map(r => r.top)) - MARGE;
@@ -192,23 +196,25 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
       {sombre && (
         <svg className="tuto-voile" aria-hidden="true">
           <defs>
-            {/* une image (ruban) passée en noir, en gardant sa transparence : elle perce le masque à sa forme */}
+            {/* une image (ruban) passée en noir ou en blanc, en gardant sa transparence : elle marque le masque à sa forme */}
             <filter id="tuto-noir"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" /></filter>
+            <filter id="tuto-blanc"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0" /></filter>
+            {/* voile : percé aux éléments montrés, refermé sur les cartes posées par-dessus (dans l'ordre d'empilement) */}
             <mask id="tuto-trous">
               <rect width="100%" height="100%" fill="white" />
-              {formes.map((f, i) => <Dessin key={i} f={f} noir />)}
-              {dessus.map((f, i) => <Dessin key={'d' + i} f={f} fill="white" />)}
+              {calques.map((f, i) => <Dessin key={i} f={f} couleur={f.trou ? 'noir' : 'blanc'} />)}
             </mask>
-            <mask id="tuto-sans-dessus">
-              <rect width="100%" height="100%" fill="white" />
-              {dessus.map((f, i) => <Dessin key={i} f={f} />)}
+            {/* partie éclairée (sans les zones, qui ont leur cadre) : la lueur l'entoure */}
+            <mask id="tuto-eclaire">
+              <rect width="100%" height="100%" fill="black" />
+              {calques.filter(f => f.sorte !== 'zone').map((f, i) => <Dessin key={i} f={f} couleur={f.trou ? 'blanc' : 'noir'} />)}
             </mask>
           </defs>
           <rect width="100%" height="100%" mask="url(#tuto-trous)" />
         </svg>
       )}
-      {/* lueur autour des cartes, par-dessus le voile : une seule lueur autour de l'ensemble des formes qui se touchent
-          (carte + pastille), dessinée par un filtre SVG (forme élargie et floutée, moins la forme elle-même) */}
+      {/* lueur par-dessus le voile, autour de toute la partie éclairée (une seule lueur pour les formes qui se touchent),
+          dessinée par un filtre SVG : forme élargie et floutée, moins la forme elle-même */}
       {sombre && formes.some(f => f.sorte !== 'zone') && (
         <svg className="tuto-lueur" aria-hidden="true">
           <defs>
@@ -221,10 +227,8 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
               <feComposite in="or" in2="SourceAlpha" operator="out" />
             </filter>
           </defs>
-          <g mask="url(#tuto-sans-dessus)">
-            <g filter="url(#tuto-lueur-f)">
-              {formes.filter(f => f.sorte !== 'zone').map((f, i) => <Dessin key={i} f={f} />)}
-            </g>
+          <g filter="url(#tuto-lueur-f)">
+            <rect width="100%" height="100%" mask="url(#tuto-eclaire)" />
           </g>
         </svg>
       )}
@@ -251,23 +255,27 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
 // cartes et pastilles (« Sous la pile à la fin du tour ») : découpées à leur forme exacte, avec un halo
 const sorteDe = (e: Element): Forme['sorte'] => (e.matches('.carte, .pastille-place') ? 'carte' : e.matches('.bouton, button') ? 'bouton' : 'zone');
 
-/** Forme dans le SVG : rectangle arrondi (incliné), ou image du bouton à sa taille. `noir` : pour percer le masque. */
-function Dessin({ f, noir, fill = 'black' }: { f: Forme; noir?: boolean; fill?: string }) {
-  if (f.img) return <image href={f.img} x={f.left} y={f.top} width={f.width} height={f.height} preserveAspectRatio="none" filter={noir ? 'url(#tuto-noir)' : undefined} />;
-  return <rect x={f.left} y={f.top} width={f.width} height={f.height} rx={f.rx} fill={fill} transform={f.angle ? `rotate(${f.angle} ${f.cx} ${f.cy})` : undefined} />;
+type Calque = Forme & { trou: boolean };
+
+/** Forme dans un masque SVG, en noir ou en blanc : rectangle arrondi (incliné), ou image du bouton (ruban) à sa forme. */
+function Dessin({ f, couleur }: { f: Forme; couleur: 'noir' | 'blanc' }) {
+  if (f.img) return <image href={f.img} x={f.left} y={f.top} width={f.width} height={f.height} preserveAspectRatio="none" filter={`url(#tuto-${couleur})`} />;
+  return <rect x={f.left} y={f.top} width={f.width} height={f.height} rx={f.rx} fill={couleur === 'noir' ? 'black' : 'white'} transform={f.angle ? `rotate(${f.angle} ${f.cx} ${f.cy})` : undefined} />;
 }
 
-/** Cartes de ma main non montrées qui passent au-dessus d'une carte montrée (z-index de leur place dans l'éventail). */
-function couvrantes(cibles: Element[]): Element[] {
+/**
+ * Formes dans l'ordre d'empilement : d'abord les éléments montrés hors de la main, puis les cartes de la main de bas
+ * en haut (z-index de leur place dans l'éventail) ; une carte montrée perce le voile, une carte non montrée posée
+ * au-dessus d'une carte montrée le referme (là où elle la couvre, et seulement là).
+ */
+function empiler(cibles: Element[]): Calque[] {
   const main = [...document.querySelectorAll('.main .carte')];
   const z = (c: Element) => Number(getComputedStyle(c.closest('.main-carte') ?? c).zIndex) || 0;
-  const montrees = main.filter(c => cibles.includes(c));
-  if (!montrees.length) return [];
-  return main.filter(c => !cibles.includes(c) && montrees.some(m => {
-    const a = m.getBoundingClientRect(), b = c.getBoundingClientRect();
-    const touche = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-    return touche && (z(c) > z(m) || (z(c) === z(m) && main.indexOf(c) > main.indexOf(m)));
-  }));
+  const hors = cibles.filter(c => !main.includes(c)).map(c => ({ ...forme(c), trou: true }));
+  const pile = main.map((c, i) => ({ c, i, z: z(c) })).sort((a, b) => a.z - b.z || a.i - b.i);
+  const premiere = pile.findIndex(x => cibles.includes(x.c));
+  if (premiere < 0) return hors;
+  return [...hors, ...pile.slice(premiere).map(x => ({ ...forme(x.c), trou: cibles.includes(x.c) }))];
 }
 
 /** zone rectangulaire, agrandie de la marge */
