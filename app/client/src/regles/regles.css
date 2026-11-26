@@ -1,0 +1,248 @@
+/* Page des règles — même univers que l'accueil (planches, parchemin, Pirata One + Alegreya). */
+.regles {
+  position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: url(/img/planches.webp) 0 0 / 627px 627px repeat, #2A3446;
+  color: #F1E8D4; font-family: Alegreya, Georgia, serif;
+}
+.regles button { margin: 0; font-family: Alegreya, Georgia, serif; }
+.regles a:focus-visible, .regles button:focus-visible { outline: 3px solid #E3C27E; outline-offset: 2px; }
+.regles h1, .regles h2, .regles h3 { margin: 0; font-weight: 400; }
+
+/* ---------- barre du haut ---------- */
+.rg-barre { flex: none; display: flex; align-items: center; gap: 16px; padding: 10px 24px; background: #0E1626; border-bottom: 2px solid #05080F; }
+.rg-retour {
+  height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #2E3A52; display: flex; align-items: center; gap: 8px;
+  color: #F1E8D4; font-weight: 700; font-size: 16px; text-decoration: none;
+}
+.rg-retour:hover { border-color: #E3C27E; }
+.rg-logo { font-family: 'Pirata One', serif; font-size: 28px; color: #E3C27E; }
+.rg-sur { font-size: 17px; color: #C9C3B2; }
+
+/* ---------- scène mise à l'échelle ---------- */
+.rg-zone { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 14px 16px 4px; box-sizing: border-box; }
+.rg-cadre { position: relative; flex: none; }
+.rg-scene { position: absolute; left: 0; top: 0; width: 1280px; height: 760px; transform-origin: 0 0; animation: rg-entree .28s ease-out; }
+@keyframes rg-entree { from { opacity: 0; translate: 18px 0; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .rg-scene { animation: none; } }
+
+.rg-page {
+  position: absolute; inset: 0; box-sizing: border-box; padding: 26px 40px 28px; display: flex; flex-direction: column; gap: 16px;
+  background: #F1E8D4; color: #2E241B; border: 3px solid #1B2233; border-radius: 18px; box-shadow: 0 14px 0 rgba(0,0,0,.35);
+  background-image: radial-gradient(ellipse at 50% 40%, rgba(255,253,246,.7), transparent 70%), radial-gradient(ellipse at 100% 100%, rgba(184,134,46,.12), transparent 50%);
+}
+.rg-tete { display: flex; align-items: center; gap: 18px; }
+.rg-num {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; background: #1B2233; color: #E3C27E; position: relative;
+  display: flex; align-items: center; justify-content: center; font-family: 'Pirata One', serif; font-size: 32px; box-shadow: 0 4px 0 rgba(0,0,0,.25);
+}
+.rg-num img { position: absolute; right: -8px; top: -8px; width: 28px; height: 28px; }
+.rg-tete h1 { font-family: 'Pirata One', serif; font-size: 50px; line-height: 1; color: #2E241B; }
+.rg-tete p { margin: 4px 0 0; font-size: 21px; color: #5E5040; }
+.rg-corps { flex: 1; min-height: 0; position: relative; }
+
+/* ---------- éléments communs ---------- */
+.rg-etape { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.rg-visuel { display: flex; align-items: center; justify-content: center; min-height: 260px; }
+.rg-etape figcaption { max-width: 240px; text-align: center; font-size: 20px; line-height: 1.3; color: #3E3226; }
+.rg-etape figcaption b { color: #2E241B; }
+.rg-flechette { display: flex; align-items: center; height: 260px; }
+.rg-main { display: flex; align-items: flex-start; padding-top: 6px; }
+.rg-main > div { transform-origin: 50% 110%; }
+.rg-lunes { display: inline-flex; align-items: center; gap: 4px; }
+.rg-lunes img { object-fit: contain; opacity: .85; }
+.rg-lunes img.on { opacity: 1; filter: drop-shadow(0 0 6px rgba(227,194,126,.9)); transform: scale(1.3); }
+.rg-piece { display: inline-flex; align-items: center; position: relative; }
+.rg-piece b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Pirata One', serif; font-size: 20px; color: #3A2606; }
+
+/* ---------- 1. But du jeu ---------- */
+.rg-but { height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+.rg-flux { display: flex; align-items: flex-start; justify-content: center; gap: 10px; padding-top: 8px; }
+.rg-pile { position: relative; }
+.rg-pile > .carte { position: absolute; }
+.rg-pile-dos { transform-origin: 50% 0; }
+.rg-gain { position: relative; width: 220px; height: 220px; }
+.rg-gain img { width: 100%; height: 100%; object-fit: contain; }
+.rg-pts {
+  position: absolute; right: -6px; bottom: 0; font-family: 'Pirata One', serif; font-size: 56px; line-height: 1; color: #8A5A10;
+  text-shadow: 0 0 0 #fff, 2px 2px 0 #FBF6EA, -2px -2px 0 #FBF6EA, 2px -2px 0 #FBF6EA, -2px 2px 0 #FBF6EA;
+}
+.rg-bandeau { display: flex; gap: 16px; }
+.rg-info {
+  flex: 1 1 0; display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 12px;
+  background: #E8DCC2; border: 2px solid #CDBB94; font-size: 18px; line-height: 1.3;
+}
+.rg-avatars { display: flex; flex: none; }
+.rg-avatars img { width: 38px; height: 38px; border-radius: 50%; border: 3px solid; margin-left: -10px; box-shadow: 0 0 0 2px #1B2233; background: #1B2233; }
+.rg-avatars img:first-child { margin-left: 0; }
+.rg-morale { margin: 0; display: flex; align-items: center; justify-content: center; gap: 12px; font-family: 'Pirata One', serif; font-size: 30px; color: #2E241B; }
+
+/* ---------- navigation ---------- */
+.rg-nav { flex: none; display: flex; align-items: center; justify-content: center; gap: 24px; padding: 8px 16px 14px; }
+.rg-fleche {
+  width: 56px; height: 56px; border-radius: 50%; border: 3px solid #1B2233; background: #F1E8D4; color: #2E241B; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 rgba(0,0,0,.35); text-decoration: none;
+}
+.rg-fleche:hover:not(:disabled) { background: #FBF6EA; transform: translateY(-1px); }
+.rg-fleche:disabled { opacity: .35; cursor: default; }
+.rg-fin { width: auto; padding: 0 22px; border-radius: 28px; font-family: 'Pirata One', serif; font-size: 26px; }
+.rg-points { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; align-items: center; }
+.rg-points button {
+  width: 40px; height: 40px; padding: 4px; border-radius: 50%; border: 2px solid transparent; background: rgba(14,22,38,.6); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.rg-points img { width: 100%; height: 100%; object-fit: contain; opacity: .55; }
+.rg-points button.on { border-color: #E3C27E; background: #0E1626; }
+.rg-points button.on img, .rg-points button:hover img { opacity: 1; }
+
+/* ---------- communs des écrans 2 à 8 ---------- */
+.rg-n {
+  flex: none; width: 34px; height: 34px; border-radius: 50%; background: #1B2233; color: #E3C27E;
+  display: inline-flex; align-items: center; justify-content: center; font-family: 'Pirata One', serif; font-size: 20px;
+}
+.rg-bloc { background: #E8DCC2; border: 2px solid #CDBB94; border-radius: 14px; padding: 12px 18px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.rg-bloc h2 { font-family: 'Pirata One', serif; font-size: 27px; line-height: 1; color: #2E241B; display: flex; align-items: center; gap: 8px; }
+.rg-bloc h2 img { width: 30px; height: 30px; }
+.rg-bloc p { margin: 0; font-size: 18px; line-height: 1.3; color: #3E3226; }
+.rg-avec { display: flex; align-items: center; gap: 12px; font-size: 18px; line-height: 1.3; }
+.rg-avec > img { width: 34px; height: 34px; flex: none; }
+.rg-tas { display: flex; align-items: center; gap: 6px; }
+.rg-tas-cartes { gap: 0; }
+.rg-tas-cartes > * + * { margin-left: -14px; }
+.rg-puces { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 18px; line-height: 1.3; color: #3E3226; }
+.rg-puces li::marker { color: #B8862E; }
+.rg-flux-serre .rg-visuel { min-height: 220px; }
+.rg-flux-serre .rg-flechette { height: 220px; }
+.rg-flux-serre figcaption { font-size: 18px; max-width: 230px; }
+.rg-barre-x { position: relative; display: inline-flex; flex: none; }
+.rg-barre-x::after { content: ""; position: absolute; left: -4px; right: -4px; top: 50%; height: 4px; background: #C2412F; border-radius: 2px; transform: rotate(-30deg); box-shadow: 0 0 0 2px #E8DCC2; }
+
+/* ---------- 2. Matériel ---------- */
+.rg-mat { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.rg-piles { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.rg-piles > * { flex: 1 1 0; min-width: 0; }
+.rg-piles .rg-visuel { min-height: 250px; }
+.rg-piles figcaption { font-size: 18px; max-width: 250px; }
+.rg-ings { display: flex; }
+.rg-ings > * + * { margin-left: -8px; }
+.rg-compte { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rg-compte span { font-family: 'Pirata One', serif; font-size: 22px; color: #8A5A10; }
+.rg-roles-dos { display: flex; }
+.rg-roles-dos > :first-child { transform: rotate(-8deg); margin-right: -70px; }
+.rg-roles-dos > :last-child { transform: rotate(6deg); }
+.rg-depart { display: flex; gap: 14px; }
+.rg-depart > .rg-bloc { flex: 1 1 0; }
+.rg-depart > .rg-bloc:nth-child(2) { flex: 1.45 1 0; }
+.rg-depart > .rg-bloc-etroit { flex: .75 1 0; }
+.rg-depart > .rg-bloc:first-child { flex: 1.15 1 0; }
+.rg-ligne { display: flex; align-items: center; gap: 14px; min-height: 72px; }
+.rg-ligne .rg-piece + .rg-piece { margin-left: -14px; }
+.rg-centre { display: flex; gap: 14px; min-height: 72px; justify-content: space-between; }
+.rg-centre figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.rg-centre figcaption { font-size: 15px; text-align: center; color: #5E5040; line-height: 1.2; }
+.rg-centre .rg-tas-cartes > * + * { margin-left: -10px; }
+.rg-bloc-etroit p { font-size: 17px; }
+
+/* ---------- 3. Le tour ---------- */
+.rg-tour { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.rg-etapes { list-style: none; margin: 0; padding: 0; display: flex; gap: 12px; align-items: stretch; }
+.rg-etapes > li {
+  flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+  background: #FBF6EA; border: 2px solid #CDBB94; border-radius: 14px; padding: 16px 10px 14px;
+}
+.rg-etapes > li.rg-large { flex: 2.6 1 0; }
+.rg-etapes > li > .rg-n { position: absolute; left: -10px; top: -12px; }
+.rg-etapes h3 { font-family: 'Pirata One', serif; font-size: 25px; line-height: 1; color: #2E241B; }
+.rg-etapes p { margin: 0; font-size: 17px; line-height: 1.3; color: #3E3226; }
+.rg-mini { position: relative; min-height: 230px; display: flex; align-items: center; justify-content: center; }
+.rg-ok { position: absolute; right: 2px; bottom: 26px; width: 44px; height: 44px; border-radius: 50%; background: #3F8F4E; border: 3px solid #FBF6EA; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 6px rgba(0,0,0,.3); }
+.rg-choix { display: flex; align-items: flex-start; gap: 6px; padding: 0 6px; }
+.rg-choix > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.rg-ou { align-self: center; font-family: 'Pirata One', serif; font-size: 26px; color: #B8862E; margin-top: -40px; }
+.rg-marche-mini { gap: 4px; }
+.rg-marche-mini .rg-piece + .rg-piece { margin-left: -16px; }
+.rg-limite { flex-direction: column; gap: 10px; }
+.rg-limite .rg-tas-cartes > * + * { margin-left: -36px; }
+.rg-ligne .rg-tas-cartes, .rg-centre .rg-tas-cartes { padding-left: 4px; }
+.rg-limite b { font-family: 'Pirata One', serif; font-weight: 400; font-size: 26px; color: #C2412F; }
+.rg-fin-table .rg-trois { display: flex; gap: 22px; }
+.rg-trois > * { flex: 1 1 0; }
+.rg-tableau.rg-tas-cartes > * + * { margin-left: -6px; }
+
+/* ---------- 4. Commandes ---------- */
+.rg-cmd { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.rg-menaces { display: flex; }
+.rg-menaces > :first-child { transform: rotate(-8deg); margin-right: -18px; }
+.rg-menaces > :last-child { transform: rotate(7deg) translateY(8px); }
+.rg-recompense { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rg-gain-petit { width: 150px; height: 150px; display: block; }
+.rg-gain-petit .rg-pts { font-size: 44px; }
+.rg-or { display: flex; align-items: center; gap: 8px; }
+.rg-or small { font-size: 16px; color: #5E5040; font-style: italic; }
+.rg-calcul { display: flex; gap: 14px; }
+.rg-calcul > .rg-bloc:first-child { flex: 1.7 1 0; }
+.rg-calcul > .rg-bloc-etroit { flex: 1 1 0; }
+.rg-formule { display: flex; align-items: center; gap: 16px; }
+.rg-valeurs { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; max-width: 380px; }
+.rg-valeurs small { flex-basis: 100%; font-size: 15px; color: #5E5040; text-align: center; }
+.rg-val {
+  height: 44px; padding: 0 10px; border-radius: 10px; border: 3px solid #CDBB94; background: #FBF6EA;
+  display: flex; align-items: center; gap: 6px;
+}
+.rg-val b { font-family: 'Pirata One', serif; font-weight: 400; font-size: 26px; color: #8A5A10; }
+.rg-taille em { font-style: normal; font-size: 14px; color: #5E5040; }
+.rg-plus { font-family: 'Pirata One', serif; font-size: 44px; color: #B8862E; }
+.rg-bloc .rg-exemple { font-size: 17px; }
+.rg-exemple b { font-family: 'Pirata One', serif; font-weight: 400; font-size: 22px; color: #8A5A10; }
+
+/* ---------- 5. Marché ---------- */
+.rg-marche { height: 100%; display: flex; gap: 16px; }
+.rg-etals { flex: 1.25 1 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rg-etal { gap: 8px; flex-wrap: wrap; }
+.rg-prix { display: flex; gap: 14px; flex-wrap: wrap; }
+.rg-prix-un { display: flex; align-items: center; gap: 4px; }
+.rg-notes { display: flex; gap: 18px; padding: 0 6px; }
+.rg-notes p { margin: 0; flex: 1 1 0; }
+.rg-objets { flex: 1 1 0; }
+.rg-grille-objets { display: grid; grid-template-columns: repeat(3, 112px); gap: 14px 18px; justify-content: center; }
+.rg-bloc .rg-astuce { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 16px; color: #5E5040; font-style: italic; }
+
+/* ---------- 6. Sorts ---------- */
+.rg-sorts { height: 100%; display: flex; gap: 18px; }
+.rg-attaques { flex: 1.45 1 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.rg-attaque { display: flex; align-items: center; justify-content: center; gap: 10px; background: #FBF6EA; border: 2px solid #CDBB94; border-radius: 14px; padding: 10px 12px; }
+.rg-contre { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; font-style: italic; color: #5E5040; white-space: nowrap; }
+.rg-defs { display: flex; gap: 6px; }
+.rg-sorts-droite { flex: 1 1 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rg-sorts-droite .rg-puces { font-size: 17px; }
+.rg-sorts-droite .rg-avec { font-size: 17px; }
+
+/* ---------- 7. La lune ---------- */
+.rg-lune { height: 100%; display: flex; flex-direction: column; gap: 16px; }
+.rg-cycle { list-style: none; margin: 0; padding: 12px 10px; display: flex; justify-content: space-between; background: #1B2233; border-radius: 14px; }
+.rg-cycle li { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #C9C3B2; font-size: 14px; text-align: center; line-height: 1.1; }
+.rg-cycle img { width: 46px; height: 46px; object-fit: contain; }
+.rg-cycle li.pleine, .rg-cycle li.nouvelle { color: #E3C27E; font-weight: 700; font-size: 16px; }
+.rg-cycle li.pleine img { width: 64px; height: 64px; margin-top: -9px; filter: drop-shadow(0 0 12px rgba(241,232,212,.85)); }
+.rg-cycle li.nouvelle img { filter: drop-shadow(0 0 8px rgba(227,194,126,.7)); }
+.rg-lune-bas { flex: 1; min-height: 0; display: flex; gap: 14px; }
+.rg-pleine { flex: 2 1 0; }
+.rg-nouvelle { flex: 1 1 0; justify-content: flex-start; gap: 18px; }
+.rg-tirage { display: flex; align-items: center; gap: 14px; min-height: 200px; padding: 0 0 4px; }
+.rg-pleine .rg-puces { font-size: 17px; }
+.rg-mini-pile { display: inline-flex; flex: none; }
+
+/* ---------- 8. Fin ---------- */
+.rg-findepartie { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.rg-equation { display: flex; align-items: center; justify-content: center; gap: 26px; }
+.rg-equation figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.rg-equation figcaption { font-size: 20px; text-align: center; max-width: 240px; }
+.rg-equation .rg-gain { width: 200px; height: 200px; }
+.rg-equation .rg-pts { font-size: 40px; right: -26px; }
+.rg-faites > * + * { margin-left: -60px; }
+.rg-faites > :nth-child(1) { transform: rotate(-7deg); }
+.rg-faites > :nth-child(3) { transform: rotate(7deg); }
+.rg-op { font-family: 'Pirata One', serif; font-size: 60px; color: #B8862E; margin-bottom: 40px; }
+.rg-fin-bas { display: flex; gap: 14px; }
+.rg-fin-bas > * { flex: 1 1 0; }
+.rg-egalite { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rg-egalite li { display: flex; align-items: center; gap: 12px; font-size: 19px; }
