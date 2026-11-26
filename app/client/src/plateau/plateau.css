@@ -407,9 +407,10 @@
 @keyframes fleche-pouls { 50% { transform: scale(1.35); } }
 @media (prefers-reduced-motion: reduce) { .fleche-pointilles, .fleche-source { animation: none; } }
 
-/* ingrédient transmuté automatiquement (Pierre philosophale / Alchimiste) : lueur dorée et la Pierre posée dessus */
-.carte.transmutee { box-shadow: 0 0 0 3px #E2A93B, 0 0 22px 6px rgba(232,98,60,.75); }
-.carte-pierre { position: absolute; left: -10px; top: 22%; width: 70px; pointer-events: none; animation: pierre-pulse 1.6s ease-in-out infinite; z-index: 3; }
+/* ingrédient transmuté automatiquement (Pierre philosophale / Alchimiste) : la carte prend la couleur
+   de sa nouvelle famille (--fam), avec la Pierre posée au centre */
+.carte.transmutee { box-shadow: 0 0 0 3px var(--fam), 0 0 22px 6px color-mix(in srgb, var(--fam) 75%, transparent); }
+.carte-teinte { position: absolute; inset: 0; border-radius: inherit; background: var(--fam); mix-blend-mode: color; pointer-events: none; }
+.carte-pierre { position: absolute; left: 50%; top: 42%; width: 78px; margin: -36px 0 0 -39px; pointer-events: none; animation: pierre-pulse 1.6s ease-in-out infinite; }
 .carte-pierre img { width: 100%; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
-.carte-pierre svg { position: absolute; left: 4px; bottom: -14px; background: #F1E8D4; border-radius: 50%; padding: 3px; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
 @keyframes pierre-pulse { 50% { transform: scale(1.08); } }

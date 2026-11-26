@@ -17,7 +17,7 @@ import { Stagiaire } from './AnimStagiaire';
 import { VignettePerm } from './VignettePerm';
 import { FioleCommandes } from './FioleCommandes';
 import { FlecheAttaque } from './Fleche';
-import { SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, type SortFam } from './texts';
+import { FAM_COLOR, SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, type SortFam } from './texts';
 import './plateau.css';
 import './chaudron.css';
 
@@ -720,11 +720,14 @@ export function Plateau(props: PlateauProps) {
                 <div key={c.id} className="main-carte"
                   style={{ left: x, zIndex: st && st !== 'dim' ? 20 + i : i, ['--tf' as string]: `rotate(${d * (n > 8 ? 2 : 3)}deg) translateY(${lift}px)` }}>
                   <Carte face={c} w={CARD_W} state={st} className={trPreview?.card === c.id ? 'transmutee' : undefined}
+                    style={trPreview?.card === c.id ? { ['--fam' as string]: FAM_COLOR[trPreview.to] } : undefined}
                     onClick={(handClickable && (st !== 'dim' || glaneuse)) || (ticketTime && isTicket(c)) ? () => toggle(c.id) : undefined}>
                     {/* transmutation automatique : cet ingrédient change de famille pour compléter la recette */}
-                    {trPreview?.card === c.id && <span className="carte-pierre" title={`Transmuté en ${FAM_NAME[trPreview.to]}`}>
-                      <img src="/img/pierre-philo.webp" alt="" /><Icon k={trPreview.to} size={22} />
-                    </span>}
+                    {/* la carte prend la couleur de sa nouvelle famille, la Pierre posée au centre */}
+                    {trPreview?.card === c.id && <>
+                      <span className="carte-teinte" />
+                      <span className="carte-pierre" title={`Transmuté en ${FAM_NAME[trPreview.to]}`}><img src="/img/pierre-philo.webp" alt="" /></span>
+                    </>}
                   </Carte>
                 </div>
               );
