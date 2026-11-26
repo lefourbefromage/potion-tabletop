@@ -205,7 +205,7 @@ function Tour() {
           <Num n={1} />
           <h3>Validation</h3>
           <div className="rg-mini"><Pile c={cmd(7)} w={76} /><span className="rg-ok"><Icon k="check" size={28} color="#fff" sw={3.4} /></span></div>
-          <p>Votre potion a décocté ? Retournez ses cartes et validez-la.</p>
+          <p>Votre potion a décocté ? Validez-la : gardez la <b>commande</b>, défaussez les <b>ingrédients</b>.</p>
         </li>
         <li className="rg-large">
           <Num n={2} />
@@ -290,7 +290,7 @@ function Commandes() {
           </div>
         </Etape>
         <Fleche />
-        <Etape legende={<><b>Valider</b> : le prestige de la commande, et de l'or (plus s'il y a un Légendaire).</>}>
+        <Etape legende={<><b>Valider</b> : gardez la commande (son prestige), défaussez les ingrédients. Et de l'or, plus avec un Légendaire.</>}>
           <div className="rg-recompense">
             <span className="rg-gain rg-gain-petit"><img src="/img/duel/prestige.webp" alt="" /><span className="rg-pts">+{prestige(c)}</span></span>
             <span className="rg-or"><Piece n={C.cmdGold} taille={44} /><small>ou</small><Piece n={C.cmdGold + C.cmdGoldLeg} taille={44} /></span>
