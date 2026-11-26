@@ -18,6 +18,8 @@
 
 /* voile sombre sur tout l'écran, percé autour des éléments montrés (ne prend pas les clics) */
 .tuto-voile { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1998; pointer-events: none; fill: rgba(6, 10, 20, .74); }
+/* le voile du plateau (marché, pleine lune) passerait par-dessus les éléments montrés : le voile du tutoriel le remplace */
+body.tuto-actif .planches > .voile { display: none; }
 /* l'aperçu des cartes (loupe) reste lisible au-dessus du voile */
 body.tuto-actif .carte-apercu { z-index: 2003; }
 
