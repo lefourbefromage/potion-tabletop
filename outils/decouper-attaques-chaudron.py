@@ -148,8 +148,8 @@ im.resize((800, round(im.height * 800 / im.width)), Image.LANCZOS).save(f'{OUT}/
 im = Image.open('docs/da/animations/genie/cadre-genie.webp').convert('RGBA')
 im.resize((1440, round(im.height * 1440 / im.width)), Image.LANCZOS).save(f'{OUT}/cadre-genie.webp', 'WEBP', quality=Q, method=6)
 
-# vignettes des protections permanentes (docs/da/sorts/vignettes/<sort>.webp, coins hors du cadre déjà transparents)
-for k in ('corneille', 'flamme'):
+# vignettes des protections permanentes (docs/da/sorts/vignettes/<clé>.webp, coins hors du cadre déjà transparents)
+for k in ('corneille', 'flamme', 'mimic'):
     src = f'docs/da/sorts/vignettes/{k}.webp'
     if not os.path.exists(src): print('absent :', src); continue
     im = Image.open(src).convert('RGBA')
