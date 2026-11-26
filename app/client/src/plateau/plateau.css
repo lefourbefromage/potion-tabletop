@@ -413,4 +413,6 @@
 .carte-teinte { position: absolute; inset: 0; border-radius: 9px; mix-blend-mode: color; pointer-events: none; }
 .carte-pierre { position: absolute; left: 50%; top: 42%; width: 78px; margin: -36px 0 0 -39px; pointer-events: none; animation: pierre-pulse 1.6s ease-in-out infinite; }
 .carte-pierre img { width: 100%; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+/* famille visée, sur le coussin de la Pierre */
+.carte-pierre-fam { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); width: 30px; height: 30px; border-radius: 50%; background: #F1E8D4; color: color-mix(in srgb, var(--fam) 55%, #1B2233); border: 2px solid #C9A15A; box-shadow: 0 2px 5px rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; }
 @keyframes pierre-pulse { 50% { transform: scale(1.08); } }

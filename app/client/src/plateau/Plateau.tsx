@@ -725,7 +725,9 @@ export function Plateau(props: PlateauProps) {
                     onClick={(handClickable && (st !== 'dim' || glaneuse)) || (ticketTime && isTicket(c)) ? () => toggle(c.id) : undefined}>
                     {/* transmutation automatique : cet ingrédient change de famille pour compléter la recette */}
                     {/* la carte prend la couleur de sa nouvelle famille, la Pierre posée au centre */}
-                    {trPreview?.card === c.id && <span className="carte-pierre" title={`Transmuté en ${FAM_NAME[trPreview.to]}`}><img src="/img/pierre-philo.webp" alt="" /></span>}
+                    {trPreview?.card === c.id && <span className="carte-pierre" title={`Transmuté en ${FAM_NAME[trPreview.to]}`}>
+                      <img src="/img/pierre-philo.webp" alt="" /><span className="carte-pierre-fam"><Icon k={trPreview.to} size={20} sw={2.4} /></span>
+                    </span>}
                   </Carte>
                 </div>
               );
