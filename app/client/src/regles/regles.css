@@ -181,6 +181,11 @@
 .rg-recompense { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .rg-gain-petit { width: 150px; height: 150px; display: block; }
 .rg-gain-petit .rg-pts { font-size: 44px; }
+.rg-recompense:has(.rg-gains-carte) { flex-direction: row; gap: 12px; }
+.rg-gains-carte { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.rg-gain-mini { width: 96px; height: 96px; display: block; }
+.rg-gain-mini .rg-pts { font-size: 34px; right: -14px; }
+.rg-gains-carte .rg-piece b { font-size: 24px; }
 .rg-or { display: flex; align-items: center; gap: 8px; }
 .rg-or small { font-size: 16px; color: #5E5040; font-style: italic; }
 .rg-calcul { display: flex; gap: 14px; }

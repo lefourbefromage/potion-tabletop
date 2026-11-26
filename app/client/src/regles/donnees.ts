@@ -41,3 +41,5 @@ export const TAILLE = Object.fromEntries(RARITY_ORDER.map(r => [r, recette(PAR_R
 const PTS = TOUTES.map(prestige);
 export const PRESTIGE_MIN = Math.min(...PTS);
 export const PRESTIGE_MAX = Math.max(...PTS);
+/** pièces gagnées en validant la commande (moteur : cmdGold, + cmdGoldLeg si la recette a un Légendaire) */
+export const orGagne = (c: Command) => C.cmdGold + (c.need.L > 0 ? C.cmdGoldLeg : 0);

@@ -9,7 +9,7 @@ import {
 } from '@potion/rules';
 import {
   C, cmd, FAMS_ING, ing, JOUEURS_MAX, JOUEURS_MIN, NB_COMMANDES, NB_INGREDIENTS, NB_OBJETS, NB_SORTS, objet, OBJETS,
-  PAR_RARETE, prestige, PRESTIGE_MAX, PRESTIGE_MIN, recette, sort, TAILLE, TOUTES,
+  PAR_RARETE, prestige, orGagne, PRESTIGE_MAX, PRESTIGE_MIN, recette, sort, TAILLE, TOUTES,
 } from './donnees';
 
 export type Ecran = { titre: string; sous: string; Corps: ComponentType };
@@ -294,10 +294,13 @@ function Commandes() {
           </div>
         </Etape>
         <Fleche />
-        <Etape legende={<><b>Valider</b> : marquez le prestige et gagnez {C.cmdGold} pièces ({C.cmdGold + C.cmdGoldLeg} avec un Légendaire). Gardez la commande, défaussez les ingrédients.</>}>
+        <Etape legende={<><b>Valider</b> : marquez le prestige et gagnez l'or de la carte ({C.cmdGold + C.cmdGoldLeg} pièces si la recette a un Légendaire). Gardez la commande, défaussez les ingrédients.</>}>
           <div className="rg-recompense">
-            <span className="rg-gain rg-gain-petit"><img src="/img/duel/prestige.webp" alt="" /><span className="rg-pts">+{prestige(c)}</span></span>
-            <span className="rg-or"><Piece n={C.cmdGold} taille={44} /><small>ou</small><Piece n={C.cmdGold + C.cmdGoldLeg} taille={44} /></span>
+            <Carte face={{ t: 'cmd', cmd: c }} w={104} />
+            <div className="rg-gains-carte">
+              <span className="rg-gain rg-gain-mini"><img src="/img/duel/prestige.webp" alt="" /><span className="rg-pts">+{prestige(c)}</span></span>
+              <Piece n={`+${orGagne(c)}`} taille={52} />
+            </div>
           </div>
         </Etape>
       </div>
