@@ -122,7 +122,7 @@ export function Tutoriel() {
 
 type Rect = { left: number; top: number; width: number; height: number };
 /** forme d'un élément montré : rectangle (avant rotation) autour de son centre, inclinaison, arrondi */
-type Forme = Rect & { cx: number; cy: number; angle: number; rx: number; sorte: 'carte' | 'bouton' | 'zone' };
+type Forme = Rect & { cx: number; cy: number; angle: number; rx: number; sorte: 'carte' | 'bouton' | 'zone'; img?: string };
 type Pos = { left: number; top: number; fleche: 'haut' | 'bas' | 'gauche' | 'droite' | null; f: number };
 
 /** marge autour des zones montrées (trou dans le voile et cadre) */
@@ -131,7 +131,7 @@ const MARGE = 12;
 /**
  * Bulle du tutoriel : le plateau est assombri, sauf les éléments montrés (trous dans le voile).
  * Une carte est découpée pile à son bord (inclinaison comprise) et un halo brille autour, par-dessus le voile.
- * Un bouton brille lui-même (attribut data-tuto-glow, que React ne touche pas). Une zone a un cadre lumineux.
+ * Un bouton en ruban est découpé à la forme de son image, avec la même lueur. Une zone a un cadre lumineux.
  */
 function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx; tic: number; onSuivant: () => void; onLibre: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -142,10 +142,10 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
   useLayoutEffect(() => {
     const c = etape.cible?.(ctx) ?? null;
     const els = (Array.isArray(c) ? c : [c]).filter((e): e is Element => !!e && e.getBoundingClientRect().width > 0);
-    // éléments montrés : seuls à réagir au survol (data-tuto-cible) ; les boutons brillent en plus (data-tuto-glow).
+    // éléments montrés : seuls à réagir au survol (attribut data-tuto-cible).
     // On pose les attributs sur les nouveaux et on les enlève des anciens (React ne touche pas ces attributs).
-    for (const e of brillent.current) if (!els.includes(e)) { e.removeAttribute('data-tuto-glow'); e.removeAttribute('data-tuto-cible'); }
-    for (const e of els) { e.setAttribute('data-tuto-cible', ''); if (sorteDe(e) === 'bouton') e.setAttribute('data-tuto-glow', ''); }
+    for (const e of brillent.current) if (!els.includes(e)) e.removeAttribute('data-tuto-cible');
+    for (const e of els) e.setAttribute('data-tuto-cible', '');
     brillent.current = els;
     // survol imposé (carrefour : la moitié du bon côté reste mise en avant)
     const sv = etape.survol?.();
@@ -179,8 +179,8 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
     }
     setPos(essais[0] ?? { left: clampX(cx - bw / 2), top: m, fleche: null, f: 0 });
   }, [etape, ctx.G, tic]);
-  // en quittant le tutoriel, plus rien ne brille
-  useEffect(() => () => { brillent.current.forEach(e => { e.removeAttribute('data-tuto-glow'); e.removeAttribute('data-tuto-cible'); }); brillent.current = []; }, []);
+  // en quittant le tutoriel, le plateau réagit de nouveau partout
+  useEffect(() => () => { brillent.current.forEach(e => e.removeAttribute('data-tuto-cible')); brillent.current = []; }, []);
 
   const sombre = !etape.attente;
   return (
@@ -188,9 +188,11 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
       {sombre && (
         <svg className="tuto-voile" aria-hidden="true">
           <defs>
+            {/* une image (ruban) passée en noir, en gardant sa transparence : elle perce le masque à sa forme */}
+            <filter id="tuto-noir"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" /></filter>
             <mask id="tuto-trous">
               <rect width="100%" height="100%" fill="white" />
-              {formes.map((f, i) => <rect key={i} x={f.left} y={f.top} width={f.width} height={f.height} rx={f.rx} fill="black" transform={f.angle ? `rotate(${f.angle} ${f.cx} ${f.cy})` : undefined} />)}
+              {formes.map((f, i) => <Dessin key={i} f={f} noir />)}
             </mask>
           </defs>
           <rect width="100%" height="100%" mask="url(#tuto-trous)" />
@@ -198,7 +200,7 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
       )}
       {/* lueur autour des cartes, par-dessus le voile : une seule lueur autour de l'ensemble des formes qui se touchent
           (carte + pastille), dessinée par un filtre SVG (forme élargie et floutée, moins la forme elle-même) */}
-      {sombre && formes.some(f => f.sorte === 'carte') && (
+      {sombre && formes.some(f => f.sorte !== 'zone') && (
         <svg className="tuto-lueur" aria-hidden="true">
           <defs>
             <filter id="tuto-lueur-f" x="-20%" y="-20%" width="140%" height="140%">
@@ -211,7 +213,7 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
             </filter>
           </defs>
           <g filter="url(#tuto-lueur-f)">
-            {formes.filter(f => f.sorte === 'carte').map((f, i) => <rect key={i} x={f.left} y={f.top} width={f.width} height={f.height} rx={f.rx} transform={f.angle ? `rotate(${f.angle} ${f.cx} ${f.cy})` : undefined} />)}
+            {formes.filter(f => f.sorte !== 'zone').map((f, i) => <Dessin key={i} f={f} />)}
           </g>
         </svg>
       )}
@@ -238,6 +240,12 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
 // cartes et pastilles (« Sous la pile à la fin du tour ») : découpées à leur forme exacte, avec un halo
 const sorteDe = (e: Element): Forme['sorte'] => (e.matches('.carte, .pastille-place') ? 'carte' : e.matches('.bouton, button') ? 'bouton' : 'zone');
 
+/** Forme dans le SVG : rectangle arrondi (incliné), ou image du bouton à sa taille. `noir` : pour percer le masque. */
+function Dessin({ f, noir }: { f: Forme; noir?: boolean }) {
+  if (f.img) return <image href={f.img} x={f.left} y={f.top} width={f.width} height={f.height} preserveAspectRatio="none" filter={noir ? 'url(#tuto-noir)' : undefined} />;
+  return <rect x={f.left} y={f.top} width={f.width} height={f.height} rx={f.rx} fill="black" transform={f.angle ? `rotate(${f.angle} ${f.cx} ${f.cy})` : undefined} />;
+}
+
 /** zone rectangulaire, agrandie de la marge */
 function zone(r: Rect): Forme {
   return { left: r.left - MARGE, top: r.top - MARGE, width: r.width + 2 * MARGE, height: r.height + 2 * MARGE,
@@ -254,7 +262,11 @@ function forme(e: Element): Forme {
   const sorte = sorteDe(e);
   if (sorte === 'zone') return zone(r);
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  if (sorte === 'bouton') return { left: r.left, top: r.top, width: r.width, height: r.height, cx, cy, angle: 0, rx: 10, sorte };
+  if (sorte === 'bouton') {
+    // bouton en ruban : sa forme est celle de son image de fond (étirée à la taille du bouton)
+    const img = /url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle(e).backgroundImage)?.[1];
+    return { left: r.left, top: r.top, width: r.width, height: r.height, cx, cy, angle: 0, rx: 10, sorte, img };
+  }
   let angle = 0, s = 1;
   for (let a: Element | null = e; a && a !== document.body; a = a.parentElement) {
     const t = getComputedStyle(a).transform;

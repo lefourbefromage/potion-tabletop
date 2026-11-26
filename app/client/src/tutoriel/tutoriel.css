@@ -26,14 +26,7 @@ body.tuto-actif .carte-apercu { z-index: 2003; }
 body.tuto-actif .scene * { pointer-events: none; }
 body.tuto-actif .scene [data-tuto-cible], body.tuto-actif .scene [data-tuto-cible] *, body.tuto-actif .scene .sc-passe { pointer-events: auto; }
 
-/* boutons montrés : ils brillent */
-[data-tuto-glow] { animation: tuto-glow 1.4s ease-in-out infinite; }
-@keyframes tuto-glow {
-  0%, 100% { filter: drop-shadow(0 0 5px #FFE2A0) drop-shadow(0 0 12px rgba(227,194,126,.85)); }
-  50% { filter: drop-shadow(0 0 9px #FFF0C8) drop-shadow(0 0 24px rgba(240,200,120,1)); }
-}
-
-/* lueur autour des cartes montrées, par-dessus le voile (filtre SVG dans Tutoriel.tsx) */
+/* lueur autour des cartes et boutons montrés, par-dessus le voile (filtre SVG dans Tutoriel.tsx) */
 .tuto-lueur { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1999; pointer-events: none; overflow: visible; animation: tuto-lueur 1.4s ease-in-out infinite; }
 @keyframes tuto-lueur { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
 
