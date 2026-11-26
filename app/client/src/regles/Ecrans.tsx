@@ -221,8 +221,12 @@ function Tour() {
             <span className="rg-ou">ou</span>
             <div>
               <div className="rg-mini rg-marche-mini">
-                <Piece taille={36} /><Piece taille={36} /><Icon k="arrow" size={26} color="#B8862E" sw={2.4} />
-                <Carte face={ing('O')} w={66} />
+                {(['H', 'O'] as const).map(f => (
+                  <div key={f} className="rg-achat">
+                    <Carte face={ing(f)} w={66} />
+                    <span className="rg-paye"><img src="/img/piece.webp" alt="" />−{C.price[f]}</span>
+                  </div>
+                ))}
               </div>
               <p><b>Aller au marché</b> et acheter autant que votre or le permet</p>
             </div>
