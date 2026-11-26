@@ -5,6 +5,7 @@ import { DemoAnim } from './plateau/DemoAnim';
 import { EnLigne } from './online/EnLigne';
 import { EntreeEnLigne } from './online/EntreeEnLigne';
 import { Musique } from './Musique';
+import { Tutoriel } from './tutoriel/Tutoriel';
 import './style.css';
 
 const SALON = '#/salon/';
@@ -20,6 +21,7 @@ function Racine() {
   }, []);
   if (h.startsWith('#anim')) return <DemoAnim />;
   if (h === '#/en-ligne') return <EntreeEnLigne />;
+  if (h === '#/tutoriel') return <Tutoriel />;
   if (h.startsWith(SALON)) return <EnLigne key={h} id={h.slice(SALON.length)} />;
   return <App />;
 }

@@ -1,0 +1,37 @@
+/* Tutoriel : bulles par-dessus le plateau (coordonnées de l'écran, hors de la scène mise à l'échelle). */
+.tuto-bulle {
+  position: fixed; z-index: 2000; width: min(420px, calc(100vw - 28px)); box-sizing: border-box;
+  padding: 16px 20px 14px; border-radius: 14px; background: var(--parchemin); color: var(--encre);
+  border: 3px solid var(--or); box-shadow: 0 0 0 3px var(--nuit-2), 0 18px 40px rgba(0,0,0,.65);
+  font-family: var(--texte); font-size: 16px; line-height: 1.4;
+  transition: left .25s ease, top .25s ease;
+}
+.tuto-bulle b { color: #7A3A12; }
+.tuto-bulle.attente { width: auto; max-width: 420px; padding: 10px 18px; font-style: italic; }
+.tuto-bulle::after {
+  content: ''; position: absolute; left: calc(var(--fx, 50%) - 12px); width: 0; height: 0;
+  border: 12px solid transparent; display: none;
+}
+.tuto-bulle.fleche-haut::after { display: block; top: -27px; border-bottom-color: var(--or); }
+.tuto-bulle.fleche-bas::after { display: block; bottom: -27px; border-top-color: var(--or); }
+.tuto-btns { display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: center; margin-top: 10px; }
+.tuto-btns .bouton { width: 240px; height: 52px; padding: 0 44px 6px; font-size: 20px; }
+.tuto-btns .bouton:only-child { width: 220px; }
+
+/* anneau lumineux autour de l'élément montré (ne prend pas les clics) */
+.tuto-anneau {
+  position: fixed; z-index: 1999; pointer-events: none; border-radius: 14px; box-sizing: border-box;
+  border: 3px solid var(--or); box-shadow: 0 0 0 4px rgba(14,22,38,.55), 0 0 26px 8px rgba(227,194,126,.75);
+  animation: tuto-pulse 1.4s ease-in-out infinite;
+  transition: left .2s ease, top .2s ease, width .2s ease, height .2s ease;
+}
+@keyframes tuto-pulse { 50% { box-shadow: 0 0 0 4px rgba(14,22,38,.55), 0 0 40px 14px rgba(227,194,126,.95); } }
+
+.tuto-progres { position: fixed; z-index: 2000; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(0,0,0,.4); pointer-events: none; }
+.tuto-progres span { display: block; height: 100%; background: var(--or); transition: width .4s ease; }
+
+.tuto-quitter {
+  position: fixed; z-index: 2001; left: 12px; bottom: 12px; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid rgba(227,194,126,.5); background: rgba(14,22,38,.85); color: var(--or); font-family: var(--texte); font-size: 13px;
+}
+.tuto-quitter:hover { background: var(--nuit-2); }
