@@ -252,8 +252,8 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
   );
 }
 
-// cartes et pastilles (« Sous la pile à la fin du tour ») : découpées à leur forme exacte, avec un halo
-const sorteDe = (e: Element): Forme['sorte'] => (e.matches('.carte, .pastille-place') ? 'carte' : e.matches('.bouton, button') ? 'bouton' : 'zone');
+// cartes, pastilles (« Sous la pile à la fin du tour ») et panier : découpés à leur forme exacte, avec la lueur
+const sorteDe = (e: Element): Forme['sorte'] => (e.matches('.carte, .pastille-place, .panier') ? 'carte' : e.matches('.bouton, button') ? 'bouton' : 'zone');
 
 type Calque = Forme & { trou: boolean };
 
