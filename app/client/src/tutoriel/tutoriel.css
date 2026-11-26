@@ -21,7 +21,12 @@
 /* l'aperçu des cartes (loupe) reste lisible au-dessus du voile */
 body.tuto-actif .carte-apercu { z-index: 2003; }
 
-/* boutons et cartes montrés : ils brillent */
+/* pendant le tutoriel, rien ne réagit au survol (ni aux clics) sur le plateau, sauf les éléments montrés
+   (et la zone « cliquer pour passer » des animations d'attaque) */
+body.tuto-actif .scene * { pointer-events: none; }
+body.tuto-actif .scene [data-tuto-cible], body.tuto-actif .scene [data-tuto-cible] *, body.tuto-actif .scene .sc-passe { pointer-events: auto; }
+
+/* boutons montrés : ils brillent */
 [data-tuto-glow] { animation: tuto-glow 1.4s ease-in-out infinite; }
 @keyframes tuto-glow {
   0%, 100% { filter: drop-shadow(0 0 5px #FFE2A0) drop-shadow(0 0 12px rgba(227,194,126,.85)); }

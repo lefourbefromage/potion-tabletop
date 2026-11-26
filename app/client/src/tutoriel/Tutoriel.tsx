@@ -142,11 +142,11 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
   useLayoutEffect(() => {
     const c = etape.cible?.(ctx) ?? null;
     const els = (Array.isArray(c) ? c : [c]).filter((e): e is Element => !!e && e.getBoundingClientRect().width > 0);
-    // boutons qui brillent : on pose l'attribut sur les nouveaux, on l'enlève des anciens
-    const glow = els.filter(e => sorteDe(e) === 'bouton');
-    for (const e of brillent.current) if (!glow.includes(e)) e.removeAttribute('data-tuto-glow');
-    for (const e of glow) e.setAttribute('data-tuto-glow', '');
-    brillent.current = glow;
+    // éléments montrés : seuls à réagir au survol (data-tuto-cible) ; les boutons brillent en plus (data-tuto-glow).
+    // On pose les attributs sur les nouveaux et on les enlève des anciens (React ne touche pas ces attributs).
+    for (const e of brillent.current) if (!els.includes(e)) { e.removeAttribute('data-tuto-glow'); e.removeAttribute('data-tuto-cible'); }
+    for (const e of els) { e.setAttribute('data-tuto-cible', ''); if (sorteDe(e) === 'bouton') e.setAttribute('data-tuto-glow', ''); }
+    brillent.current = els;
     // survol imposé (carrefour : la moitié du bon côté reste mise en avant)
     const sv = etape.survol?.();
     const cote = sv?.classList.contains('gauche') ? 'foret' : 'village';
@@ -180,7 +180,7 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
     setPos(essais[0] ?? { left: clampX(cx - bw / 2), top: m, fleche: null, f: 0 });
   }, [etape, ctx.G, tic]);
   // en quittant le tutoriel, plus rien ne brille
-  useEffect(() => () => { brillent.current.forEach(e => e.removeAttribute('data-tuto-glow')); brillent.current = []; }, []);
+  useEffect(() => () => { brillent.current.forEach(e => { e.removeAttribute('data-tuto-glow'); e.removeAttribute('data-tuto-cible'); }); brillent.current = []; }, []);
 
   const sombre = !etape.attente;
   return (
@@ -218,7 +218,8 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
   );
 }
 
-const sorteDe = (e: Element): Forme['sorte'] => (e.matches('.carte') ? 'carte' : e.matches('.bouton, button') ? 'bouton' : 'zone');
+// cartes et pastilles (« Sous la pile à la fin du tour ») : découpées à leur forme exacte, avec un halo
+const sorteDe = (e: Element): Forme['sorte'] => (e.matches('.carte, .pastille-place') ? 'carte' : e.matches('.bouton, button') ? 'bouton' : 'zone');
 
 /** zone rectangulaire, agrandie de la marge */
 function zone(r: Rect): Forme {

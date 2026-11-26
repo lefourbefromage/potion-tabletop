@@ -126,7 +126,7 @@ export const ETAPES: Etape[] = [
       les autres se décalent et une nouvelle arrive à gauche. Une commande prise est remplacée de la même façon, à la fin du tour
       de celle qui l'a prise.
     </>,
-    cible: () => commandes().at(-1) ?? null,
+    cible: () => [commandes().at(-1) ?? null, q('.commande .pastille-place.sort')],
     cote: 'cote',
     suivant: 'Suivant',
   },
