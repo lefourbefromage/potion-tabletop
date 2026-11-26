@@ -196,11 +196,28 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
           <rect width="100%" height="100%" mask="url(#tuto-trous)" />
         </svg>
       )}
-      {/* halo des cartes et cadre des zones, par-dessus le voile */}
-      {formes.filter(f => f.sorte !== 'bouton').map((f, i) => (
-        <div key={i} className={f.sorte === 'carte' ? 'tuto-halo' : 'tuto-anneau'} aria-hidden="true"
-          style={{ left: f.left, top: f.top, width: f.width, height: f.height, borderRadius: f.rx,
-            transform: f.angle ? `rotate(${f.angle}deg)` : undefined, transformOrigin: `${f.cx - f.left}px ${f.cy - f.top}px` }} />
+      {/* lueur autour des cartes, par-dessus le voile : une seule lueur autour de l'ensemble des formes qui se touchent
+          (carte + pastille), dessinée par un filtre SVG (forme élargie et floutée, moins la forme elle-même) */}
+      {sombre && formes.some(f => f.sorte === 'carte') && (
+        <svg className="tuto-lueur" aria-hidden="true">
+          <defs>
+            <filter id="tuto-lueur-f" x="-20%" y="-20%" width="140%" height="140%">
+              <feMorphology in="SourceAlpha" operator="dilate" radius="2" result="large" />
+              <feGaussianBlur in="large" stdDeviation="9" result="flou" />
+              <feMerge result="halo"><feMergeNode in="flou" /><feMergeNode in="flou" /><feMergeNode in="large" /></feMerge>
+              <feFlood floodColor="#F3CF84" />
+              <feComposite in2="halo" operator="in" result="or" />
+              <feComposite in="or" in2="SourceAlpha" operator="out" />
+            </filter>
+          </defs>
+          <g filter="url(#tuto-lueur-f)">
+            {formes.filter(f => f.sorte === 'carte').map((f, i) => <rect key={i} x={f.left} y={f.top} width={f.width} height={f.height} rx={f.rx} transform={f.angle ? `rotate(${f.angle} ${f.cx} ${f.cy})` : undefined} />)}
+          </g>
+        </svg>
+      )}
+      {/* cadre des zones */}
+      {formes.filter(f => f.sorte === 'zone').map((f, i) => (
+        <div key={i} className="tuto-anneau" aria-hidden="true" style={{ left: f.left, top: f.top, width: f.width, height: f.height, borderRadius: f.rx }} />
       ))}
       <div ref={ref} className={'tuto-bulle' + (etape.attente ? ' attente' : '') + (pos?.fleche ? ' fleche-' + pos.fleche : '')}
         role="dialog" aria-live="polite" aria-label="Tutoriel"

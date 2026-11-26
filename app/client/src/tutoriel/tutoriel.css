@@ -14,7 +14,7 @@
 .tuto-bulle.fleche-gauche::after { display: block; top: calc(var(--f) - 12px); left: -27px; border-right-color: var(--or); }
 .tuto-bulle.fleche-droite::after { display: block; top: calc(var(--f) - 12px); right: -27px; border-left-color: var(--or); }
 .tuto-btns { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: center; margin-top: 16px; }
-.tuto-btns .bouton { width: auto; min-width: 220px; height: 54px; padding: 0 56px 6px; font-size: 21px; white-space: nowrap; }
+.tuto-btns .bouton { appearance: none; background-color: transparent; border: 0; outline: none; box-shadow: none; -webkit-tap-highlight-color: transparent; width: auto; min-width: 220px; height: 54px; padding: 0 56px 6px; font-size: 21px; white-space: nowrap; }
 
 /* voile sombre sur tout l'écran, percé autour des éléments montrés (ne prend pas les clics) */
 .tuto-voile { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1998; pointer-events: none; fill: rgba(6, 10, 20, .74); }
@@ -33,13 +33,9 @@ body.tuto-actif .scene [data-tuto-cible], body.tuto-actif .scene [data-tuto-cibl
   50% { filter: drop-shadow(0 0 9px #FFF0C8) drop-shadow(0 0 24px rgba(240,200,120,1)); }
 }
 
-/* halo autour d'une carte montrée, par-dessus le voile (sans bord) */
-.tuto-halo {
-  position: fixed; z-index: 1999; pointer-events: none; box-sizing: border-box;
-  box-shadow: 0 0 0 2px rgba(255,226,160,.9), 0 0 18px 5px rgba(240,200,120,.8);
-  animation: tuto-halo 1.4s ease-in-out infinite;
-}
-@keyframes tuto-halo { 50% { box-shadow: 0 0 0 2px rgba(255,236,190,1), 0 0 30px 10px rgba(240,200,120,1); } }
+/* lueur autour des cartes montrées, par-dessus le voile (filtre SVG dans Tutoriel.tsx) */
+.tuto-lueur { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1999; pointer-events: none; overflow: visible; animation: tuto-lueur 1.4s ease-in-out infinite; }
+@keyframes tuto-lueur { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
 
 /* anneau lumineux autour de l'élément montré (ne prend pas les clics) */
 .tuto-anneau {
