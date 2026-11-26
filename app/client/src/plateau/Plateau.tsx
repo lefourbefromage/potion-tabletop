@@ -2,7 +2,7 @@
 // Scène fixe de 1440 × 900 mise à l'échelle de la fenêtre. Le moteur ne change pas : tout passe par viewFor / Action.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ATTACKS, DEF_FOR, FAMS, PHASE_NAME, ROLE_NAME, SORT_NAME, buyPrice, cardPrice, isFullMoon, shopsOpen, viewFor,
+  ATTACKS, DEF_FOR, FAMS, FAM_NAME, PHASE_NAME, ROLE_NAME, SORT_NAME, buyPrice, cardPrice, isFullMoon, shopsOpen, viewFor,
   type Action, type AttackKind, type Card, type Command, type Fam, type GameState, type GameView, type SortCard, type SortKind,
 } from '@potion/rules';
 import { SeatSelect, type SeatKind } from '../seats';
@@ -123,17 +123,17 @@ function couldFit(cmd: Command, fams: Fam[], joker: number, transmute: boolean, 
 type BrewOpts = { transmute?: { card: string; to: Fam }; pierrePL?: boolean };
 /**
  * Cherche comment poser la sélection sur cette commande : d'abord telle quelle, puis avec une transmutation,
- * puis avec la Pierre de pleine lune. Les choix faits à la main dans la barre de brassage sont respectés.
+ * puis avec la Pierre de pleine lune. Tout est automatique : l'ingrédient transmuté est marqué en main.
  */
 function solveBrew(cmd: Command, ings: { id: string; f: Fam }[], o: {
-  forced?: { card: string; to: Fam }; canTransmute: boolean; fams: Fam[]; pierreOk: boolean; pierreForced: boolean; joker: number;
+  canTransmute: boolean; fams: Fam[]; pierreOk: boolean; joker: number;
 }): BrewOpts | null {
-  const ghosts = o.pierreForced ? [1] : o.pierreOk ? [0, 1] : [0];
+  const ghosts = o.pierreOk ? [0, 1] : [0];
   for (const g of ghosts) {
     const pl = g ? { pierrePL: true } : {};
-    const base = ings.map(c => (o.forced && c.id === o.forced.card ? o.forced.to : c.f));
-    if (fits(cmd, base, g, o.joker)) return { ...pl, transmute: o.forced };
-    if (o.forced || !o.canTransmute) continue;
+    const base = ings.map(c => c.f);
+    if (fits(cmd, base, g, o.joker)) return pl;
+    if (!o.canTransmute) continue;
     for (let i = 0; i < ings.length; i++) {
       for (const to of o.fams) {
         if (to === ings[i].f) continue;
@@ -159,11 +159,8 @@ export function Plateau(props: PlateauProps) {
   const [basket, setBasket] = useState<string[]>([]);
   const [take, setTake] = useState('');
   const [pick, setPick] = useState<string[]>([]);
-  const [trCard, setTrCard] = useState('');
-  const [trTo, setTrTo] = useState<Fam>('H');
-  const [eau, setEau] = useState(false);
-  const [pierrePL, setPierrePL] = useState(false);
-  const [cauPick, setCauPick] = useState<number | null>(null);
+  // commande survolée pendant le brassage : c'est elle qui décide de l'ingrédient marqué « transmuté »
+  const [hoverCmd, setHoverCmd] = useState<string | null>(null);
   const [journal, setJournal] = useState(() => readPref('potion.journal'));
   const [triMain, setTriMain] = useState(() => readPref('potion.triMain'));
   // points des adversaires : masqués par défaut (plus de challenge), visibles en fin de partie
@@ -194,7 +191,7 @@ export function Plateau(props: PlateauProps) {
     setTimeout(() => setVols(v => v.filter(x => !add.includes(x))), 2600);
   }, [V.events.length]);
 
-  const resetUi = () => { setSel([]); setBasket([]); setTake(''); setPick([]); setTrCard(''); setEau(false); setPierrePL(false); setCauPick(null); };
+  const resetUi = () => { setSel([]); setBasket([]); setTake(''); setPick([]); setHoverCmd(null); };
   useEffect(resetUi, [viewer, V.events.length]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { resetUi(); setSettings(false); setShowChest(false); setShowBook(false); } };
@@ -246,32 +243,40 @@ export function Plateau(props: PlateauProps) {
 
   // chaudrons où poser une potion
   const usable = me.cauldrons.map((c, i) => (c.state === 'empty' && !c.usedThisTurn && (!c.emptiedThisTurn || V.alchiReuseLeft > 0) ? i : -1)).filter(i => i >= 0);
-  const brewCau = cauPick != null && usable.includes(cauPick) ? cauPick : usable[0] ?? me.cauldrons.findIndex(c => c.state === 'empty');
+  const brewCau = usable[0] ?? me.cauldrons.findIndex(c => c.state === 'empty');
   const hasPierre = hand.some(c => c.t === 'bonus' && c.k === 'pierre');
   const canTransmute = (hasPierre || !!me.roles?.includes('alchimiste')) && !V.transmuteUsed;
   // familles possibles : l'Alchimiste peut aussi transmuter en Légendaire (V2.3)
   const trFams: Fam[] = me.roles?.includes('alchimiste') && C.roles.alchiToL ? ['H', 'O', 'M', 'L'] : ['H', 'O', 'M'];
   // à la nouvelle lune, toute potion est déjà validée tout de suite : l'Eau n'apporte rien
   const hasEau = hand.some(c => c.t === 'bonus' && c.k === 'eau') && shopsOpen(V);
-  const forcedTr = trCard && selIngs.some(c => c.id === trCard) ? { card: trCard, to: trTo } : undefined;
+  // l'Eau de lune sélectionnée avec les ingrédients part avec la commande, comme bonus
+  const eau = hasEau && selCards.some(c => c.t === 'bonus' && c.k === 'eau');
   const joker = me.roles?.includes('necromancien') ? C.roles.necroJoker : 0;
   const solve = (cmd: Command) => solveBrew(cmd, selIngs, {
-    forced: forcedTr, canTransmute, fams: trFams, pierreOk: hasPierre && isFullMoon(V), pierreForced: pierrePL, joker,
+    canTransmute, fams: trFams, pierreOk: hasPierre && isFullMoon(V), joker,
   });
   // recette encore atteignable avec cette sélection (mise en avant), sinon estompée
   const compatible = (cmd: Command) => {
-    const base = selIngs.map(c => (forcedTr && c.id === forcedTr.card ? forcedTr.to : c.f));
-    return couldFit(cmd, base, joker, canTransmute && !forcedTr, trFams);
+    return couldFit(cmd, selIngs.map(c => c.f), joker, canTransmute, trFams);
   };
   const brew = (cauldron: number, entry?: number, cmd?: Command) => {
     // si la recette n'est complète qu'avec une transmutation ou la Pierre, on les ajoute nous-mêmes
-    const o = cmd ? solve(cmd) : null;
+    // chaudron en attente (après une Surchauffe) : on le complète pour sa propre commande
+    const target = cmd ?? me.cauldrons[cauldron]?.cmd;
+    const o = target ? solve(target) : null;
     act({
       type: 'brew', cauldron, entry, cards: selIngs.map(c => c.id),
-      transmute: o ? o.transmute : forcedTr,
-      pierrePL: (o ? o.pierrePL : pierrePL) || undefined, eau: eau || undefined,
+      transmute: o?.transmute, pierrePL: o?.pierrePL || undefined, eau: eau || undefined,
     });
   };
+  // ingrédient qui sera transmuté : pour la commande survolée, sinon pour la seule commande complète
+  const completeCmds = brewing ? [
+    ...V.board.flatMap(e => (e.kind === 'cmd' ? [e.cmd] : [])),
+    ...me.cauldrons.flatMap(c => (c.state === 'pending' && c.cmd ? [c.cmd] : [])),
+  ].filter(c => solve(c)) : [];
+  const trFor = completeCmds.find(c => c.id === hoverCmd) ?? (completeCmds.length === 1 ? completeCmds[0] : undefined);
+  const trPreview = trFor ? solve(trFor)?.transmute : undefined;
 
   const isTicket = (c: Card) => c.t === 'bonus' && c.k === 'ticket';
   const tickets = hand.filter(isTicket).length;
@@ -570,7 +575,8 @@ export function Plateau(props: PlateauProps) {
               body = <div className="place-vide"><span>{C.reservePlaces ? 'Validée' : 'Nouvelle commande à la fin du tour'}</span></div>;
             }
             return (
-              <div key={i} className="commande" style={{ left: x, top: y, transform: `rotate(${rot}deg)`, zIndex: (backdrop ? 21 : 5) + i }}>
+              <div key={i} className="commande" style={{ left: x, top: y, transform: `rotate(${rot}deg)`, zIndex: (backdrop ? 21 : 5) + i }}
+                onMouseEnter={e.kind === 'cmd' ? () => setHoverCmd(e.cmd.id) : undefined} onMouseLeave={() => setHoverCmd(null)}>
                 {body}
                 {last && e.kind === 'cmd' && <span className="pastille-place sort">Sous la pile à la fin du tour</span>}
               </div>
@@ -648,16 +654,15 @@ export function Plateau(props: PlateauProps) {
           {me.cauldrons.map((c, i) => {
             const canEmpty = free && c.state !== 'empty';
             const completes = brewing && c.state === 'pending';
-            const pickable = brewing && usable.length > 1 && usable.includes(i);
             const lancement = launch?.cauldron === i ? launch : null;
             return (
               <Chaudron key={i} left={cauLeft(i)} top={CAU_TOP} w={cauW} contenu={lancement?.instant ?? contenuDe(c)} launch={lancement}
                 lit={(c.state === 'decoct' && !c.delay && !c.eau && !lancement) || lancement?.phase === 'lit'}
                 lunaire={!!c.eau && !lancement}
                 cardState={attacked && myPrompt.attack.cauldron === i ? 'target' : ''}
-                className={completes || (pickable && brewCau === i) ? 'cible-bleue' : ''}
-                onClick={completes ? () => brew(i) : pickable ? () => setCauPick(i) : undefined}
-                title={pickable ? 'Choisir ce chaudron pour la potion' : c.state === 'empty' && !lancement ? `Chaudron ${nCau > 1 ? i + 1 + ' ' : ''}libre` : undefined}>
+                className={completes ? 'cible-bleue' : ''}
+                onClick={completes ? () => brew(i) : undefined}
+                title={c.state === 'empty' && !lancement ? `Chaudron ${nCau > 1 ? i + 1 + ' ' : ''}libre` : undefined}>
                 {c.state === 'empty' && nCau > 1 && !lancement && <span className="chaudron-libre">Chaudron {i + 1}</span>}
                 {c.state !== 'empty' && <StatePill c={c} />}
                 {canEmpty && !lancement && (
@@ -714,7 +719,13 @@ export function Plateau(props: PlateauProps) {
               return (
                 <div key={c.id} className="main-carte"
                   style={{ left: x, zIndex: st && st !== 'dim' ? 20 + i : i, ['--tf' as string]: `rotate(${d * (n > 8 ? 2 : 3)}deg) translateY(${lift}px)` }}>
-                  <Carte face={c} w={CARD_W} state={st} onClick={(handClickable && (st !== 'dim' || glaneuse)) || (ticketTime && isTicket(c)) ? () => toggle(c.id) : undefined} />
+                  <Carte face={c} w={CARD_W} state={st} className={trPreview?.card === c.id ? 'transmutee' : undefined}
+                    onClick={(handClickable && (st !== 'dim' || glaneuse)) || (ticketTime && isTicket(c)) ? () => toggle(c.id) : undefined}>
+                    {/* transmutation automatique : cet ingrédient change de famille pour compléter la recette */}
+                    {trPreview?.card === c.id && <span className="carte-pierre" title={`Transmuté en ${FAM_NAME[trPreview.to]}`}>
+                      <img src="/img/pierre-philo.webp" alt="" /><Icon k={trPreview.to} size={22} />
+                    </span>}
+                  </Carte>
                 </div>
               );
             })}
@@ -782,24 +793,7 @@ export function Plateau(props: PlateauProps) {
               onDraw={() => act({ type: 'draw' })} onMarket={() => act({ type: 'market' })} onClose={() => setCarrefourFerme(turnKey)} />
           )}
 
-          {/* ===== Barres contextuelles : brassage, sort ===== */}
-          {brewing && (canTransmute || hasEau || (hasPierre && isFullMoon(V)) || usable.length > 1) && (
-            <div className="barre-ctx">
-              <b>Brassage</b>
-              {usable.length > 1 && <span>chaudron {brewCau + 1} <small>(cliquez sur un chaudron pour changer)</small></span>}
-              {canTransmute && (
-                <span className="groupe">
-                  <select value={trCard} onChange={e => setTrCard(e.target.value)}>
-                    <option value="">sans transmutation</option>
-                    {selIngs.map(c => <option key={c.id} value={c.id}>transmuter : {c.f === 'H' ? 'Herbe' : c.f === 'O' ? 'Occulte' : c.f === 'M' ? 'Minéral' : 'Légendaire'}</option>)}
-                  </select>
-                  {trCard && trFams.map(f => <button key={f} type="button" className={'fam-btn' + (trTo === f ? ' on' : '')} onClick={() => setTrTo(f)}><Icon k={f} size={16} /></button>)}
-                </span>
-              )}
-              {hasEau && <label title={me.roles?.includes('alchimiste') ? 'Feu vif : validée tout de suite, le chaudron resert aussitôt' : 'Validée à la fin de votre tour, sans décoction'}><input type="checkbox" checked={eau} onChange={e => setEau(e.target.checked)} /> Eau de lune <small>({me.roles?.includes('alchimiste') ? 'validée tout de suite' : 'validée en fin de tour'})</small></label>}
-              {hasPierre && isFullMoon(V) && <label><input type="checkbox" checked={pierrePL} onChange={e => setPierrePL(e.target.checked)} /> Pierre : 1 ingrédient en moins</label>}
-            </div>
-          )}
+          {/* ===== Barre contextuelle du sort ===== */}
           {spell && !attackMode && !archiCard && spell.k !== 'fouille' && (
             <div className="barre-ctx">
               <b>{SORT_NAME[spell.k]}</b>
