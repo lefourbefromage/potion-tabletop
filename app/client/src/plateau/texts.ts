@@ -2,26 +2,25 @@
 import type { BonusKind, RoleId, SortKind } from '@potion/rules';
 import CARTES from '../../../../regles/cartes.json';
 
-/** Famille de sort : attaque, défense consommable, défense permanente, utilitaire. */
-export type SortFam = 'att' | 'dc' | 'dp' | 'ut';
+/** Famille de sort : attaque, défense consommable, utilitaire (V2.4 : les défenses permanentes sont des objets). */
+export type SortFam = 'att' | 'dc' | 'ut';
 
 export const SORT_FAM: Record<SortKind, SortFam> = {
   souffle: 'att', surchauffe: 'att', invisibilite: 'att', gobelin: 'att',
   parefeu: 'dc', parchemin: 'dc', detection: 'dc',
-  corneille: 'dp', flamme: 'dp',
   stagiaire: 'ut', troc: 'ut', distraction: 'ut', fouille: 'ut',
 };
 
 export const SORT_FAM_LABEL: Record<SortFam, string> = {
-  att: 'Attaque', dc: 'Défense · réaction', dp: 'Défense permanente', ut: 'Utilitaire',
+  att: 'Attaque', dc: 'Défense · réaction', ut: 'Utilitaire',
 };
 
 export const SORT_FAM_COLOR: Record<SortFam, string> = {
-  att: '#B83A28', dc: '#2E86A6', dp: '#4B5BB8', ut: '#8A6D3B',
+  att: '#B83A28', dc: '#2E86A6', ut: '#8A6D3B',
 };
 
 // Textes des cartes : regles/cartes.json (la même source que les cartes imprimées), jamais recopiés ici.
-type TexteCarte = { titre: string; effet?: string[]; lune?: string[]; pouvoir?: string[]; fin?: string };
+type TexteCarte = { titre: string; effet?: string[]; pouvoir?: string[]; fin?: string };
 type EntreeCarte = { cle: string; fr: TexteCarte; en: TexteCarte };
 const SERIES = CARTES as unknown as Record<string, Record<string, EntreeCarte | string>>;
 const parCle = (serie: string): Record<string, EntreeCarte> => Object.fromEntries(
@@ -45,13 +44,12 @@ export function texteSimple(paragraphes: string[] | string | undefined): string 
 
 const SORTS = parCle('sorts'), OBJETS = parCle('objets'), ROLES_C = parCle('roles');
 
-/** [effet normal, effet de pleine lune] */
-export const SORT_TEXT = Object.fromEntries(Object.entries(SORTS).map(([k, c]) =>
-  [k, [texteSimple(c.fr.effet), c.fr.lune ? texteSimple(c.fr.lune) : 'Pas d’effet de pleine lune.']])) as Record<SortKind, [string, string]>;
+/** textes des cartes Sort (V2.4 : plus d'effet de pleine lune) */
+export const SORT_TEXT = Object.fromEntries(Object.entries(SORTS).map(([k, c]) => [k, texteSimple(c.fr.effet)])) as Record<SortKind, string>;
 
 /** textes des cartes Objet */
 export const BONUS_TEXT = Object.fromEntries(Object.entries(OBJETS).map(([k, c]) =>
-  [k, texteSimple(c.fr.effet) + (c.fr.lune ? ' Pleine lune : ' + texteSimple(c.fr.lune).replace(/^./, x => x.toLowerCase()) : '')])) as Record<BonusKind, string>;
+  [k, texteSimple(c.fr.effet)])) as Record<BonusKind, string>;
 
 /** [pouvoir, bonus de fin] — cartes Rôle */
 export const ROLE_TEXT = Object.fromEntries(Object.entries(ROLES_C).map(([k, c]) =>

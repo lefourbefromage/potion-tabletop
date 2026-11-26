@@ -1,7 +1,7 @@
 // Fenêtres du plateau : invites du moteur (réaction, contre, Génie, goule…), panier du marché, pleine lune, fin de partie.
 import { useState } from 'react';
 import {
-  DEF_FOR, ROLE_NAME, SORT_NAME, buyPrice, cardName, cardPrice,
+  BONUS_NAME, DEF_FOR, PERM_FOR, ROLE_NAME, SORT_NAME, buyPrice, cardName, cardPrice,
   type Action, type GameView, type Prompt,
 } from '@potion/rules';
 import { Carte } from './Carte';
@@ -46,11 +46,15 @@ export function Dialogs(p: Props) {
         const a = pr.attack;
         const def = DEF_FOR[a.k];
         const cards = (me.hand ?? []).filter(c => c.t === 'sort' && c.k === def);
+        // coup fourré (V2.4) : la protection gardée en main se pose et reste
+        const perm = PERM_FOR[a.k];
+        const prot = (me.hand ?? []).find(c => c.t === 'bonus' && c.k === perm);
         return (
           <Modal className="alerte" label="Attaque reçue">
             <h2>{V.players[a.attacker].name} lance {SORT_NAME[a.k]} sur {a.cauldron != null ? 'votre chaudron' : 'vous'}</h2>
-            <p>{SORT_TEXT[a.k][a.pl ? 1 : 0]}{a.pl ? ' (pleine lune)' : ''}{cards.length ? ` Votre ${SORT_NAME[def]}, qui brille dans votre main, peut l'annuler.` : ''}</p>
+            <p>{SORT_TEXT[a.k]}{prot && perm ? ` Coup fourré : posez votre ${BONUS_NAME[perm]}, l'attaque est annulée et vous restez protégé.` : cards.length ? ` Votre ${SORT_NAME[def]}, qui brille dans votre main, peut l'annuler.` : ''}</p>
             <div className="ligne-btns">
+              {prot && perm && <button type="button" className="btn bleu" onClick={() => act({ type: 'react', card: prot.id })}>Coup fourré · {BONUS_NAME[perm]}</button>}
               {cards.slice(0, 1).map(c => <button key={c.id} type="button" className="btn bleu" onClick={() => act({ type: 'react', card: c.id })}>Réagir · {SORT_NAME[def]}</button>)}
               <button type="button" className="btn" onClick={() => act({ type: 'react' })}>Laisser passer</button>
             </div>
@@ -228,7 +232,7 @@ function PleineLune({ roles, now, onClose }: { roles: NonNullable<GameView['play
           {roles.map(r => (
             <p key={r}>Vous êtes <b>{ROLE_NAME[r]}</b>. {ROLE_TEXT[r][0]} <i>Fin de partie : {ROLE_TEXT[r][1]}</i></p>
           ))}
-          <p className="pl-note">Vous seul voyez cette carte.{now ? ' Pendant la pleine lune, les sorts utilisent leur effet renforcé.' : ''}</p>
+          <p className="pl-note">Vous seul voyez cette carte.</p>
           <button type="button" className="bouton grand" onClick={onClose}>Garder le secret</button>
         </div>
         <div className="pl-cartes">

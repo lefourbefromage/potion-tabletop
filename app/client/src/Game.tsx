@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  DEF_FOR, PHASE_NAME, ROLE_NAME, SORT_NAME, buyPrice, cardPrice, isFullMoon, shopsOpen, viewFor,
+  BONUS_NAME, DEF_FOR, isPermanent, PHASE_NAME, ROLE_NAME, SORT_NAME, buyPrice, cardPrice, isFullMoon, shopsOpen, viewFor,
   type Action, type Card, type Fam, type GameState, type GameView, type SortKind,
 } from '@potion/rules';
 import { cardClass, cardLabel, cmdLabel } from './format';
@@ -98,6 +98,9 @@ export function GameScreen(props: Props) {
                 {me.hand?.filter(c => c.t === 'bonus' && c.k === 'bourse').map(c => (
                   <button key={c.id} onClick={() => act({ type: 'openBourse', card: c.id })}>Ouvrir la Bourse (4 Items)</button>
                 ))}
+                {me.hand?.filter(c => c.t === 'bonus' && isPermanent(G.config, c.k)).map(c => (
+                  <button key={c.id} onClick={() => act({ type: 'pose', card: c.id })}>Poser {cardLabel(c)}</button>
+                ))}
                 {me.roles?.includes('radine') && (
                   <button disabled={sel.length !== 1 || (me.chest?.length ?? 0) >= G.config.roles.radineChest}
                     onClick={() => act({ type: 'chest', card: sel[0], dir: 'store' })}>
@@ -137,7 +140,7 @@ export function GameScreen(props: Props) {
                       {c.slots.length > 0 && <span className="muted"> · {c.slots.map(cardLabel).join(', ')}</span>}
                     </div>
                   ))}
-                  {p.perms.length > 0 && <div>Protections : {p.perms.map(s => SORT_NAME[s.k]).join(', ')}</div>}
+                  {p.perms.length > 0 && <div>Protections : {p.perms.map(s => BONUS_NAME[s.k]).join(', ')}</div>}
                   {p.done.length > 0 && <div className="done">Validées ({p.done.length}) : {p.done.map(c => <CmdCard key={c.id} C={G.config} cmd={c} />)}</div>}
                   <label className="muted">Joué par <SeatSelect value={props.seats[p.seat]} onChange={k => props.onSeat(p.seat, k)} /></label>
                 </div>
@@ -281,9 +284,8 @@ function FreeStep({ V, G, sel, act }: { V: GameView; G: GameState; sel: string[]
   const [entry, setEntry] = useState(-1);
   const [trCard, setTrCard] = useState('');
   const [trTo, setTrTo] = useState<Fam>('H');
-  const [pierrePL, setPierrePL] = useState(false);
   const [eau, setEau] = useState(false);
-  const hasPierre = hand.some(c => c.t === 'bonus' && c.k === 'pierre');
+  const hasPierre = hand.some(c => c.t === 'bonus' && c.k === 'pierre') || me.perms.some(c => c.k === 'pierre');
   const canTransmute = (hasPierre || !!me.roles?.includes('alchimiste')) && !V.transmuteUsed;
   const cauState = me.cauldrons[cau]?.state;
   const selIngs = hand.filter(c => sel.includes(c.id) && c.t === 'ing');
@@ -310,16 +312,15 @@ function FreeStep({ V, G, sel, act }: { V: GameView; G: GameState; sel: string[]
             {trCard && (
               <select value={trTo} onChange={e => setTrTo(e.target.value as Fam)}>
                 <option value="H">en Herbe</option><option value="O">en Occulte</option><option value="M">en Minéral</option>
-                {me.roles?.includes('alchimiste') && G.config.roles.alchiToL > 0 && <option value="L">en Légendaire</option>}
+                {(me.roles?.includes('alchimiste') ? G.config.roles.alchiToL > 0 : G.config.pierreUnique) && <option value="L">en Légendaire</option>}
               </select>
             )}
           </>
         )}
-        {hasPierre && isFullMoon(G) && <label><input type="checkbox" checked={pierrePL} onChange={e => setPierrePL(e.target.checked)} /> Pierre : 1 ingrédient en moins</label>}
         {hand.some(c => c.t === 'bonus' && c.k === 'eau') && <label><input type="checkbox" checked={eau} onChange={e => setEau(e.target.checked)} /> Eau de lune</label>}
         <button className="primary" onClick={() => act({
           type: 'brew', cauldron: cau, entry: cauState === 'pending' ? undefined : entry, cards: selIngs.map(c => c.id),
-          transmute: trCard ? { card: trCard, to: trTo } : undefined, pierrePL: pierrePL || undefined, eau: eau || undefined,
+          transmute: trCard ? { card: trCard, to: trTo } : undefined, eau: eau || undefined,
         })}>Poser la potion</button>
       </div>
 

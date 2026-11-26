@@ -32,7 +32,7 @@ function verifieVue(s: Salon, msg: ServerMsg, siege: number | null) {
     expect(p.hand).toBeNull();
     expect(p.chest).toBeNull();
     expect(p.book).toBeNull();
-    expect(p.roles).toBeNull();
+    if (v.step !== 'over') expect(p.roles).toBeNull(); // les rôles sont révélés en fin de partie
   }
   for (const pr of v.prompts) if (pr.seat !== siege) expect('hidden' in pr && pr.hidden).toBe(true);
   // aucune carte cachée d'un autre joueur n'apparaît dans le message (le journal d'événements est à part : un vol

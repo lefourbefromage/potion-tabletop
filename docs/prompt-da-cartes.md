@@ -214,7 +214,7 @@ Les deux zones de texte sont un aplat crème totalement uni, rien ne passe devan
 
 ### Sort (générés le 19/11 avec OpenArt)
 
-Les 13 cartes sont dans [`docs/da/sorts/`](da/sorts/) (PNG 1696 × 2528, 2:3, fond non détouré), avec la planche `apercu.png` ; versions écartées dans `essais/`. Générées avec **OpenArt, modèle Nano Banana Pro en image2image, 2K, 2:3** (40 crédits l'image), avec 5 références jointes à chaque fois : Alchimiste, Archimage, Voleur, Herbe, Minéral (déjà importées sur OpenArt). La formule Starter ne lance que 4 images à la fois : envoyer par vagues de 4.
+Les fonds sont dans [`docs/da/sorts/fond/`](da/sorts/fond/) (PNG 1696 × 2528, 2:3, fond non détouré) ; depuis la V2.4, Corneille et Flamme éternelle sont des Objets et leurs fonds sont dans [`docs/da/objets/fonds/`](da/objets/fonds/). Générées avec **OpenArt, modèle Nano Banana Pro en image2image, 2K, 2:3** (40 crédits l'image), avec 5 références jointes à chaque fois : Alchimiste, Archimage, Voleur, Herbe, Minéral (déjà importées sur OpenArt). La formule Starter ne lance que 4 images à la fois : envoyer par vagues de 4.
 
 Choix de Vincent : **ni ruban, ni plaque de description, ni médaillon**. Le nom et l'effet seront posés en texte crème directement sur l'image ; pour ça, **les 40 % du bas de la carte sont une zone sombre et vide** (sol, ombre, brume), et le sujet tient dans les 60 % du haut.
 
@@ -247,12 +247,28 @@ La phrase « Frame: exactly the frame… clearly rounded corners… » a été a
 | `detection` | Détection des invisibles | Défense | une lanterne à lentille révèle un voleur invisible dans son faisceau | jaune citron |
 | `corneille` | Corneille à 3 yeux | Défense permanente | une corneille garde un coffre et une bourse | rouge des 3 yeux |
 | `flamme-eternelle` | Flamme éternelle | Défense permanente | un brasero brûle sous la neige dans une chapelle en ruine | or blanc de la flamme |
+| `mimic` (V2.4, Objet) | Mimic | Défense permanente | dans une échoppe, parmi des pièces et des ingrédients, une bourse de cuir vivante ouvre une gueule à dents pointues et langue pendante sur une main griffue qui entre par le bord de la carte (1er essai du 26/11 écarté : rebord de tour et gobelin entier, trop proche de la Corneille ; références : Corneille, Troc, Distraction, Invisibilité ; fond rangé dans `docs/da/objets/fonds/mimic.png`) | rouge de la langue |
 | `assistant-stagiaire` | Assistant stagiaire | Utilitaire (cuivre) | une apprentie porte une pile d'objets qui menace de tomber | orange de l'écharpe |
 | `troc` | Troc | Utilitaire | deux paires de mains échangent des cartes contre une fiole au comptoir | bleu canard |
 | `distraction` | Distraction | Utilitaire | un farceur claque des doigts, gerbe d'étincelles ; garde et corneille regardent ailleurs | magenta |
 | `fouille` | Fouille | Utilitaire | une main tire une carte intacte d'un tas de rebuts | turquoise |
 
 Reste à faire : poser le nom et l'effet (normal + pleine lune) en texte sur la zone sombre, par script comme les Commandes.
+
+**Mimic (V2.4, Objet au cadre de Sort)** — prompt pour ChatGPT, joindre Corneille (`docs/da/objets/fonds/`), Troc et Distraction (`docs/da/sorts/fond/`) :
+
+```
+Voici trois cartes finies de mon jeu de société, en référence de style. Crée une nouvelle carte de la même série, appelée « Mimic » : même dessinateur, même niveau de détail, contours épais bleu nuit-noir un peu irréguliers comme à l'encre au pinceau, aplats de couleur avec au plus une ombre plus sombre en aplat, grandes formes simples et anguleuses, ambiance de conte sombre la nuit.
+
+Cadre : exactement celui de la carte de la corneille — carte verticale aux coins bien arrondis, fine bordure de bois clair crème craquelé avec un contour sombre épais, fin liseré intérieur argent pâle. Pas de ruban, pas de bandeau de nom, pas de plaque de description, pas de médaillon : seulement l'illustration dans la bordure.
+
+Mise en page : le sujet tient dans les 60 % du haut. Les 40 % du bas sont la suite calme et sombre de la scène (le devant du comptoir en planches, dans l'ombre bleu nuit), vides d'objets et peu détaillés, pour qu'on puisse y imprimer du texte crème.
+
+Scène : l'intérieur d'une échoppe de sorcellerie la nuit, vue de près. Sur le comptoir en bois sombre, au milieu de pièces d'or éparpillées et d'ingrédients (une botte d'herbes séchées, des cristaux bruts, des fioles, un bocal fermé de cire), une bourse de cuir rapiécée et cousue s'est réveillée : c'est un mimic. Son rabat s'ouvre comme une énorme gueule, avec deux rangées de dents pointues et une longue langue rouge qui pend, et deux petits yeux jaunes lumineux sous le rabat. Une main sombre, longue et osseuse, aux doigts griffus, entre dans l'image depuis le bord de la carte pour attraper la bourse et recule au moment où les dents claquent ; on ne voit que la main et un bout de manche en lambeaux. Derrière, des étagères de marchandises dans la pénombre, une lanterne allumée, une petite fenêtre avec le croissant de lune.
+
+Palette : bruns sombres, gris-bleus et bleu nuit comme les références ; la seule touche vive est le rouge de la langue du mimic (l'or des pièces seulement en petit).
+Aucun texte, aucune lettre, aucun chiffre, aucun symbole.
+```
 
 ### Commande (en cours, 18/11)
 

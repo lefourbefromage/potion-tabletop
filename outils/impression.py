@@ -28,12 +28,13 @@ ITEMS = {
     'H': 'ingredients/rendu/herbe', 'O': 'ingredients/rendu/occulte', 'M': 'ingredients/rendu/mineral',
     'L': 'ingredients/rendu/legendaire', 'ticket': 'objets/rendu/ticket', 'chaudron': 'objets/rendu/chaudron',
     'eau': 'objets/rendu/eaudelune', 'pierre': 'objets/rendu/philosophal', 'bourse': 'objets/rendu/bourse',
-    'genie': 'objets/rendu/genie',
+    'genie': 'objets/rendu/genie', 'corneille': 'objets/rendu/corneille', 'flamme': 'objets/rendu/flamme-eternelle',
+    'mimic': 'objets/rendu/mimic',
 }
 SORTS = {
     'souffle': 'souffle-glace', 'surchauffe': 'surchauffe', 'invisibilite': 'invisibilite', 'gobelin': 'gobelin',
-    'parefeu': 'allume-feu', 'parchemin': 'parchemin', 'detection': 'detection', 'corneille': 'corneille',
-    'flamme': 'flamme-eternelle', 'stagiaire': 'assistant-stagiaire', 'troc': 'troc', 'distraction': 'distraction',
+    'parefeu': 'allume-feu', 'parchemin': 'parchemin', 'detection': 'detection',
+    'stagiaire': 'assistant-stagiaire', 'troc': 'troc', 'distraction': 'distraction',
     'fouille': 'fouille',
 }
 DOS = {'items': DA / 'dos' / 'items.webp', 'roles': DA / 'dos' / 'roles.png'}

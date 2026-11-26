@@ -11,7 +11,7 @@ const names = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `J${i 
 function checkConservation(G: GameState) {
   const C = defaultConfig();
   const ids: string[] = [];
-  const add = (cs: { id: string; ghost?: boolean }[]) => cs.forEach(c => { if (!c.ghost) ids.push(c.id); });
+  const add = (cs: { id: string }[]) => cs.forEach(c => ids.push(c.id));
   add(G.items); add(G.sorts); add(G.sortDiscard); add(G.discard); add(G.merchant); add(G.magician); add(G.removed.cards);
   for (const p of G.players) { add(p.hand); add(p.chest); add(p.book); add(p.perms); p.cauldrons.forEach(c => add(c.slots)); expect(p.gold).toBeGreaterThanOrEqual(0); }
   for (const pr of G.prompts) {
@@ -380,17 +380,114 @@ describe('règles', () => {
     expect(G.players[t].cauldrons[0].delay).toBe(1);
   });
 
-  it('Voleur : ses attaques sont arrêtées par les défenses permanentes', () => {
+  it('Voleur : ses attaques sont arrêtées par les protections permanentes (V2.4 : Mimic contre le Gobelin)', () => {
     let G = clearPrompts(start(3, 9));
     const a = G.current, t = (a + 1) % 3;
     G.players[a].roles = ['voleur'];
     G = clearPrompts(act(G, { type: 'draw' }));
     G.players[a].hand.push({ id: 'gob', t: 'sort', k: 'gobelin' });
     stripSorts(G, a, 'distraction');
-    G.players[t].perms = [{ id: 'cor', t: 'sort', k: 'corneille' }];
-    const goldT = G.players[t].gold;
+    G.players[t].perms = [{ id: 'cad', t: 'bonus', k: 'mimic' }];
+    G.players[t].gold = 5;
     G = clearPrompts(act(G, { type: 'cast', card: 'gob', target: t }));
-    expect(G.players[t].gold).toBe(goldT);
+    expect(G.players[t].gold).toBe(5);
+  });
+
+  it('V2.4 : la Corneille ne protège plus du Gobelin', () => {
+    let G = clearPrompts(start(3, 9));
+    const a = G.current, t = (a + 1) % 3;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    G.players[a].hand.push({ id: 'gob', t: 'sort', k: 'gobelin' });
+    stripSorts(G, a, 'distraction'); stripSorts(G, t, 'parchemin');
+    G.players[t].perms = [{ id: 'cor', t: 'bonus', k: 'corneille' }];
+    G.players[t].gold = 5;
+    G = clearPrompts(act(G, { type: 'cast', card: 'gob', target: t }));
+    expect(G.players[t].gold).toBe(3);
+  });
+
+  it('V2.4 : coup fourré — la protection gardée en main se pose en réaction, sans contre possible', () => {
+    let G = clearPrompts(start(3, 9));
+    const a = G.current, t = (a + 1) % 3;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    G.players[a].hand.push({ id: 'gob', t: 'sort', k: 'gobelin' }, { id: 'dis', t: 'sort', k: 'distraction' });
+    stripSorts(G, t, 'parchemin');
+    G.players[t].hand.push({ id: 'cad', t: 'bonus', k: 'mimic' });
+    G.players[t].gold = 5;
+    G = act(G, { type: 'cast', card: 'gob', target: t });
+    expect(G.prompts[0]).toMatchObject({ kind: 'react', seat: t });
+    G = act(G, { type: 'react', card: 'cad' }, t);
+    expect(G.prompts.some(p => p.kind === 'counter')).toBe(false); // Distraction ne contre pas
+    expect(G.players[t].gold).toBe(5);
+    expect(G.players[t].perms.map(c => c.k)).toEqual(['mimic']);
+    expect(G.players[a].hand.some(c => c.id === 'dis')).toBe(true);
+  });
+
+  it('V2.4 : Distraction ne contre pas une protection posée', () => {
+    let G = clearPrompts(start(3, 9));
+    const a = G.current, t = (a + 1) % 3;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    G.players[a].hand.push({ id: 'inv', t: 'sort', k: 'invisibilite' }, { id: 'dis', t: 'sort', k: 'distraction' });
+    G.players[t].perms = [{ id: 'cor', t: 'bonus', k: 'corneille' }];
+    const n = G.players[t].hand.length;
+    G = act(G, { type: 'cast', card: 'inv', target: t });
+    expect(G.prompts.length).toBe(0);
+    expect(G.players[t].hand.length).toBe(n);
+  });
+
+  it('V2.4 : poser un objet permanent à tout moment du tour, sans prendre le sort du tour', () => {
+    let G = clearPrompts(start(3, 9));
+    const a = G.current;
+    G.players[a].hand.push({ id: 'fl', t: 'bonus', k: 'flamme' }, { id: 'tk', t: 'bonus', k: 'ticket' });
+    G = act(G, { type: 'pose', card: 'fl' }); // avant même l'action principale
+    expect(G.players[a].perms.map(c => c.k)).toEqual(['flamme']);
+    expect(G.players[a].hand.some(c => c.id === 'fl')).toBe(false);
+    expect(G.spellUsed).toBe(false);
+    expect(() => act(G, { type: 'pose', card: 'tk' })).toThrow(/permanents/);
+  });
+
+  it('V2.4 : pas d\'effet de pleine lune (Invisibilité vole 1 carte, Gobelin 2 pièces)', () => {
+    let G = clearPrompts(start(3, 11));
+    const a = G.current, t = (a + 1) % 3;
+    G.phase = G.config.fullMoon;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    G.players[a].hand.push({ id: 'inv', t: 'sort', k: 'invisibilite' });
+    stripSorts(G, t, 'detection'); G.players[t].perms = [];
+    const n = G.players[t].hand.length;
+    G = clearPrompts(act(G, { type: 'cast', card: 'inv', target: t }));
+    expect(G.players[t].hand.length).toBe(n - 1);
+  });
+
+  it('V2.4 : Pierre à usage unique — transmute en Légendaire puis part à la défausse', () => {
+    let G = clearPrompts(start(2, 12));
+    const s = G.current;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    const cmd = { id: 'cx', rarity: 'Légendaire' as const, need: { H: 2, O: 1, M: 1, L: 1 } };
+    G.board[0] = { kind: 'cmd', cmd };
+    const ings = cardsFor(cmd, 'x');
+    const iL = ings.findIndex(c => c.f === 'L');
+    ings[iL] = { ...ings[iL], f: 'H' };
+    G.players[s].hand = [{ id: 'pi', t: 'bonus', k: 'pierre' }, ...ings];
+    expect(() => act(G, { type: 'pose', card: 'pi' })).toThrow(/permanents/);
+    G = act(G, { type: 'brew', cauldron: 0, entry: 0, cards: ings.map(c => c.id), transmute: { card: ings[iL].id, to: 'L' } });
+    expect(G.players[s].hand.some(c => c.id === 'pi')).toBe(false);
+    expect(G.players[s].perms).toHaveLength(0);
+    expect(G.discard.some(c => c.id === 'pi')).toBe(true);
+  });
+
+  it('essai V2.4 (pierreUnique: false) : la Pierre en main se pose d\'office quand elle sert à transmuter', () => {
+    let G = clearPrompts(createGame(names(2), 12, { ...defaultConfig(), pierreUnique: false }));
+    const s = G.current;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    const { cmd, ei } = firstCmd(G);
+    const p = G.players[s];
+    const ings = cardsFor(cmd, 'x');
+    const k0 = ings.findIndex(c => c.f !== 'L'); // la Pierre ne fait jamais de Légendaire
+    const to = ings[k0].f;
+    ings[k0] = { ...ings[k0], f: to === 'H' ? 'M' : 'H' };
+    p.hand = [{ id: 'pi', t: 'bonus', k: 'pierre' }, ...ings];
+    G = act(G, { type: 'brew', cauldron: 0, entry: ei, cards: ings.map(c => c.id), transmute: { card: ings[k0].id, to } });
+    expect(G.players[s].perms.map(c => c.k)).toEqual(['pierre']);
+    expect(G.players[s].cauldrons[0].state).toBe('decoct');
   });
 
   it('Glaneuse : revend plusieurs cartes d\'un coup (+1 or chacune), refuse tout si une carte manque', () => {

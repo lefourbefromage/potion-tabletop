@@ -1,6 +1,6 @@
 # Potion — Règles
 
-<!-- version: V2.3.2 | 2026-11-24 -->
+<!-- version: V2.4 | 2026-11-26 -->
 
 **Ce fichier est la seule référence des règles.** Toute décision de règle s'écrit ici d'abord. Le moteur du jeu (l'appli, qui sert aussi aux simulations) lit ses chiffres dans les tableaux marqués `donnees` (via `regles/donnees.json`, généré par `node outils/regles.js`). Les textes des cartes (`regles/cartes.json`) et le doc en ligne doivent suivre ce fichier ; `node outils/regles.js --verifier` signale les écarts.
 
@@ -18,8 +18,8 @@ Chaque joueur réunit en secret les ingrédients d'une commande publique, les po
 | --- | --- | --- |
 | Plateau | 1 | Marché (6 cartes chez le commerçant, 3 chez le magicien, la défausse, la défausse des sorts), piste de lune à 8 cercles, tableau de 5 commandes |
 | Pion lune | 1 | Avance d'un cercle à chaque tour de table |
-| Pioche Items | 94 cartes | 81 ingrédients (28 Herbes, 26 Occultes, 19 Minéraux, 8 Légendaires) et 13 objets |
-| Pioche Sorts | 35 cartes | Attaques, défenses et utilitaires |
+| Pioche Items | 97 cartes | 81 ingrédients (28 Herbes, 26 Occultes, 19 Minéraux, 8 Légendaires) et 16 objets |
+| Pioche Sorts | 33 cartes | Attaques, défenses et utilitaires |
 | Commandes | 35 cartes | 14 Simples (2 ingrédients), 10 Rares (3), 7 Épiques (4), 4 Légendaires (5) |
 | Rôles | 7 cartes | Distribués au hasard à la pleine lune |
 | Pièces d'or | réserve | Monnaie pour acheter |
@@ -43,7 +43,7 @@ Il n'y a pas de chaudron à part : les ingrédients d'une potion se posent face 
 2. **Action principale, au choix :**
    - **Piocher** 2 cartes Items et 1 carte Sort ;
    - **ou aller au marché** : achetez autant que votre or le permet chez le commerçant et le magicien.
-3. **Sort (facultatif).** Jouez au maximum 1 sort : une attaque, un utilitaire, ou une défense permanente posée devant vous.
+3. **Sort (facultatif).** Jouez au maximum 1 sort : une attaque ou un utilitaire.
 4. **Brassage (facultatif).** Si vous avez tous les ingrédients d'une commande et un chaudron libre, prenez la commande et posez tous ses ingrédients d'un coup, face cachée, en dessous.
 5. **Fin de tour.** Si vous avez plus de 7 cartes en main (sorts compris), défaussez l'excédent. Le coffre de la Radine ne compte pas dans sa main. Chaque commande prise pendant votre tour est remplacée par une nouvelle, à gauche du tableau.
 
@@ -104,36 +104,38 @@ Les sorts achetés chez le magicien sont vus de tous. Ceux que vous piochez rest
 | Bourse de composants | 4 | 3 | Reste en main (compte dans les 7 cartes). Quand vous le souhaitez, défaussez-la et piochez 4 cartes Items. |
 | Ticket promo | 3 | 1 | Achetez 1 sort gratuitement chez le magicien, puis défaussez le ticket. |
 | Chaudron | 2 | 3 | Un 2e chaudron : 2 potions en décoction en même temps. |
-| Eau de lune | 2 | 3 | Ingrédient optionnel : posée avec une potion, elle la valide à la fin de votre tour, sans décoction (personne ne peut l'attaquer d'ici là). Pleine lune : reprenez en main 1 de ses ingrédients, tiré au hasard. |
-| Pierre philosophale | 1 | 7 | Reste en main (compte dans les 7 cartes, peut être volée). Une fois par tour : utilisez 1 ingrédient comme un autre pour une potion, jamais comme un Légendaire. Pleine lune : validez une potion avec 1 ingrédient en moins. |
-| Génie en bouteille | 1 | 5 | Unique. Se joue dès que vous l'obtenez (pioché ou acheté), puis est retiré du jeu. Au choix : Fortune, gagnez 8 points de prestige ; OU Vœu, révélez la première commande de la pioche des commandes et validez-la gratuitement. Pas d'effet de pleine lune. |
+| Eau de lune | 2 | 3 | Ingrédient optionnel : posée avec une potion, elle la valide à la fin de votre tour, sans décoction (personne ne peut l'attaquer d'ici là). |
+| Pierre philosophale | 1 | 5 | Reste en main (compte dans les 7 cartes, peut être volée). Usage unique : pour une potion, utilisez 1 ingrédient comme un autre, Légendaire compris, puis défaussez la Pierre. |
+| Corneille à 3 yeux | 1 | 5 | Permanent. Protège de l'Invisibilité. |
+| Flamme éternelle | 1 | 6 | Permanent. Protège du Souffle glacé. |
+| Mimic | 1 | 4 | Permanent. Protège des Gobelins. |
+| Génie en bouteille | 1 | 5 | Unique. Se joue dès que vous l'obtenez (pioché ou acheté), puis est retiré du jeu. Au choix : Fortune, gagnez 8 points de prestige ; OU Vœu, révélez la première commande de la pioche des commandes et validez-la gratuitement. |
+
+**Protections permanentes** (Corneille à 3 yeux, Flamme éternelle, Mimic) : pendant votre tour, à tout moment, posez-les devant vous ; ce n'est pas votre sort du tour. Posés, ils restent en jeu toute la partie, ne comptent plus dans votre main et ne peuvent plus être volés. Tant qu'ils sont dans votre main, ils comptent dans les 7 cartes et peuvent être volés comme les autres cartes. Une protection posée annule toute attaque correspondante qui vous vise ; Distraction ne peut pas la contrer.
+
+**Coup fourré** : une protection (Corneille, Flamme, Mimic) gardée en main peut aussi se poser au moment où l'attaque correspondante vous vise, même hors de votre tour. L'attaque est annulée, sans que Distraction puisse la contrer, et la protection reste posée devant vous pour le reste de la partie.
 
 ## Les sorts
 
-Chaque attaque a sa défense attitrée. Tout sort qui quitte le jeu (lancé, défense jouée, défaussé, invendu du magicien) va dans la défausse des sorts, face visible ; quand la pile des sorts est vide, mélangez cette défausse pour la refaire. La défausse commune ne contient jamais de sorts, et ni la Fouille ni la goule du Nécromancien ne peuvent en reprendre.
+Chaque attaque a sa défense attitrée, et sa protection permanente parmi les objets (sauf la Surchauffe). Tout sort qui quitte le jeu (lancé, défense jouée, défaussé, invendu du magicien) va dans la défausse des sorts, face visible ; quand la pile des sorts est vide, mélangez cette défausse pour la refaire. La défausse commune ne contient jamais de sorts, et ni la Fouille ni la goule du Nécromancien ne peuvent en reprendre.
 
 - **Défenses consommables** : gardez-les en main. Quand l'attaque correspondante vous vise, montrez la défense : l'attaque est annulée et la défense défaussée. Les jouer ne compte pas comme votre sort du tour.
-- **Défenses permanentes** : posez-les devant vous pendant votre tour (c'est votre sort du tour). Elles restent en jeu toute la partie.
-- **Distraction** : c'est un contre. Quand une défense annule votre attaque, jouez Distraction : l'attaque passe quand même. Une défense jouée est toujours défaussée, contrée ou non.
+- **Distraction** : c'est un contre. Quand une défense consommable annule votre attaque, jouez Distraction : l'attaque passe quand même. Une défense jouée est toujours défaussée, contrée ou non.
 
 <!-- donnees: sorts -->
-| Sort | Famille | Ex. | Prix | Effet | Pleine lune |
-| --- | --- | --- | --- | --- | --- |
-| Souffle glacé | Attaque | 5 | 2 | Retarde d'un tour la décoction d'un joueur, OU se joue en réaction pour annuler une Surchauffe. | Aucun effet. |
-| Surchauffe | Attaque | 4 | 2 | Détruit au hasard 1 ingrédient d'une potion en décoction ; les autres reviennent en main (voir Commandes et décoction). | 2 ingrédients au lieu de 1. |
-| Invisibilité | Attaque | 3 | 3 | Vole 1 carte au hasard dans la main d'un joueur. | 2 cartes au lieu de 1. |
-| Gobelin | Attaque | 3 | 2 | Vole 2 pièces à un joueur. | 4 pièces au lieu de 2. |
-| Allume-feu | Défense consommable | 3 | 2 | Annule un Souffle glacé qui vous vise. | Renvoie l'effet à l'attaquant. |
-| Parchemin de protection | Défense consommable | 3 | 2 | Annule un Gobelin qui vous vise. | Renvoie l'effet à l'attaquant. |
-| Détection des invisibles | Défense consommable | 3 | 2 | Annule une Invisibilité qui vous vise. | Renvoie l'effet à l'attaquant. |
-| Corneille à 3 yeux | Défense permanente | 1 | 6 | Protège des Gobelins et de l'Invisibilité. | Renvoie l'effet à l'attaquant. |
-| Flamme éternelle | Défense permanente | 1 | 5 | Protège du Souffle glacé. | Posée à la pleine lune : vos potions en décoction sont validées tout de suite. |
-| Assistant stagiaire | Utilitaire | 3 | 2 | Piochez 4 Items, gardez-en 2, remettez les autres sous la pioche. | Gardez-en 3 au lieu de 2. |
-| Troc | Utilitaire | 2 | 1 | Prenez 1 carte chez le commerçant en payant avec des cartes de votre main (1 carte = 1 pièce). | 1 carte = 2 pièces. |
-| Distraction | Utilitaire | 2 | 3 | Contre : l'attaque annulée par une défense passe quand même. | La cible perd aussi toutes ses protections permanentes. |
-| Fouille | Utilitaire | 2 | 1 | Prenez la carte de votre choix dans la défausse. | Prenez-en 2 au lieu de 1. |
-
-Les effets de pleine lune ne s'appliquent que pendant la phase 4.
+| Sort | Famille | Ex. | Prix | Effet |
+| --- | --- | --- | --- | --- |
+| Souffle glacé | Attaque | 5 | 2 | Retarde d'un tour la décoction d'un joueur, OU se joue en réaction pour annuler une Surchauffe. |
+| Surchauffe | Attaque | 4 | 2 | Détruit au hasard 1 ingrédient d'une potion en décoction ; les autres reviennent en main (voir Commandes et décoction). |
+| Invisibilité | Attaque | 3 | 3 | Vole 1 carte au hasard dans la main d'un joueur. |
+| Gobelin | Attaque | 3 | 2 | Vole 2 pièces à un joueur. |
+| Allume-feu | Défense consommable | 3 | 2 | Annule un Souffle glacé qui vous vise. |
+| Parchemin de protection | Défense consommable | 3 | 2 | Annule un Gobelin qui vous vise. |
+| Détection des invisibles | Défense consommable | 3 | 2 | Annule une Invisibilité qui vous vise. |
+| Assistant stagiaire | Utilitaire | 3 | 2 | Piochez 4 Items, gardez-en 2, remettez les autres sous la pioche. |
+| Troc | Utilitaire | 2 | 1 | Prenez 1 carte chez le commerçant en payant avec des cartes de votre main (1 carte = 1 pièce). |
+| Distraction | Utilitaire | 2 | 3 | Contre : l'attaque annulée par une défense consommable passe quand même (jamais contre une protection permanente). |
+| Fouille | Utilitaire | 2 | 1 | Prenez la carte de votre choix dans la défausse. |
 
 ## La lune
 
@@ -142,7 +144,7 @@ La partie dure un cycle complet de 8 phases, une par tour de table. La partie co
 1. Premier croissant.
 2. Premier quartier.
 3. Gibbeuse croissante : dernier tour pour se préparer.
-4. **Pleine lune** : chaque joueur tire un rôle secret, et les sorts joués utilisent leur effet pleine lune.
+4. **Pleine lune** : chaque joueur tire un rôle secret. Les cartes n'ont pas d'effet de pleine lune.
 5. Gibbeuse décroissante.
 6. Dernier quartier.
 7. Dernier croissant.
@@ -160,7 +162,7 @@ Au début de la pleine lune, chaque joueur tire un rôle au hasard et le garde s
 | Voleur | Larcin : chaque tour, en plus de son action, il prend gratuitement 1 carte de son choix chez le commerçant (jamais un Légendaire ; rien pendant la nouvelle lune, quand le marché est fermé). | 2 points par carte dans sa main (sorts compris). |
 | Radine | Coffre fort : jusqu'à 4 Items posés face cachée devant elle (les autres joueurs n'en voient pas le contenu), intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range et en reprend autant d'Items qu'elle veut. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Item au coffre. Marchandage : chaque carte qu'elle achète au marché lui coûte 1 pièce de moins (jamais moins de 1 pièce). | 1 point par pièce gardée. |
 | Archimage | Prescience : au début de chacun de ses tours, il pioche 1 sort gratuit et peut le lancer tout de suite, en plus de son sort du tour, ou l'inscrire dans son grimoire. Sinon, il le défausse. Grimoire : à son tour, il inscrit autant de sorts de sa main qu'il veut dans son grimoire en les glissant face cachée sous sa carte Rôle ; un seul exemplaire de chaque sort, et un sort inscrit y reste jusqu'à la fin. | 3 points par sort inscrit dans son grimoire. |
-| Alchimiste | Transmutation : une fois par tour, il utilise 1 ingrédient comme un autre, Légendaire compris (la Pierre philosophale, elle, ne fait jamais de Légendaire). Feu vif : son Eau de lune valide la potion tout de suite (pas à la fin du tour), et un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt. | 2 points par difficulté différente validée (Simple, Rare, Épique, Légendaire) ; +2 points en plus s'il a validé les 4. |
+| Alchimiste | Transmutation : une fois par tour, il utilise 1 ingrédient comme un autre, Légendaire compris. Feu vif : son Eau de lune valide la potion tout de suite (pas à la fin du tour), et un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt. | 2 points par difficulté différente validée (Simple, Rare, Épique, Légendaire) ; +2 points en plus s'il a validé les 4. |
 | Nécromancien | Goule : au début de chacun de ses tours, elle lui montre 2 cartes tirées au hasard dans la défausse, Légendaires compris ; il en prend 1 et l'autre retourne dans la défausse (s'il n'y a qu'une carte, il la prend ; si la défausse est vide, le dessus de la pioche Items). Il peut garder la carte prise ou la revendre 1 pièce. Rituel : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire. | 1 point par Occulte demandé par ses commandes validées. |
 
 ## Fin de partie et décompte

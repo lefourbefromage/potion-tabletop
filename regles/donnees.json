@@ -1,7 +1,7 @@
 {
  "_genere": "Généré par node outils/regles.js depuis regles/regles.md. Ne pas modifier : changer regles.md puis relancer.",
- "version": "V2.3.2",
- "date": "2026-11-24",
+ "version": "V2.4",
+ "date": "2026-11-26",
  "phases": 8,
  "fullMoon": 4,
  "startGold": 4,
@@ -34,7 +34,10 @@
   "eau": 2,
   "pierre": 1,
   "bourse": 4,
-  "genie": 1
+  "genie": 1,
+  "corneille": 1,
+  "flamme": 1,
+  "mimic": 1
  },
  "price": {
   "H": 1,
@@ -44,9 +47,12 @@
   "ticket": 1,
   "chaudron": 3,
   "eau": 3,
-  "pierre": 7,
+  "pierre": 5,
   "bourse": 3,
-  "genie": 5
+  "genie": 5,
+  "corneille": 5,
+  "flamme": 6,
+  "mimic": 4
  },
  "value": {
   "H": 2,
@@ -90,14 +96,6 @@
   "detection": [
    3,
    2
-  ],
-  "corneille": [
-   1,
-   6
-  ],
-  "flamme": [
-   1,
-   5
   ],
   "stagiaire": [
    3,

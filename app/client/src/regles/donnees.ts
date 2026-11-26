@@ -29,7 +29,7 @@ export const JOUEURS_MIN = Math.min(...NJ);
 export const JOUEURS_MAX = Math.max(...NJ);
 
 export const FAMS_ING: Fam[] = ['H', 'M', 'O', 'L'];
-export const OBJETS: BonusKind[] = ['bourse', 'ticket', 'chaudron', 'eau', 'pierre', 'genie'];
+export const OBJETS: BonusKind[] = ['bourse', 'ticket', 'chaudron', 'eau', 'pierre', 'genie', 'corneille', 'flamme', 'mimic'];
 
 export const NB_INGREDIENTS = FAMS_ING.reduce((s, f) => s + C.deck[f], 0);
 export const NB_OBJETS = OBJETS.reduce((s, k) => s + C.deck[k], 0);

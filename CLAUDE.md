@@ -17,7 +17,7 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 
 ## Versions des règles
 
-Les règles avancent par versions (V2.3.2 actuelle depuis le 24/11, puis V2.4… ; V3 pour un gros changement), qui portent aussi l'équilibrage. **Une session par version** : worktree sur la branche `regles/vX.Y`. Quand Vincent la juge terminée, on l'enregistre dans `regles/CHANGELOG.md` (changements pour les joueurs, équilibre mesuré, empreinte), on fusionne sur `main` et on pose le tag `regles-vX.Y`. Marche à suivre : skill `version-regles`.
+Les règles avancent par versions (V2.4 actuelle depuis le 26/11, puis V2.5… ; V3 pour un gros changement), qui portent aussi l'équilibrage. **Une session par version** : worktree sur la branche `regles/vX.Y`. Quand Vincent la juge terminée, on l'enregistre dans `regles/CHANGELOG.md` (changements pour les joueurs, équilibre mesuré, empreinte), on fusionne sur `main` et on pose le tag `regles-vX.Y`. Marche à suivre : skill `version-regles`.
 
 - La ligne `<!-- version: … -->` de regles.md change à l'ouverture de la version ; le changelog a alors une entrée « en cours » (la vérification l'exige).
 - Chaque règle validée pendant la session s'ajoute aussitôt à cette entrée.
@@ -30,7 +30,7 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 
 - Simuler : la page Statistiques de l'appli (`cd app && npm run dev`), ou depuis Node :
   - `node outils/roles.js [parties] [tables] [variante JSON]` : % de victoire de chaque rôle et score moyen. Une variante = des réglages de `Config` (`app/rules/src/types.ts`) modifiés, par ex. `node outils/roles.js 2000 4 '{"roles":{"radineIncome":2}}'` ;
-  - `node outils/empreinte.js` : empreinte des résultats (seeds fixes). Doit rester identique après un changement censé ne rien modifier au jeu (refactor, mise en forme, renommage). Actuelle (règles V2.3.2) : `1509768c…`.
+  - `node outils/empreinte.js` : empreinte des résultats (seeds fixes). Doit rester identique après un changement censé ne rien modifier au jeu (refactor, mise en forme, renommage). Actuelle (règles V2.4) : `80f40a6f…`.
 - Ces outils compilent le moteur à la volée (`outils/app-moteur.js`, esbuild de l'appli : lancer d'abord `cd app && npm install`).
 
 ## En ligne
@@ -49,7 +49,8 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 - **Règles V2.3 (24/11, tag `regles-v2.3`)** : équilibrage des 7 rôles (bonus de fin du Voleur, bonus relevés, nouveaux pouvoirs : Grimoire, Coffre fort de 4 + Marchandage, Grand panier à 4 Items, goule au choix parmi 2, transmutation en Légendaire, Récupération au hasard). Appli, regles.md et cartes Rôle disent la même chose ; tous les rôles à ±3 points de la part équitable à 3–5 j (tableau « Rôles » ci-dessous). Détail : `regles/CHANGELOG.md`.
 - **Règles V2.3.1 (24/11, tag `regles-v2.3.1`)** : la commande prise n'est remplacée qu'à la fin du tour du joueur. Appli : Ticket promo utilisable à tout moment de son tour, commande en attente annulable (« Annuler la commande »).
 - **Règles V2.3.2 (24/11, tag `regles-v2.3.2`)** : l'Eau de lune valide la potion à la fin du tour (l'Alchimiste, avec Feu vif, tout de suite) ; cartes Eau de lune et Alchimiste refaites.
-- **Application web** (`app/`) : moteur V2.3.2, IA v2, plateau design (carrefour en début de tour, marché qui se retourne quand on pioche), accueil, statistiques, musique d'ambiance (`Musique.tsx`).
+- **Règles V2.4 (26/11, tag `regles-v2.4`)** : plus aucun effet de pleine lune sur les cartes (la pleine lune sert seulement à tirer son rôle) ; Corneille à 3 yeux (Invisibilité seulement), Flamme éternelle et le nouveau Mimic (contre le Gobelin) deviennent des Objets, posés librement pendant son tour ou en coup fourré quand l'attaque vise, et Distraction ne les contre pas ; Pierre philosophale à usage unique, Légendaire compris, 5 pièces. Moteur, IA, appli, cartes (Mimic illustré, fond dans `docs/da/objets/fonds/`) et images à jour. L'IA pose toujours sa protection aussitôt (pas de bluff, choix de Vincent).
+- **Application web** (`app/`) : moteur V2.4, IA v2, plateau design (carrefour en début de tour, marché qui se retourne quand on pioche), accueil, statistiques, musique d'ambiance (`Musique.tsx`).
 - **Jeu en ligne (25/11, fusionné)** : serveur `app/server` (Worker Cloudflare + une Durable Object `Partie` par salon, WebSocket ; logique pure dans `salon.ts`, messages dans `protocol.ts`, tests `test/salon.test.ts`) qui fait autorité : siège tiré du jeton de connexion, chaque joueur ne reçoit que `viewFor`, journal complet rejouable. Règles du salon (Vincent, 25/11) : le gérant ajoute des IA et lance ; pas de minuteur sauf 10 s pour une réaction ; expulsion à plus de 80 % des autres humains ; 10 min pour revenir après une déconnexion, puis IA ; chat libre effacé en fin de partie ; la partie garde sa version des règles ; pseudo + portrait, sans compte. Client (`app/client/src/online/`) : entrée `#/en-ligne`, page « Rejoindre la partie », salon d'attente (maquettes Claude Design), partie sur le même `Plateau` (piloté par une vue `V` ; contrôles locaux dans `solo`), retour au salon en fin de partie. Local : `cd app/server && npm run dev` (port 8787) + client (`VITE_SERVEUR`, défaut `http://127.0.0.1:8787`). Étape suivante : déployer (compte Cloudflare de Vincent, `wrangler login` puis `npm run deploy -w server` ; client sur Pages, adresses gratuites `*.workers.dev` / `*.pages.dev`). Reste : fenêtre factice pendant les réactions et compte à rebours à l'écran, état « Prêt », page de règles, EN.
 - **Chaudron et retouches du plateau (25/11, fusionnés)** : mon chaudron illustré (`Chaudron.tsx`, `chaudron.css` ; images `app/client/public/img/chaudron/`, découpées par `outils/decouper-chaudron.py` depuis `docs/da/plateau/chaudron/`) : ingrédients debout dedans, recette et bonus (Pierre, Eau de lune) épinglés devant ; animation du lancement d'une commande (fondu du tableau, recette épinglée, ingrédients qui sautent de la main, feu) et envol du contenu à la validation. Boutons d'action sur la banderole des cartes (`img/ruban.webp`), carrefour à deux boutons toujours visibles, barre du haut « Tour de X » + phase au-dessus des lunes. Un Chaudron ou un Génie de la donne de départ reste en main pour les humains (`keepStartBonus`, action `useBonus` ; UX de l'appli, pas une règle, empreinte inchangée).
 - **Animations d'attaque (25/11, fusionnées)** : flèche de visée, une animation par attaque d'après les storyboards de Vincent (Surchauffe, Souffle glacé : `AttaqueChaudron.tsx` ; Invisibilité : `AttaqueVol.tsx` ; Gobelin : `AttaqueGobelin.tsx`), défense de la cible et contre par Distraction (10 s chacun), éléments communs dans `DuelCommun.tsx`. Page de démonstration : `#anim` (`#anim/souffle`, `#anim/vol`, `#anim/gobelin`), avec un curseur pour figer un instant. Images : `docs/da/animations/`, découpées par `outils/decouper-attaques-chaudron.py`. La protection permanente (Flamme éternelle, Corneille) se pose comme une défense, contrable par Distraction (scénarios « protection permanente » de `#anim`). Reste sur l'ancien Duel : le renvoi de la pleine lune. Génie en bouteille : animation et choix dans `AnimGenie.tsx` (`#anim/genie`). Assistant stagiaire : `AnimStagiaire.tsx` (`#anim/stagiaire`), faces visibles du lanceur seulement.
@@ -59,7 +60,7 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 - **À faire** :
   - cartes encore incomplètes : noms des 35 Commandes provisoires (« Commande N », à changer dans regles.md) et fond provisoire ;
   - V2.3 pas encore essayée dans l'appli elle-même (Grimoire, Coffre fort, goule à 2 cartes, transmutation en Légendaire, Grand panier) ;
-  - à 2 joueurs, Ingénieuse et Glaneuse un peu basses (43–45 %).
+  - à 2 joueurs, Ingénieuse un peu basse (44 %) ; Nécromancien un peu haut à 3 joueurs (37 %).
 
 ## Fichiers
 
@@ -89,21 +90,21 @@ Les noms de rôles sont ceux de regles.md partout (Ingénieuse, Glaneuse, Voleur
 - Éviter les bonus qui poussent à garder des cartes au lieu de fabriquer (fin de partie monotone).
 - Cible d'équilibre : chaque rôle proche de la part équitable (50 / 33 / 25 / 20 % de victoires à 2 / 3 / 4 / 5 joueurs). Plus de cible de score moyen ni de points de bonus (Vincent, 21/11).
 
-## Rôles : équilibre mesuré (règles V2.3.2, 7 rôles ensemble, moteur de l'appli + IA v2, 3 000 parties, 2/3/4/5 j)
+## Rôles : équilibre mesuré (règles V2.4, 7 rôles ensemble, moteur de l'appli + IA v2, 3 000 parties, 2/3/4/5 j)
 
 Pouvoirs et bonus : voir `regles/regles.md`, section « Les rôles secrets ». Mesure : `node outils/roles.js 3000`. Historique des mesures : `regles/CHANGELOG.md`.
 
 | Rôle | % de victoire 2/3/4/5 j | État |
 |---|---|---|
-| Ingénieuse | 43/31/22/18 % | OK, un peu bas à 2 j |
-| Glaneuse | 45/30/25/18 % | OK, un peu bas à 2 j |
-| Voleur | 53/35/27/23 % | OK, en haut de la marge à 5 j |
-| Radine | 54/36/25/19 % | OK. L'IA du coffre est simple (range l'Item le moins utile, ne reprend que pour finir une commande) |
-| Archimage | 46/32/25/21 % | OK |
-| Alchimiste | 55/36/25/20 % | OK |
-| Nécromancien | 53/34/26/20 % | OK |
+| Ingénieuse | 44/30/21/18 % | OK, un peu bas à 2 j |
+| Glaneuse | 46/31/26/21 % | OK |
+| Voleur | 53/33/27/23 % | OK, en haut de la marge à 5 j |
+| Radine | 54/34/23/20 % | OK. L'IA du coffre est simple (range l'Item le moins utile, ne reprend que pour finir une commande) |
+| Archimage | 47/32/26/19 % | OK |
+| Alchimiste | 54/35/25/18 % | OK |
+| Nécromancien | 52/37/27/20 % | Un peu haut à 3 j (+4) |
 
-Score moyen 93/89/69/65 (bonus 23,1/22,5/10,4/10,1).
+Score moyen 90/86/67/64 (bonus 22,3/21,7/10,0/9,9).
 
 ## Méthode
 

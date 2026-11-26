@@ -5,7 +5,7 @@
 // d'avance : ce qui suit se compte depuis elle (D). Chaque élément animé porte data-t0 = l'instant où il apparaît,
 // ce qui permet à la page de démonstration de figer n'importe quel instant (prop `at`).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { DEF_FOR, type AttackKind, type Card, type SortCard, type SortKind } from '@potion/rules';
+import { DEF_FOR, type AttackKind, type BonusCard, type BonusKind, type Card, type SortCard, type SortKind } from '@potion/rules';
 import { Carte, type CardFace } from './Carte';
 import { avatarSrc } from './texts';
 import './attaque-chaudron.css';
@@ -33,6 +33,8 @@ export const AV_L = 720 - AV_GAP / 2 - AV, AV_R = 720 + AV_GAP / 2;
 
 export const HIDDEN: CardFace = { t: 'hidden' };
 export const sortFace = (k: SortKind): CardFace => ({ t: 'sort', k, id: 'sc-' + k } as SortCard);
+/** V2.4 : les protections permanentes sont des objets */
+export const objetFace = (k: BonusKind): CardFace => ({ t: 'bonus', k, id: 'sc-' + k } as BonusCard);
 
 /**
  * Le contre (Distraction) : après une défense jouée, l'attaquant a 10 s pour la contrer. La carte de défense se pose
@@ -193,7 +195,7 @@ export function CarteDefense({ k, faces: vuCible, defense, clock, askAt, D, Dd, 
   k: AttackKind; faces: boolean; defense: boolean; clock: number; askAt: number; D: number | null; Dd: number | null; Dc: number | null;
   outcome: ScOutcome; used: boolean; eteint: boolean; answer?: DuelAnswer; left: number | null;
   /** protection permanente de la cible, à la place de la défense de sa main */
-  perm?: SortKind;
+  perm?: BonusKind;
   /** où la carte va quand elle est jouée (décalage depuis sa place en bas, échelle, rotation) ; par défaut, à droite */
   pose?: { dx: number; dy: number; s: number; r: number };
 }) {
@@ -211,7 +213,7 @@ export function CarteDefense({ k, faces: vuCible, defense, clock, askAt, D, Dd, 
       style={pose ? { ['--def-dx' as string]: `${pose.dx}px`, ['--def-dy' as string]: `${pose.dy}px`, ['--def-s' as string]: pose.s, ['--def-r' as string]: `${pose.r}deg` } : undefined}>
       <div className={'sc-def-carte' + (left != null ? ' sc-def-clic' : '') + (burnAt != null && clock >= burnAt ? ' sc-def-brule' : '')}
         data-t0={burnAt ?? 0} onClick={left != null ? () => answer!.onAnswer(answer!.card.id) : undefined}>
-        <Carte face={perm ? sortFace(perm) : answer?.card ?? sortFace(DEF_FOR[k])} w={230} />
+        <Carte face={perm ? objetFace(perm) : answer?.card ?? sortFace(DEF_FOR[k])} w={230} />
       </div>
       {left != null && (
         <>

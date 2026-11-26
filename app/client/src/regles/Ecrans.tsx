@@ -396,7 +396,7 @@ function Sorts() {
               <span className="rg-contre"><Icon k="dc" size={18} color={SORT_FAM_COLOR.dc} sw={2.2} />parée par</span>
               <div className="rg-defs">
                 <Carte face={sort(DEF_FOR[a])} w={92} />
-                {perm && <Carte face={sort(perm)} w={92} />}
+                {perm && <Carte face={objet(perm)} w={92} />}
               </div>
             </div>
           );
@@ -407,7 +407,7 @@ function Sorts() {
           <ul className="rg-puces">
             <li><b style={{ color: SORT_FAM_COLOR.att }}>Attaque</b> ou <b style={{ color: SORT_FAM_COLOR.ut }}>utilitaire</b> : c'est votre sort du tour.</li>
             <li><b style={{ color: SORT_FAM_COLOR.dc }}>Défense en réaction</b> : montrez-la quand on vous vise. Elle ne compte pas.</li>
-            <li><b style={{ color: SORT_FAM_COLOR.dp }}>Défense permanente</b> : posée devant vous, pour toute la partie.</li>
+            <li><b>Protection permanente</b> : un objet posé devant vous, pour toute la partie.</li>
           </ul>
         </Bloc>
         <Bloc titre="Le contre">
@@ -449,7 +449,7 @@ function Lune() {
           <ul className="rg-puces">
             <li>Chacun tire <b>{pluriel(un, 'rôle', 'rôles')}</b> au hasard ({C.rolesPerPlayer[deux[0]]} à {deux.join(' et ')} joueurs) et le garde secret.</li>
             <li>Un <b>pouvoir</b> dès maintenant, un <b>bonus</b> à la fin. Utiliser son pouvoir peut vous trahir.</li>
-            <li>Les sorts joués pendant la pleine lune ont leur <b>effet de pleine lune</b>.</li>
+            <li>La pleine lune ne sert qu'à cela : les cartes n'ont pas d'effet de pleine lune.</li>
           </ul>
         </Bloc>
         <Bloc titre={<><img src={`/img/lune/${fin}.webp`} alt="" />Nouvelle lune : dernier tour</>} className="rg-nouvelle">
