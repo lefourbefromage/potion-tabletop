@@ -34,6 +34,10 @@ export type Etape = {
   suivant?: string;
   /** les adversaires jouent : petite bulle sans bouton, plateau non assombri */
   attente?: boolean;
+  /** plateau non assombri (bulle par-dessus une animation) */
+  sansVoile?: boolean;
+  /** les adversaires attendent (la réponse de Morgane à l'attaque est retenue pendant l'explication) */
+  bloqueIA?: boolean;
   /** état rangé en entrant dans l'étape */
   entree?: (G: GameState) => GameState;
   /** dernière étape : finir la partie ou retour à l'accueil */
@@ -248,22 +252,33 @@ export const ETAPES: Etape[] = [
   },
   {
     id: 'duel',
+    texte: () => <>Regardez bien…</>,
+    attente: true,
+    bloqueIA: true,
+    // l'animation attend la réponse de Morgane (« peut se défendre… ») : on s'arrête là pour expliquer
+    fini: ({ G }) => G.prompts[0]?.kind === 'react' && !!q('.sc-titre')?.textContent?.includes('peut se défendre'),
+  },
+  {
+    id: 'parade',
+    texte: ({ G }) => <>
+      {G.players[MORGANE].name} a une parade : elle joue un <b>{SORT_NAME.parchemin}</b>, la carte de défense contre le
+      {' '}{SORT_NAME.gobelin}. Votre attaque est annulée. Chaque attaque a sa <b>défense</b>, gardée en main et jouée quand on
+      est visé. En retour, <b>{SORT_NAME.distraction}</b> fait passer l'attaque malgré la défense. Les défenses permanentes
+      ({SORT_NAME.corneille}, {SORT_NAME.flamme}) se posent devant soi.
+    </>,
+    cible: () => qs('.sc .sc-avatar')[1] ?? null,
+    cote: 'bas',
+    sansVoile: true,
+    bloqueIA: true,
+    suivant: 'Voir la parade',
+  },
+  {
+    id: 'duel-fin',
     texte: () => <>Regardez bien… (cliquez sur l'animation pour la passer)</>,
     attente: true,
     permis: el => dans(el, '.sc-passe'),
     // fini quand l'animation de l'attaque (scène .sc du Duel) est terminée
     fini: ({ G, hold }) => !hold && !q('.sc') && G.events.some(e => e.type === 'blocked') && !G.prompts.length,
-  },
-  {
-    id: 'defense',
-    texte: ({ G }) => <>
-      {G.players[MORGANE].name} avait un <b>{SORT_NAME.parchemin}</b> : l'attaque est annulée. Chaque attaque a sa <b>défense</b>,
-      gardée en main et jouée quand on est visé. En retour, <b>{SORT_NAME.distraction}</b> fait passer l'attaque malgré la défense.
-      Les défenses permanentes ({SORT_NAME.corneille}, {SORT_NAME.flamme}) se posent devant soi.
-    </>,
-    cible: () => portrait(MORGANE),
-    cote: 'cote',
-    suivant: 'Suivant',
   },
   {
     id: 'brassage-2',

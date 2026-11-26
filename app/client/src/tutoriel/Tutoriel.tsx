@@ -47,14 +47,14 @@ export function Tutoriel() {
 
   // les adversaires jouent : coups imposés pendant le tutoriel, IA v2 ensuite
   useEffect(() => {
-    if (hold || G.step === 'over' || activeSeat(G) === MOI) return;
+    if (hold || G.step === 'over' || activeSeat(G) === MOI || etape?.bloqueIA) return;
     const t = setTimeout(() => {
       const seat = activeSeat(G);
       if (libre) { setG(bots.get(seat)!.step(G).state); return; }
       try { setG(applyAction(G, seat, coupScripte(G))); } catch (e) { if (!(e instanceof RuleError)) throw e; console.error(e); }
     }, VITESSE);
     return () => clearTimeout(t);
-  }, [G, hold, libre]);
+  }, [G, hold, libre, idx]);
 
   /** coups du joueur : pendant le tutoriel, seuls ceux de l'étape sont acceptés */
   function jouer(actions: Action[]) {
@@ -190,7 +190,7 @@ function Bulle({ etape, ctx, tic, onSuivant, onLibre }: { etape: Etape; ctx: Ctx
   // en quittant le tutoriel, le plateau réagit de nouveau partout
   useEffect(() => () => { brillent.current.forEach(e => e.removeAttribute('data-tuto-cible')); brillent.current = []; }, []);
 
-  const sombre = !etape.attente;
+  const sombre = !etape.attente && !etape.sansVoile;
   return (
     <>
       {sombre && (
