@@ -45,7 +45,7 @@ export function Fil({ seats, you, chat, kickVotes, onSay, onKick, repliable }: P
                   <img className="portrait-salon" src={portraitSrc(s.avatar)} alt="" />
                   <span className={'pastille' + (s.kind === 'human' && !s.online ? ' coupe' : '')} />
                   <span className="nom">{s.name}{s.seat === you ? ' (vous)' : ''}</span>
-                  <small>{s.kind === 'ai' ? 'IA' : s.online ? '' : 'déconnecté'}</small>
+                  <small>{s.kind === 'ai' ? 'IA' : s.online ? '' : s.standIn ? "déconnecté · l'IA joue" : 'déconnecté'}</small>
                   {peutVoter && (
                     <button type="button" onClick={() => onKick(s.seat)} title={`Plus de ${Math.round(KICK_RATIO * 100)} % des autres humains pour expulser (${humains} humain${humains > 1 ? 's' : ''} autre${humains > 1 ? 's' : ''})`}>
                       Expulser{votes ? ` (${votes})` : ''}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RuleError, activeSeat, randomStep, replay, type GameView } from '@potion/rules';
-import { KICK_RATIO, RECONNECT_MS, Salon } from '../src/salon';
+import { KICK_RATIO, RECONNECT_MS, STANDIN_MS, Salon } from '../src/salon';
 import type { ServerMsg } from '../src/protocol';
 
 function xorshift(seed: number) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -150,6 +150,40 @@ describe('salon : expulsion et déconnexion', () => {
     s.disconnect(jetons[1], T0 + 120_000);
     s.tick(T0 + 120_000 + RECONNECT_MS);
     expect(s.seats[1].kind).toBe('ai');
+  });
+
+  it("déconnexion : l'IA joue à sa place après 1 min, le joueur reprend la main s'il revient avant 10 min", () => {
+    const { s, jetons } = salonAvec(['A', 'B']);
+    s.start(jetons[0], T0);
+    const absent = s.G!.current;
+    s.disconnect(jetons[absent], T0);
+    s.tick(T0 + STANDIN_MS - 1000);
+    expect(s.advance(T0 + STANDIN_MS - 1000)).toBe(false); // son tour attend encore
+    s.tick(T0 + STANDIN_MS);
+    expect(s.seats[absent].kind).toBe('human');
+    const m = s.messageFor(1 - absent);
+    expect(m.t === 'partie' && m.seats[absent].standIn).toBe(true);
+    // il revient : c'est de nouveau à lui de jouer, l'IA ne joue plus
+    s.join('B', jetons[absent], T0 + STANDIN_MS);
+    const m2 = s.messageFor(absent);
+    expect(m2.t === 'partie' && m2.seats[absent].standIn).toBe(false);
+    expect(s.advance(T0 + STANDIN_MS)).toBe(false);
+    // nouvelle coupure : l'IA joue pour lui au bout de 1 min
+    const t1 = T0 + 5 * 60_000;
+    s.disconnect(jetons[absent], t1);
+    s.tick(t1 + STANDIN_MS);
+    expect(s.advance(t1 + STANDIN_MS)).toBe(true);
+    expect(s.log!.actions.at(-1)!.seat).toBe(absent);
+  });
+
+  it("déconnexion : après 10 min l'IA du relais garde définitivement le siège", () => {
+    const { s, jetons } = salonAvec(['A', 'B']);
+    s.start(jetons[0], T0);
+    s.disconnect(jetons[1], T0);
+    s.tick(T0 + STANDIN_MS);
+    s.tick(T0 + RECONNECT_MS);
+    expect(s.seats[1].kind).toBe('ai');
+    expect(() => s.join('B', jetons[1], T0 + RECONNECT_MS)).toThrow(RuleError);
   });
 
   it('en salon, un joueur qui part libère sa place', () => {

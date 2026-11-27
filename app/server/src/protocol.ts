@@ -16,7 +16,7 @@ export type ClientMsg =
   | { t: 'avatar'; avatar: number };
 
 /** avatar : index du portrait (0 à 9) */
-export type PublicSeat = { seat: number; name: string; kind: 'human' | 'ai'; online: boolean; avatar: number };
+export type PublicSeat = { seat: number; name: string; kind: 'human' | 'ai'; online: boolean; avatar: number; /** déconnecté, l'IA joue à sa place en attendant son retour */ standIn?: boolean };
 
 export type ServerMsg =
   | { t: 'joined'; seat: number; token: string }
