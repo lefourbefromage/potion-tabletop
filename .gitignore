@@ -18,3 +18,6 @@ outils/.cache/
 
 # Parties en ligne téléchargées (outils/parties-en-ligne.js)
 parties-en-ligne/
+
+# Clé des archives en ligne (outils/parties-en-ligne.js)
+outils/.cle-admin

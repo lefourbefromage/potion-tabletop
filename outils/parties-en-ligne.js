@@ -4,8 +4,8 @@
 // vérifier le journal et compter les coups (points, or, cartes, sorts, attaques), puis affiche un résumé : nombre, durée, joueurs, gagnants, rôles. Écrit aussi le tableau de bord
 // parties-en-ligne/tableau.html (modèle : outils/tableau-parties.html), à ouvrir dans le navigateur.
 //
-// Clé : variable d'environnement POTION_CLE_ADMIN (la même que « wrangler secret put CLE_ADMIN »), par ex. en PowerShell :
-//   $env:POTION_CLE_ADMIN = '…'; node outils/parties-en-ligne.js
+// Clé (la même que « wrangler secret put CLE_ADMIN ») : dans le fichier outils/.cle-admin (ignoré par git, une ligne),
+// ou dans la variable d'environnement POTION_CLE_ADMIN, qui passe avant le fichier.
 // Serveur : VITE_SERVEUR de app/client/.env.production, sauf --serveur (ex. http://127.0.0.1:8787 en local).
 'use strict';
 const fs = require('fs');
@@ -29,12 +29,20 @@ function serveur() {
   return m[1].trim().replace(/\/$/, '');
 }
 
+function lireCle() {
+  if (process.env.POTION_CLE_ADMIN) return process.env.POTION_CLE_ADMIN.trim();
+  const f = path.join(__dirname, '.cle-admin');
+  if (!fs.existsSync(f)) return null;
+  // PowerShell écrit parfois un BOM en tête de fichier
+  return fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').trim() || null;
+}
+
 async function telecharger(base, cle) {
   fs.mkdirSync(DOSSIER, { recursive: true });
   let depuis = 0, nouvelles = 0;
   for (;;) {
     const rep = await fetch(`${base}/api/parties?depuis=${depuis}&limite=100`, { headers: { Authorization: `Bearer ${cle}` } });
-    if (rep.status === 401) throw new Error('Clé refusée (POTION_CLE_ADMIN).');
+    if (rep.status === 401) throw new Error('Clé refusée : vérifier outils/.cle-admin (ou POTION_CLE_ADMIN).');
     if (rep.status === 404) throw new Error('Archives absentes sur ce serveur (base ARCHIVES ou secret CLE_ADMIN pas encore en place ?).');
     if (!rep.ok) throw new Error(`Serveur : ${rep.status} ${await rep.text()}`);
     const { parties } = await rep.json();
@@ -52,13 +60,13 @@ const duree = s => `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}
 const date = ms => new Date(ms).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 
 async function main() {
-  const cle = process.env.POTION_CLE_ADMIN;
+  const cle = lireCle();
   if (cle) {
     const base = serveur();
     const n = await telecharger(base, cle);
     console.log(`${base} : ${n} nouvelle(s) partie(s) téléchargée(s) dans parties-en-ligne/`);
   } else {
-    console.log('POTION_CLE_ADMIN absente : pas de téléchargement, résumé des parties déjà dans parties-en-ligne/.');
+    console.log('Pas de clé (outils/.cle-admin ou POTION_CLE_ADMIN) : pas de téléchargement, résumé des parties déjà dans parties-en-ligne/.');
   }
 
   const depuisTxt = option('--depuis');
