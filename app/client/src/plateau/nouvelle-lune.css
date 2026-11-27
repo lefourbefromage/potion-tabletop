@@ -1,0 +1,81 @@
+/* Annonce de la nouvelle lune (dernier tour) : voile, étoiles, fumée, brume qui dérive, lune noire,
+   sablier de la décoction qui part en fumée. D'après la maquette du 27/11. Scène 1440 × 900 (dans .planches). */
+.nl { position: absolute; inset: 0; z-index: 60; overflow: hidden; color: var(--parchemin); font-family: var(--texte); }
+.nl.sortie { animation: nl-sortie .6s ease-in forwards; pointer-events: none; }
+.nl-voile { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, rgba(14,22,48,.78), rgba(3,5,12,.94) 70%);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; animation: nl-fondu .9s ease-out forwards; }
+
+.nl-etoiles { position: absolute; inset: 0; opacity: 0; animation: nl-fondu 1.6s .4s ease-out forwards; }
+.nl-etoiles i { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px rgba(255,255,255,.6); animation: nl-scintille 3s ease-in-out infinite; }
+
+.nl-fumee { position: absolute; inset: 0; pointer-events: none; }
+.nl-fumee span { position: absolute; bottom: -260px; width: 620px; height: 420px; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(150,160,200,.34), rgba(110,120,170,.12) 45%, transparent 70%);
+  filter: blur(28px); opacity: 0; animation: nl-monte 7s ease-out forwards, nl-derive 9s ease-in-out infinite alternate; }
+.nl-fumee.avant span { background: radial-gradient(ellipse, rgba(190,200,235,.28), rgba(120,130,180,.10) 45%, transparent 70%); }
+
+/* brume : bruit SVG en tuile raccordable qui défile horizontalement */
+.nl-brume { position: absolute; left: 0; right: 0; pointer-events: none; opacity: 0; background-repeat: repeat-x; background-size: 1200px 100%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+          mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent); }
+.nl-brume.b1 { top: 180px; height: 520px; animation: nl-brume 2.5s .6s ease-out forwards, nl-file 70s linear infinite; }
+.nl-brume.b2 { top: 420px; height: 480px; animation: nl-brume 2.5s 1s ease-out forwards, nl-file-inverse 45s linear infinite; }
+.nl-brume.b3 { top: 560px; height: 380px; animation: nl-brume-avant 2.5s 1.4s ease-out forwards, nl-file 32s linear infinite; }
+
+.nl-lune { position: absolute; left: 50%; top: 70px; width: 230px; height: 230px; margin-left: -115px;
+  opacity: 0; transform: translateY(160px) scale(.85); animation: nl-leve 2.2s .5s cubic-bezier(.2,.8,.2,1) forwards; }
+.nl-halo { position: absolute; inset: -90px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(227,194,126,0) 38%, rgba(227,194,126,.22) 46%, rgba(160,170,230,.12) 58%, transparent 72%);
+  animation: nl-pulse 4s 2.7s ease-in-out infinite; }
+.nl-lune svg { position: relative; width: 100%; height: 100%; overflow: visible; }
+
+.nl-textes { position: absolute; left: 0; right: 0; top: 330px; text-align: center; }
+.nl-surtitre { font: 20px var(--titre); letter-spacing: 3px; text-transform: uppercase; color: var(--or); opacity: .85; }
+.nl h1 { margin: 6px 0 0; font: 400 72px/1 var(--titre); color: var(--parchemin); text-shadow: 0 0 30px rgba(160,170,240,.45), 0 4px 0 rgba(0,0,0,.4); }
+.nl-apparait { opacity: 0; transform: translateY(14px); animation: nl-apparait .8s ease-out forwards; }
+
+.nl-decoction { position: relative; height: 130px; margin-top: 6px; }
+.nl-sablier { position: absolute; left: 50%; top: 10px; width: 84px; margin-left: -42px; opacity: 0;
+  animation: nl-fondu .5s 2.3s ease-out forwards, nl-sablier-part 1.2s 3.2s ease-in forwards; }
+.nl-sablier .grain { animation: nl-grains 1s 2.3s linear infinite; }
+.nl-poussiere { position: absolute; left: 50%; top: 60px; }
+.nl-poussiere b { position: absolute; width: 8px; height: 8px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #fff3d0, rgba(227,194,126,.6) 50%, transparent 70%); animation: nl-envol 1.6s ease-out forwards; }
+.nl-cle { position: absolute; left: 0; right: 0; top: 0; font: 46px/1.15 var(--titre); color: var(--or);
+  text-shadow: 0 0 22px rgba(227,194,126,.45); opacity: 0; filter: blur(8px); animation: nl-net 1s 3.6s ease-out forwards; }
+
+.nl-points { display: flex; justify-content: center; gap: 26px; margin-top: 18px; }
+.nl-point { width: 290px; padding: 16px 18px 18px; box-sizing: border-box; border-radius: 14px; background: rgba(14,22,38,.72);
+  border: 1px solid rgba(227,194,126,.35); font-size: 18px; line-height: 1.35; text-align: left; display: flex; gap: 14px; align-items: flex-start; }
+.nl-point svg { flex: none; width: 44px; height: 44px; }
+.nl-point b { color: var(--or); font-weight: 700; }
+
+.nl-pied { position: absolute; left: 0; right: 0; bottom: 56px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.planches .nl-continuer { width: 320px; height: 70px; font-size: 30px; padding: 0 60px 8px; transition: transform .15s, filter .15s; }
+.planches .nl-continuer:hover { transform: scale(1.04); filter: drop-shadow(0 6px 4px rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(255,226,140,.9)) brightness(1.05); }
+.nl-case { display: flex; align-items: center; gap: 10px; font-size: 17px; color: rgba(241,232,212,.8); cursor: pointer; user-select: none; }
+.nl-case input { appearance: none; width: 20px; height: 20px; margin: 0; border-radius: 5px; border: 1.5px solid var(--or); background: rgba(14,22,38,.8); display: grid; place-items: center; cursor: pointer; }
+.nl-case input:checked::after { content: '✓'; color: var(--or); font: 700 15px/1 var(--texte); }
+
+@keyframes nl-fondu { to { opacity: 1; } }
+@keyframes nl-brume { to { opacity: .5; } }
+@keyframes nl-brume-avant { to { opacity: .3; } }
+@keyframes nl-file { from { background-position-x: 0; } to { background-position-x: 1200px; } }
+@keyframes nl-file-inverse { from { background-position-x: 0; } to { background-position-x: -1200px; } }
+@keyframes nl-scintille { 50% { opacity: .25; } }
+@keyframes nl-monte { 0% { opacity: 0; transform: translateY(0) scale(.7); } 30% { opacity: 1; } 100% { opacity: .75; transform: translateY(-420px) scale(1.25); } }
+@keyframes nl-derive { from { margin-left: -60px; } to { margin-left: 60px; } }
+@keyframes nl-leve { to { opacity: 1; transform: none; } }
+@keyframes nl-pulse { 50% { transform: scale(1.06); opacity: .75; } }
+@keyframes nl-apparait { to { opacity: 1; transform: none; } }
+@keyframes nl-sablier-part { 0% { opacity: 1; transform: none; filter: blur(0); } 25% { transform: rotate(-8deg) scale(1.05); }
+  100% { opacity: 0; transform: translateY(-60px) scale(1.5) rotate(10deg); filter: blur(14px); } }
+@keyframes nl-grains { from { transform: translateY(0); } to { transform: translateY(10px); } }
+@keyframes nl-envol { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.4); } }
+@keyframes nl-net { to { opacity: 1; filter: none; } }
+@keyframes nl-sortie { to { opacity: 0; filter: blur(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .nl *, .nl { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .nl-sablier, .nl-poussiere { display: none; }
+}

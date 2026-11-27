@@ -1,4 +1,4 @@
-// Page de démonstration des animations d'attaque (#anim, #anim/souffle, #anim/vol, #anim/gobelin) : rejoue l'animation
+// Page de démonstration des animations d'attaque (#anim, #anim/souffle, #anim/vol, #anim/gobelin ; #anim/nouvelle-lune : annonce du dernier tour) : rejoue l'animation
 // sur un plateau vide, pour les régler une par une sans monter une partie. Curseur « instant » : fige l'animation.
 // Vu par la cible : c'est vous qui cliquez (ou non) sur la défense ; vu par l'attaquant : c'est vous qui contrez.
 import { useEffect, useState } from 'react';
@@ -9,6 +9,7 @@ import { AttaqueGobelin, finGobelin } from './AttaqueGobelin';
 import { TC, minDecision, type Contre, type DuelAnswer, type ScOutcome } from './DuelCommun';
 import { AnimGenie, TGe, type GenieChoix } from './AnimGenie';
 import { AnimStagiaire, TSt } from './AnimStagiaire';
+import { NouvelleLune } from './NouvelleLune';
 import './plateau.css';
 
 const W = 1440, H = 900;
@@ -29,6 +30,31 @@ const PERM: Partial<Record<Kind, BonusKind>> = { souffle: 'flamme', invisibilite
 const ATTAQUES: Record<Kind, string> = { surchauffe: 'Surchauffe', souffle: 'Souffle glacé', invisibilite: 'Invisibilité (vol)', gobelin: 'Gobelin', genie: 'Génie en bouteille', stagiaire: 'Assistant stagiaire' };
 const ATTENTE = 2500;  // celui qu'on ne joue pas « réfléchit » ce temps-là
 const ATTENTE_CONTRE = 2000;
+
+/** #anim/nouvelle-lune : l'annonce du dernier tour sur le plateau vide (Rejouer pour la revoir). */
+export function DemoNouvelleLune() {
+  const [run, setRun] = useState(0);
+  const [ouverte, setOuverte] = useState(true);
+  const [msg, setMsg] = useState('');
+  const [scale, setScale] = useState(() => Math.min(window.innerWidth / W, window.innerHeight / H));
+  useEffect(() => {
+    const f = () => setScale(Math.min(window.innerWidth / W, window.innerHeight / H));
+    window.addEventListener('resize', f); return () => window.removeEventListener('resize', f);
+  }, []);
+  return (
+    <div className="scene">
+      <div className="scene-cadre" style={{ width: W * scale, height: H * scale }}>
+        <div className="planches" style={{ transform: `scale(${scale})` }}>
+          {ouverte && <NouvelleLune key={run} phase={8} onClose={c => { setOuverte(false); setMsg(c ? 'fermée, « Ne plus montrer » coché (non enregistré ici)' : 'fermée'); }} />}
+          <div style={{ position: 'absolute', left: 16, top: 16, zIndex: 100, display: 'flex', gap: 12, alignItems: 'center', background: 'rgba(14,19,32,.92)', padding: '8px 12px', borderRadius: 10, color: '#E3C27E' }}>
+            <button type="button" className="btn clair" onClick={() => { setOuverte(true); setMsg(''); setRun(r => r + 1); }}>Rejouer</button>
+            <small>{msg}</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function DemoAnim() {
   const [run, setRun] = useState(0);

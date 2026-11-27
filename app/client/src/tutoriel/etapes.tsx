@@ -79,6 +79,9 @@ const cmd1 = (G: GameState) => commandeAuTableau(G, RECETTE_1);
 const cmd2 = (G: GameState) => commandeAuTableau(G, RECETTE_2);
 const sansPoint = (s: string) => s.replace(/\.$/, '');
 
+/** la fenêtre du rôle a-t-elle été affichée pendant l'étape « pleine lune » ? (remis à zéro en entrant dans l'étape) */
+let roleVu = false;
+
 export const ETAPES: Etape[] = [
   {
     id: 'bienvenue',
@@ -325,7 +328,12 @@ export const ETAPES: Etape[] = [
     ensemble: true,
     cote: 'cote',
     permis: el => dans(el, '.pleine-lune') && bouton(el, 'Garder le secret'),
-    fini: ({ G }) => G.phase === G.config.fullMoon && !q('.pleine-lune'),
+    // la fenêtre du rôle attend la fin des animations : l'étape finit une fois qu'elle a été vue puis fermée
+    entree: g => { roleVu = false; return g; },
+    fini: ({ G }) => {
+      if (q('.pleine-lune')) roleVu = true;
+      return G.phase === G.config.fullMoon && roleVu && !q('.pleine-lune');
+    },
   },
   {
     id: 'larcin',
