@@ -5,6 +5,7 @@ import { DemoAnim, DemoNouvelleLune } from './plateau/DemoAnim';
 import { EnLigne } from './online/EnLigne';
 import { EntreeEnLigne } from './online/EntreeEnLigne';
 import { Musique } from './Musique';
+import { Mobile } from './Mobile';
 import { Entree } from './Entree';
 import { Tutoriel } from './tutoriel/Tutoriel';
 import { Regles } from './regles/Regles';
@@ -14,7 +15,7 @@ const SALON = '#/salon/';
 
 // Adresse (#) : #anim… page de démonstration des animations ; #/en-ligne : entrée du jeu en ligne ; #/salon/<id> : jeu en ligne ;
 // #/solo : partie locale (formulaire, plateau, statistiques) ; sinon la page d'entrée (jouer en ligne / seul, code d'invitation).
-// La musique d'ambiance (Musique) reste sur toutes les pages.
+// Le lecteur de musique (Musique) reste sur toutes les pages, sauf sur écran tactile (il recouvrait le plateau) ; sur le plateau, bouton son dans la barre du haut.
 function Racine() {
   const [h, setH] = useState(location.hash);
   useEffect(() => {
@@ -35,6 +36,7 @@ function Racine() {
 createRoot(document.getElementById('root')!).render(
   <>
     <Racine />
-    <Musique />
+    {!window.matchMedia('(pointer: coarse)').matches && <Musique />}
+    <Mobile />
   </>,
 );

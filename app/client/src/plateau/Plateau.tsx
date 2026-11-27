@@ -19,6 +19,7 @@ import { FioleCommandes } from './FioleCommandes';
 import { FlecheAttaque } from './Fleche';
 import { NL_CACHER, NouvelleLune } from './NouvelleLune';
 import { FAM_COLOR, SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, type SortFam } from './texts';
+import { useMusique } from '../Musique';
 import './plateau.css';
 import './chaudron.css';
 
@@ -130,6 +131,7 @@ export function Plateau(props: PlateauProps) {
   const me = V.players[viewer];
   const hand = me.hand ?? [];
   const scale = useStageScale();
+  const musique = useMusique();
   const stageRef = useRef<HTMLDivElement>(null);
 
   // ---- état local de l'interface ----
@@ -544,6 +546,10 @@ export function Plateau(props: PlateauProps) {
               {solo && <button type="button" className="icone-btn" onClick={solo.onUndo} title="Annuler (revient à la dernière action d'un humain)" aria-label="Annuler"><Icon k="undo" color="#E3C27E" /></button>}
               <button type="button" className={'icone-btn' + (journal ? ' on' : '')} onClick={() => { setJournal(!journal); writePref('potion.journal', !journal); }} title="Journal" aria-label="Journal des actions"><Icon k="log" color="#E3C27E" /></button>
               {solo && <button type="button" className={'icone-btn' + (settings ? ' on' : '')} onClick={() => setSettings(!settings)} title="Réglages de la partie" aria-label="Réglages"><Icon k="gear" color="#E3C27E" /></button>}
+              <button type="button" className="icone-btn" onClick={musique.basculer} disabled={musique.erreur}
+                title={musique.joue ? 'Couper la musique' : 'Mettre la musique'} aria-label={musique.joue ? 'Couper la musique' : 'Mettre la musique'} aria-pressed={!musique.joue}>
+                <Icon k={musique.joue ? 'son' : 'muet'} color="#E3C27E" />
+              </button>
             </div>
           </header>
 
