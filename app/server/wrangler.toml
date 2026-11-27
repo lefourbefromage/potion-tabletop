@@ -11,3 +11,16 @@ class_name = "Partie"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Partie"]
+
+# Archives des parties terminées (D1, plan gratuit). Mise en place, une fois, depuis app/server :
+#   npx wrangler d1 create potion-archives                                 -> recopier ici le database_id affiché
+#   npx wrangler d1 execute potion-archives --remote --file=schema.sql     -> crée la table
+#   npx wrangler secret put CLE_ADMIN                                      -> clé qui ouvre GET /api/parties
+[[d1_databases]]
+binding = "ARCHIVES"
+database_name = "potion-archives"
+database_id = "A_REMPLIR_APRES_wrangler_d1_create"
+
+# Journaux du Worker (erreurs du serveur) dans le tableau de bord Cloudflare
+[observability]
+enabled = true

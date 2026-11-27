@@ -2,12 +2,18 @@
 // Routes :
 //   POST /api/salons            -> { id } : crée un identifiant de salon (le salon existe dès la première connexion)
 //   GET  /api/salons/:id/ws     -> WebSocket (protocole dans protocol.ts)
+//   GET  /api/parties           -> parties terminées archivées (D1), réservé : en-tête « Authorization: Bearer <CLE_ADMIN> »
+//                                  ?depuis=<ms> (fin après cette heure, exclue), ?limite=<n> (100 au plus), plus anciennes d'abord
 import { RuleError } from '@potion/rules';
-import { Salon, type SalonSnapshot } from './salon';
+import { Salon, type PartieArchivee, type SalonSnapshot } from './salon';
 import type { ClientMsg, ServerMsg } from './protocol';
 
 export interface Env {
   SALON: DurableObjectNamespace;
+  /** base des parties terminées (schema.sql) ; sans elle, rien n'est archivé */
+  ARCHIVES?: D1Database;
+  /** secret (wrangler secret put CLE_ADMIN) qui ouvre GET /api/parties ; sans lui, l'adresse n'existe pas */
+  CLE_ADMIN?: string;
 }
 
 const CORS = {
@@ -30,6 +36,7 @@ export default {
     if (url.pathname === '/api/salons' && req.method === 'POST') {
       return Response.json({ id: newSalonId() }, { headers: CORS });
     }
+    if (url.pathname === '/api/parties' && req.method === 'GET') return listeParties(req, url, env);
     const m = url.pathname.match(/^\/api\/salons\/([a-z0-9]{8})\/ws$/);
     if (m && req.headers.get('Upgrade') === 'websocket') {
       if (!ID.test(m[1])) return new Response('Salon inconnu', { status: 404, headers: CORS });
@@ -42,13 +49,35 @@ export default {
   },
 };
 
+async function listeParties(req: Request, url: URL, env: Env): Promise<Response> {
+  if (!env.CLE_ADMIN || !env.ARCHIVES) return new Response('Introuvable', { status: 404 });
+  if (req.headers.get('Authorization') !== `Bearer ${env.CLE_ADMIN}`) return new Response('Refusé', { status: 401 });
+  const depuis = Number(url.searchParams.get('depuis') ?? 0) || 0;
+  const limite = Math.min(100, Math.max(1, Number(url.searchParams.get('limite') ?? 100) || 100));
+  const { results } = await env.ARCHIVES
+    .prepare('SELECT partie FROM parties WHERE fin > ? ORDER BY fin LIMIT ?')
+    .bind(depuis, limite)
+    .all<{ partie: string }>();
+  const parties = results.map(r => JSON.parse(r.partie) as PartieArchivee);
+  return Response.json({ parties });
+}
+
+/** Écrit une partie terminée dans D1 (une seconde écriture de la même partie est ignorée). */
+async function archiver(db: D1Database, a: PartieArchivee): Promise<void> {
+  const gagnants = (a.log.result ?? []).filter(r => r.win).map(r => r.name).join(', ');
+  await db
+    .prepare(`INSERT OR IGNORE INTO parties (id, salon, debut, fin, duree_s, version, joueurs, humains, gagnants, partie)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(a.id, a.salon, a.startedAt, a.endedAt, a.durationS, a.rulesVersion, a.players, a.humans, gagnants, JSON.stringify(a))
+    .run();
+}
+
 type Att = { token: string | null };
 
 export class Partie {
   private room: Salon | null = null;
 
   constructor(private ctx: DurableObjectState, private env: Env) {
-    void env;
     ctx.blockConcurrencyWhile(async () => {
       const snap = await ctx.storage.get<SalonSnapshot>('salon');
       if (snap) this.room = Salon.restore(snap);
@@ -124,6 +153,11 @@ export class Partie {
   private async changed(): Promise<void> {
     const room = this.room;
     if (!room) return;
+    if (room.archive && this.env.ARCHIVES) {
+      // en cas d'échec, la partie reste en attente dans la sauvegarde et sera réécrite au prochain changement
+      try { await archiver(this.env.ARCHIVES, room.archive); room.archive = null; }
+      catch (e) { console.error('archivage de la partie', e); }
+    }
     await this.ctx.storage.put('salon', room.snapshot());
     for (const ws of this.ctx.getWebSockets()) {
       const att = (ws.deserializeAttachment() ?? { token: null }) as Att;

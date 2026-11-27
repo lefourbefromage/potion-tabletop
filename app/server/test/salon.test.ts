@@ -227,6 +227,43 @@ describe('après la partie', () => {
   });
 });
 
+describe('archive de la partie', () => {
+  it('à la fin : durée, sièges (humain remplacé par l’IA compris), journal rejouable ; survit à la sauvegarde', () => {
+    const { s, jetons } = salonAvec(['A', 'B'], 1);
+    s.start(jetons[0], T0);
+    expect(s.archive).toBeNull();
+    s.disconnect(jetons[1], T0);
+    const rnd = xorshift(9);
+    let t = T0;
+    let n = 0;
+    while (s.state === 'playing' && n++ < 20000) {
+      t += 1000;
+      s.tick(t);
+      if (s.advance(t)) continue;
+      if (s.state !== 'playing') break;
+      s.act(jetons[activeSeat(s.G!)], randomStep(s.G!, rnd).action, t);
+    }
+    expect(s.state).toBe('over');
+    const a = Salon.restore(JSON.parse(JSON.stringify(s.snapshot()))).archive!;
+    expect(a.id).toBe(`test0001-${T0}`);
+    expect(a.startedAt).toBe(T0);
+    expect(a.endedAt).toBe(t);
+    expect(a.durationS).toBe(Math.round((t - T0) / 1000));
+    expect(a.players).toBe(3);
+    expect(a.humans).toBe(2);
+    expect(a.seats).toEqual([
+      { name: 'A', kind: 'human', endedAs: 'human' },
+      { name: 'B', kind: 'human', endedAs: 'ai' },
+      { name: s.seats[2].name, kind: 'ai', endedAs: 'ai' },
+    ]);
+    expect(replay(a.log).result).toEqual(a.log.result);
+    s.backToLobby(jetons[0]);
+    expect(s.archive).not.toBeNull(); // reste en attente tant que le serveur ne l'a pas écrite
+    s.start(jetons[0], t);
+    expect(s.startedAt).toBe(t);
+  });
+});
+
 describe('portrait', () => {
   it('choisi en entrant, modifiable ensuite ; un index hors liste revient au premier', () => {
     const s = new Salon('test0002', xorshift(5));
