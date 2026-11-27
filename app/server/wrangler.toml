@@ -19,7 +19,7 @@ new_sqlite_classes = ["Partie"]
 [[d1_databases]]
 binding = "ARCHIVES"
 database_name = "potion-archives"
-database_id = "A_REMPLIR_APRES_wrangler_d1_create"
+database_id = "77f549fb-700c-46f0-a0dc-0da47e00fc1e"
 
 # Journaux du Worker (erreurs du serveur) dans le tableau de bord Cloudflare
 [observability]
