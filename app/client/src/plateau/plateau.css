@@ -79,7 +79,7 @@
 .portrait-rond { position: absolute; left: 6px; top: 0; width: 84px; height: 84px; box-sizing: border-box; border-radius: 50%; border: 4px solid var(--parchemin); overflow: hidden; background: var(--nuit-2); box-shadow: 0 0 0 3px var(--nuit-2), 0 4px 0 rgba(0,0,0,.35); }
 .portrait-rond.actif { border-color: var(--or); box-shadow: 0 0 0 3px var(--nuit-2), 0 0 30px 8px rgba(227,194,126,.7); }
 .portrait-rond img { width: 100%; height: 100%; object-fit: cover; }
-.plaque { position: absolute; left: -12px; top: 70px; width: 120px; height: 40px; display: flex; align-items: center; justify-content: center; padding: 0 14px 3px; box-sizing: border-box; font-family: var(--titre); font-size: 19px; color: var(--encre); background: url(/img/bouton.webp) center / 100% 100% no-repeat; white-space: nowrap; overflow: hidden; }
+.plaque { position: absolute; left: -27px; top: 72px; width: 150px; height: 34px; display: flex; align-items: center; justify-content: center; padding: 0 26px 4px; box-sizing: border-box; font-family: var(--titre); font-size: 18px; color: var(--encre); background: url(/img/ruban.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); white-space: nowrap; overflow: hidden; }
 .fiole, .piece { position: absolute; display: flex; justify-content: center; }
 .fiole img, .piece img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .fiole b, .piece b { position: relative; font-family: var(--titre); font-weight: 400; }

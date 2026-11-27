@@ -17,6 +17,7 @@ import { Stagiaire } from './AnimStagiaire';
 import { VignettePerm } from './VignettePerm';
 import { FioleCommandes } from './FioleCommandes';
 import { FlecheAttaque } from './Fleche';
+import { NL_CACHER, NouvelleLune } from './NouvelleLune';
 import { FAM_COLOR, SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, type SortFam } from './texts';
 import './plateau.css';
 import './chaudron.css';
@@ -480,20 +481,44 @@ export function Plateau(props: PlateauProps) {
 
   // rôle révélé à la pleine lune (une fois par joueur vu)
   const roleKey = `${viewer}:${me.roles?.join('+')}`;
-  const revealRole = !!me.roles?.length && !over && !seenRoles.includes(roleKey) && V.phase >= C.fullMoon && !market;
   // les IA attendent pendant une animation d'attaque, et tant que la révélation du rôle est affichée
   // (sinon elles jouent, et attaquent, derrière la fenêtre)
   const [duelHold, setDuelHold] = useState(false);
   const [genieHold, setGenieHold] = useState(false);
   const [stagHold, setStagHold] = useState(false);
-  useEffect(() => { props.onHold?.(duelHold || genieHold || stagHold || revealRole); }, [duelHold, genieHold, stagHold, revealRole]);
+  // les fenêtres plein écran (rôle, nouvelle lune) attendent la fin des animations en cours (attaque, Génie, Stagiaire,
+  // chaudron), et un court instant de calme : une animation démarre un rendu après le changement d'état qui la cause
+  const anime = duelHold || genieHold || stagHold || !!launch;
+  const roleAVoir = !!me.roles?.length && !over && !seenRoles.includes(roleKey) && V.phase >= C.fullMoon && !market;
+  // annonce du dernier tour (nouvelle lune) : une fois par partie, sauf « Ne plus montrer »
+  const [nlCachee, setNlCachee] = useState(() => readPref(NL_CACHER));
+  const [nlVue, setNlVue] = useState(false);
+  const derniereLune = V.phase === C.phases;
+  useEffect(() => { if (!derniereLune) setNlVue(false); }, [derniereLune]);
+  const nlAVoir = derniereLune && !over && !nlVue && !nlCachee;
+  // calme : aucune animation depuis 400 ms pour cette fenêtre à venir (une nouvelle fenêtre repart de zéro, dès le rendu)
+  const aVoir = roleAVoir ? 'role:' + roleKey : nlAVoir ? 'nl' : '';
+  const [calmePour, setCalmePour] = useState('');
+  useEffect(() => {
+    if (anime || !aVoir) { setCalmePour(''); return; }
+    const t = setTimeout(() => setCalmePour(aVoir), 400);
+    return () => clearTimeout(t);
+  }, [anime, aVoir]);
+  const calme = !anime && !!aVoir && calmePour === aVoir;
+  const revealRole = roleAVoir && calme;
+  const nouvelleLune = nlAVoir && !roleAVoir && calme;
+  // une fenêtre plein écran (rôle, nouvelle lune) cache le reste
+  const modal = revealRole || nouvelleLune;
+  // une fenêtre à venir retient aussi les IA, pendant qu'elle attend la fin des animations
+  const attente = duelHold || genieHold || stagHold || roleAVoir || nlAVoir;
+  useEffect(() => { props.onHold?.(attente); }, [attente]);
   // la révélation passe avant la défausse de fin de tour
-  const discardBar = discardPrompt && !revealRole;
+  const discardBar = discardPrompt && !modal;
   // début de tour : popup du carrefour (forêt = piocher, village = marché), sauf si on l'a fermée pour ce tour
   const turnKey = `${V.phase}-${V.turnInRound}-${V.current}`;
-  const carrefour = myTurn && V.step === 'main' && !revealRole && !myPrompt && carrefourFerme !== turnKey;
+  const carrefour = myTurn && V.step === 'main' && !modal && !myPrompt && carrefourFerme !== turnKey;
   const drawLabel = `${C.draw + (glaneuse ? C.roles.glaneuseExtraDraw : 0)} Items${(glaneuse ? C.roles.glaneuseDrawSorts : 1) ? ' + 1 sort' : ''}`;
-  const backdrop = (market || !!discardBar || carrefour) && !revealRole;
+  const backdrop = (market || !!discardBar || carrefour) && !modal;
 
   return (
     <div className="scene">
@@ -692,7 +717,7 @@ export function Plateau(props: PlateauProps) {
           })}
 
           {/* ===== Invite ===== */}
-          {(props.error || (hint && !carrefour)) && !revealRole && (
+          {(props.error || (hint && !carrefour)) && !modal && (
             <div className="invite">
               {props.error ? <span className="erreur">{props.error}</span> : hint && <span style={{ borderColor: hint.col }}>{hint.text}</span>}
             </div>
@@ -758,7 +783,7 @@ export function Plateau(props: PlateauProps) {
 
           {/* ===== Boutons d'action ===== */}
           <div className={'actions-btns' + (backdrop && !carrefour ? ' dessus' : '')}>
-            {myPrompt?.kind === 'larcin' && !revealRole && <button type="button" className="bouton" onClick={() => act({ type: 'larcin' })}>Ne rien prendre</button>}
+            {myPrompt?.kind === 'larcin' && !modal && <button type="button" className="bouton" onClick={() => act({ type: 'larcin' })}>Ne rien prendre</button>}
             {myTurn && V.step === 'main' && <>
               <button type="button" className="bouton" onClick={() => act({ type: 'draw' })}>Piocher <small>{drawLabel}</small></button>
               <button type="button" className="bouton" disabled={!shopsOpen(V) || noGold} title={noGold ? 'Vous n’avez pas d’or' : undefined} onClick={() => act({ type: 'market' })}>Aller au marché{noGold && shopsOpen(V) ? <small>pas d’or</small> : null}</button>
@@ -796,7 +821,7 @@ export function Plateau(props: PlateauProps) {
             </div>
           )}
 
-          {attackMode && !revealRole && <FlecheAttaque from={arrowFrom} stage={stageRef} scale={scale} />}
+          {attackMode && !modal && <FlecheAttaque from={arrowFrom} stage={stageRef} scale={scale} />}
 
           {/* ===== Fenêtres ===== */}
           <Dialogs
@@ -812,8 +837,12 @@ export function Plateau(props: PlateauProps) {
           {/* Assistant stagiaire : animation et choix des cartes ; le Génie éventuellement gardé attend la fin */}
           <Stagiaire V={V} viewer={viewer} act={act} onHold={setStagHold} />
           <Genie V={V} viewer={viewer} act={act} onHold={setGenieHold} busy={stagHold} />
+          {nouvelleLune && <NouvelleLune phase={C.phases} onClose={cacher => {
+            setNlVue(true);
+            if (cacher) { setNlCachee(true); writePref(NL_CACHER, true); }
+          }} />}
 
-          {spell?.k === 'fouille' && !revealRole && (
+          {spell?.k === 'fouille' && !modal && (
             <div className="popover defausse-vue" role="dialog" aria-label="Fouille" onClick={e => e.stopPropagation()}>
               <div className="popover-tete">
                 <b>{archiCard ? 'Sort gratuit de l\'Archimage · ' : ''}Fouille : prenez {fouilleMax === 1 ? '1 carte' : '1 ou 2 cartes'} de la défausse</b>

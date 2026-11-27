@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { useEffect, useState } from 'react';
 import { App } from './App';
-import { DemoAnim } from './plateau/DemoAnim';
+import { DemoAnim, DemoNouvelleLune } from './plateau/DemoAnim';
 import { EnLigne } from './online/EnLigne';
 import { EntreeEnLigne } from './online/EntreeEnLigne';
 import { Musique } from './Musique';
@@ -22,6 +22,7 @@ function Racine() {
     window.addEventListener('hashchange', f);
     return () => window.removeEventListener('hashchange', f);
   }, []);
+  if (h === '#anim/nouvelle-lune') return <DemoNouvelleLune />;
   if (h.startsWith('#anim')) return <DemoAnim />;
   if (h === '#/regles') return <Regles />;
   if (h === '#/en-ligne') return <EntreeEnLigne />;
