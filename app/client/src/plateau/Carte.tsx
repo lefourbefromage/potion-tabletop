@@ -1,7 +1,7 @@
 // Carte du design : 150 × 210 px à l'échelle 1, réduite ou agrandie selon `w`.
 // Toutes les cartes sont les images finies de docs/da/<série>/rendu/ (version FR, copiées par outils/cartes-appli.py),
 // texte et prix d'achat compris. La pastille de prix ne s'affiche que si le prix réel diffère du prix imprimé.
-import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BONUS_NAME, FAM_NAME, ROLE_NAME, SORT_NAME, type BonusKind, type Card, type Command, type RoleId } from '@potion/rules';
 import { Icon } from './Icon';
@@ -79,12 +79,44 @@ export function Carte({ face, w = 150, price, state = '', onClick, title, classN
   // loupe sur la partie basse (texte) des cartes affichées en petit
   const loupe = src && w < 200;
   const montrer = () => { if (ref.current) setApercu(apercuPos(ref.current.getBoundingClientRect())); };
+  // Au doigt (pas de survol) : appui long sur la carte = aperçu en grand tant que le doigt reste posé ;
+  // le toucher qui suit n'est alors pas compté comme un clic.
+  const appui = useRef<{ x: number; y: number; minuteur: number; ouvert: boolean } | null>(null);
+  const ignorerClic = useRef(false);
+  const finAppui = () => {
+    const a = appui.current;
+    if (!a) return;
+    clearTimeout(a.minuteur);
+    appui.current = null;
+    if (a.ouvert) {
+      setApercu(null);
+      ignorerClic.current = true;
+      window.setTimeout(() => { ignorerClic.current = false; }, 400);
+    }
+  };
+  const touch = src ? {
+    onPointerDown: (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return;
+      finAppui();
+      const a = { x: e.clientX, y: e.clientY, ouvert: false, minuteur: 0 };
+      a.minuteur = window.setTimeout(() => { a.ouvert = true; montrer(); }, 350);
+      appui.current = a;
+    },
+    onPointerMove: (e: PointerEvent) => {
+      const a = appui.current;
+      if (a && !a.ouvert && Math.hypot(e.clientX - a.x, e.clientY - a.y) > 12) finAppui();
+    },
+    onPointerUp: finAppui,
+    onPointerCancel: finAppui,
+    onClickCapture: (e: MouseEvent) => { if (ignorerClic.current) { ignorerClic.current = false; e.stopPropagation(); e.preventDefault(); } },
+  } : {};
   return (
     <div
       ref={ref}
       className={`carte st-${state || 'none'}${onClick ? ' clic' : ''}${className ? ' ' + className : ''}`}
       style={{ width: w, height: Math.round(w * 1.4), borderRadius: 9 * k, ...style }}
       onClick={onClick}
+      {...touch}
       title={title ?? cardTitle(face)}
     >
       <div className="carte-in" style={{ transform: `scale(${k})` }}>
@@ -101,7 +133,7 @@ export function Carte({ face, w = 150, price, state = '', onClick, title, classN
           <span className="carte-loupe-ic"><Icon k="loupe" size={14} color="#2E1F05" sw={2.4} /></span>
         </span>
       )}
-      {loupe && apercu && createPortal(<img className="carte-apercu" src={src} alt="" style={apercu} />, document.body)}
+      {src && apercu && createPortal(<img className="carte-apercu" src={src} alt="" style={apercu} />, document.body)}
       {children}
     </div>
   );

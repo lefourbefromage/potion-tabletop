@@ -23,6 +23,8 @@ const P: Record<string, string> = {
   deck: '<rect x="7" y="3" width="12" height="16" rx="2"/><path d="M4 6.5V19a2 2 0 0 0 2 2h9"/>',
   cauldron: '<path d="M4 9h16"/><path d="M5 9c0 6 2.5 10 7 10s7-4 7-10"/><path d="M7 19l-1 2M17 19l1 2M9.5 6c0-1 1-1.5 1-2.5M13.5 6c0-1 1-1.5 1-2.5"/>',
   loupe: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+  son: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  muet: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 };
 
