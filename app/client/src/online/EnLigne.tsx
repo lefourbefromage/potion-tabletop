@@ -166,6 +166,7 @@ export function EnLigne({ id }: { id: string }) {
       V={view}
       viewer={you}
       ai={seats.map(s => s.kind === 'ai')}
+      portraits={seats.map(s => s.avatar)}
       error={erreur}
       onAction={a => send({ t: 'act', action: a })}
       onActions={as => {

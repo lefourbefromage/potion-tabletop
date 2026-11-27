@@ -65,4 +65,10 @@ export const AVATARS = [
   'sorcier-orages', 'sorciere-phalenes', 'sorcier-citrouille', 'sorciere-abeilles', 'sorcier-champignons',
   'sorcier-cerf', 'sorciere-chandelles', 'sorciere-glaces', 'sorciere-marais', 'sorcier-poisons',
 ];
-export const avatarSrc = (seat: number) => `/img/avatars/${AVATARS[seat % AVATARS.length]}.webp`;
+/** Portrait choisi pour chaque siège (partie en ligne) ; null = portrait d'après le numéro du siège. Posé par le Plateau. */
+let portraitsDesSieges: number[] | null = null;
+export const setPortraitsDesSieges = (p: number[] | null) => { portraitsDesSieges = p; };
+export const avatarSrc = (seat: number) => {
+  const i = portraitsDesSieges?.[seat] ?? seat;
+  return `/img/avatars/${AVATARS[((i % AVATARS.length) + AVATARS.length) % AVATARS.length]}.webp`;
+};
