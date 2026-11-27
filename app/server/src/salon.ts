@@ -3,7 +3,8 @@
 // - le gérant (siège 0) ajoute des sièges IA puis lance ; la partie compte les places présentes (humains + IA, 2 à 5) ;
 // - pas de minuteur de tour ; une réaction (contre) a 10 s, sinon elle est refusée ;
 // - kick : plus de 80 % des autres humains le demandent ;
-// - déconnexion : 10 min pour revenir, puis le siège passe à l'IA ;
+// - déconnexion : au bout de 1 min l'IA joue à sa place ; le joueur peut revenir pendant 10 min et reprend la main,
+//   ensuite le siège passe définitivement à l'IA (Vincent, 27/11) ;
 // - chat libre, effacé à la fin de la partie ;
 // - la partie garde la version des règles de son lancement (RULES_VERSION, figée dans le journal).
 import {
@@ -14,13 +15,15 @@ import type { ChatMsg, PublicSeat, ServerMsg } from './protocol';
 
 export const MAX_SEATS = 5;
 export const MIN_PLAYERS = 2;
+export const STANDIN_MS = 60_000;
 export const RECONNECT_MS = 10 * 60_000;
 export const REACTION_MS = 10_000;
 export const KICK_RATIO = 0.8;
 const CHAT_KEEP = 200;
 const CHAT_LEN = 300;
 
-export type HumanSeat = { kind: 'human'; name: string; token: string; online: boolean; offlineSince: number | null; avatar: number };
+/** standIn : IA qui joue à la place du joueur déconnecté depuis plus de STANDIN_MS (absent dans les sauvegardes d'avant le 27/11) */
+export type HumanSeat = { kind: 'human'; name: string; token: string; online: boolean; offlineSince: number | null; avatar: number; standIn?: { profile: number; botSeed: number } | null };
 export type AiSeat = { kind: 'ai'; name: string; profile: number; botSeed: number; avatar: number };
 export type SeatInfo = HumanSeat | AiSeat;
 export type SalonState = 'lobby' | 'playing' | 'over';
@@ -81,6 +84,7 @@ export class Salon {
     return this.seats.map((s, i) => ({
       seat: i, name: s.name, kind: s.kind === 'human' ? 'human' : 'ai',
       online: s.kind === 'human' ? s.online : true, avatar: s.avatar,
+      standIn: s.kind === 'human' && !!s.standIn,
     }));
   }
 
@@ -106,7 +110,13 @@ export class Salon {
 
   private aiTurn(): boolean {
     if (!this.G || this.G.step === 'over' || this.state !== 'playing') return false;
-    return this.seats[activeSeat(this.G)]?.kind === 'ai';
+    return this.aiPlays(activeSeat(this.G));
+  }
+
+  /** Le siège est joué par l'IA : siège IA, ou joueur déconnecté depuis plus de STANDIN_MS. */
+  private aiPlays(seat: number): boolean {
+    const s = this.seats[seat];
+    return !!s && (s.kind === 'ai' || !!s.standIn);
   }
 
   // ----- salon -----
@@ -118,6 +128,7 @@ export class Salon {
         const s = this.seats[i] as HumanSeat;
         s.online = true;
         s.offlineSince = null;
+        if (s.standIn) { s.standIn = null; this.bots.delete(i); }
         return { seat: i, token };
       }
     }
@@ -130,7 +141,7 @@ export class Salon {
     return { seat: this.seats.length - 1, token: t };
   }
 
-  /** Connexion coupée : en salon le siège est libéré ; en partie il reste 10 min. */
+  /** Connexion coupée : en salon le siège est libéré ; en partie l'IA prend le relais au bout de 1 min, le siège reste 10 min. */
   disconnect(token: string, now: number): void {
     const i = this.humanIndex(token);
     if (i < 0) return;
@@ -195,7 +206,7 @@ export class Salon {
     return true;
   }
 
-  /** Temps qui passe : déconnexions trop longues (IA), réactions sans réponse (refusées). */
+  /** Temps qui passe : déconnexions (IA en relais après 1 min, IA définitive après 10 min), réactions sans réponse (refusées). */
   tick(now: number): void {
     if (this.state === 'lobby') {
       for (let i = this.seats.length - 1; i >= 0; i--) {
@@ -207,10 +218,15 @@ export class Salon {
     if (this.state !== 'playing' || !this.G) return;
     for (let i = 0; i < this.seats.length; i++) {
       const s = this.seats[i];
-      if (s.kind === 'human' && !s.online && s.offlineSince !== null && now - s.offlineSince >= RECONNECT_MS) this.replaceByAi(i);
+      if (s.kind !== 'human' || s.online || s.offlineSince === null) continue;
+      if (now - s.offlineSince >= RECONNECT_MS) this.replaceByAi(i);
+      else if (!s.standIn && now - s.offlineSince >= STANDIN_MS) {
+        s.standIn = { profile: i % AI_PROFILES.length, botSeed: Math.floor(this.random() * 1e9) + 1 };
+        this.bots.delete(i);
+      }
     }
     const pr = this.G.prompts[0];
-    if (!pr || (pr.kind !== 'react' && pr.kind !== 'counter') || this.seats[pr.seat]?.kind !== 'human') {
+    if (!pr || (pr.kind !== 'react' && pr.kind !== 'counter') || this.aiPlays(pr.seat)) {
       this.reaction = null;
       return;
     }
@@ -293,8 +309,13 @@ export class Salon {
   private replaceByAi(i: number): void {
     const s = this.seats[i];
     if (s.kind !== 'human') return;
-    this.seats[i] = { kind: 'ai', name: s.name, profile: i % AI_PROFILES.length, botSeed: Math.floor(this.random() * 1e9) + 1, avatar: s.avatar };
-    this.bots.delete(i);
+    if (s.standIn) {
+      // l'IA qui jouait en relais garde la main (même bot)
+      this.seats[i] = { kind: 'ai', name: s.name, profile: s.standIn.profile, botSeed: s.standIn.botSeed, avatar: s.avatar };
+    } else {
+      this.seats[i] = { kind: 'ai', name: s.name, profile: i % AI_PROFILES.length, botSeed: Math.floor(this.random() * 1e9) + 1, avatar: s.avatar };
+      this.bots.delete(i);
+    }
     delete this.votes[i];
   }
 
@@ -302,8 +323,9 @@ export class Salon {
     let bot = this.bots.get(seat);
     if (!bot) {
       const s = this.seats[seat];
-      if (s.kind !== 'ai' || !this.G) throw new Error('Pas d\'IA sur ce siège.');
-      bot = createBot('v2', s.botSeed, AI_PROFILES[s.profile]);
+      const ia = s.kind === 'ai' ? s : s.standIn;
+      if (!ia || !this.G) throw new Error('Pas d\'IA sur ce siège.');
+      bot = createBot('v2', ia.botSeed, AI_PROFILES[ia.profile]);
       this.bots.set(seat, bot);
     }
     return bot;
