@@ -22,6 +22,10 @@ npm run dev       # client sur http://localhost:5199
 
 Le journal contient `rulesVersion`, la config complète, la graine, les joueurs et la liste des actions (place + action + horodatage). `replay(journal)` reconstruit exactement la partie : c'est le format à stocker pour les statistiques. Le hasard est dans l'état (`rng`) et n'est jamais montré aux joueurs.
 
+### Archives des parties en ligne
+
+Le serveur (`server/`) archive chaque partie en ligne terminée dans une base D1 (`ARCHIVES`, table de `server/schema.sql`) : salon, début, fin, durée en secondes, version des règles, joueurs (humain ou IA au lancement et à la fin), gagnants et journal complet. Si l'écriture échoue, la partie reste dans la sauvegarde du salon et sera réécrite au prochain changement. `GET /api/parties` les rend, avec l'en-tête `Authorization: Bearer <CLE_ADMIN>` (secret Wrangler). `node outils/parties-en-ligne.js` (clé dans `POTION_CLE_ADMIN`) les télécharge dans `parties-en-ligne/` (ignoré par git), rejoue chaque journal et affiche un résumé : durée, joueurs, gagnants, rôles. Il écrit aussi un tableau de bord, `parties-en-ligne/tableau.html` (modèle `outils/tableau-parties.html`) : parties par jour, durées, victoires par rôle face à la part équitable, le jeu en chiffres (points, or gagné et dépensé, cartes, sorts, attaques, comptés en rejouant chaque partie), humains et IA, tables, dernières parties. Aucun pseudo n'y figure, ni dans le résumé du terminal (l'archive les garde). Mise en place, une fois : voir la fin de `server/wrangler.toml`.
+
 ## Règles codées
 
 Les règles sont celles de `regles/regles.md`, la seule référence. Les chiffres (pioches, prix, valeurs, sorts, commandes, réglages des rôles) et la version (`RULES_VERSION`) sont lus dans `regles/donnees.json`, généré depuis regles.md ; les textes des cartes affichés par le plateau viennent de `regles/cartes.json`. Ne rien recopier ici : un changement de règle s'écrit dans regles.md, puis dans le moteur si le comportement change.

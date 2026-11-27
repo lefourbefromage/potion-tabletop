@@ -37,6 +37,29 @@ export type SalonSnapshot = {
   chat: ChatMsg[];
   votes: Record<number, number[]>;
   reaction: { key: string; since: number } | null;
+  /** absents dans les sauvegardes d'avant le 27/11 */
+  startedAt?: number | null;
+  humansAtStart?: boolean[];
+  archive?: PartieArchivee | null;
+};
+
+/** Une partie terminée, telle qu'elle est archivée (worker.ts l'écrit dans D1, outils/parties-en-ligne.js la relit). */
+export type PartieArchivee = {
+  /** salon + heure de début : unique, et réécrire deux fois la même partie ne fait pas de doublon */
+  id: string;
+  salon: string;
+  /** heures en millisecondes (Date.now()) ; durationS = durée de la partie en secondes */
+  startedAt: number;
+  endedAt: number;
+  durationS: number;
+  rulesVersion: string;
+  players: number;
+  /** humains au lancement */
+  humans: number;
+  /** sièges : humain ou IA au lancement, et à la fin (un humain déconnecté finit joué par l'IA) */
+  seats: { name: string; kind: 'human' | 'ai'; endedAs: 'human' | 'ai' }[];
+  /** journal complet, rejouable par replay() */
+  log: GameLog;
 };
 
 const newToken = () => globalThis.crypto.randomUUID();
@@ -61,6 +84,11 @@ export class Salon {
   votes: Record<number, number[]> = {};
   /** réaction en attente (contre ou réaction) : clé de l'invite et heure d'apparition */
   reaction: { key: string; since: number } | null = null;
+  /** heure du lancement de la partie en cours, et sièges humains à ce moment-là */
+  startedAt: number | null = null;
+  humansAtStart: boolean[] = [];
+  /** partie terminée qui attend d'être archivée (worker.ts la vide une fois écrite) */
+  archive: PartieArchivee | null = null;
   private bots = new Map<number, Bot>();
 
   constructor(
@@ -182,7 +210,8 @@ export class Salon {
     this.votes = {};
     this.reaction = null;
     this.state = 'playing';
-    void now;
+    this.startedAt = now;
+    this.humansAtStart = this.seats.map(s => s.kind === 'human');
   }
 
   // ----- partie -----
@@ -270,6 +299,8 @@ export class Salon {
     this.state = 'lobby';
     this.G = null;
     this.log = null;
+    this.startedAt = null;
+    this.humansAtStart = [];
     this.bots.clear();
     this.votes = {};
     this.reaction = null;
@@ -338,15 +369,37 @@ export class Salon {
     if (G.step === 'over') {
       this.state = 'over';
       this.log!.result = G.result;
+      this.archive = this.archiveOf(now);
       this.chat = [];
       this.votes = {};
     }
+  }
+
+  private archiveOf(now: number): PartieArchivee {
+    const startedAt = this.startedAt ?? now;
+    return {
+      id: `${this.id}-${startedAt}`,
+      salon: this.id,
+      startedAt,
+      endedAt: now,
+      durationS: Math.round((now - startedAt) / 1000),
+      rulesVersion: this.log!.rulesVersion,
+      players: this.seats.length,
+      humans: this.humansAtStart.filter(Boolean).length,
+      seats: this.seats.map((s, i) => ({
+        name: s.name,
+        kind: this.humansAtStart[i] ? 'human' : 'ai',
+        endedAs: s.kind === 'human' && !s.standIn ? 'human' : 'ai',
+      })),
+      log: this.log!,
+    };
   }
 
   snapshot(): SalonSnapshot {
     return {
       id: this.id, state: this.state, seats: this.seats, G: this.G, log: this.log,
       chat: this.chat, votes: this.votes, reaction: this.reaction,
+      startedAt: this.startedAt, humansAtStart: this.humansAtStart, archive: this.archive,
     };
   }
 
@@ -359,6 +412,9 @@ export class Salon {
     s.chat = snap.chat;
     s.votes = snap.votes;
     s.reaction = snap.reaction;
+    s.startedAt = snap.startedAt ?? null;
+    s.humansAtStart = snap.humansAtStart ?? snap.seats.map(x => x.kind === 'human');
+    s.archive = snap.archive ?? null;
     return s;
   }
 }

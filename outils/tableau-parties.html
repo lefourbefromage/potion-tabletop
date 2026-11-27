@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parties en ligne · Potion</title>
+<!-- Modèle du tableau de bord des parties en ligne. outils/parties-en-ligne.js remplace la ligne DONNEES
+     et écrit le résultat dans parties-en-ligne/tableau.html (ignoré par git). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Alegreya:ital,wght@0,400;0,600;0,700;1,400&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Mise en page : une colonne de panneaux sur fond de nuit, chiffres clés en tête, puis rôles, durées, joueurs, journal */
+:root {
+  --nuit: #0E1626;
+  --nuit-2: #16223A;
+  --bord: #2E3A52;
+  --parchemin: #F1E8D4;
+  --pale: #A9B2C3;
+  --or: #E3C27E;
+  --bleu: #5BA7C4;
+  --rouge: #E0644F;
+  --vert: #7FBF8E;
+  --titre: 'Pirata One', 'Alegreya', Georgia, serif;
+  --texte: 'Alegreya', Georgia, serif;
+  --chiffres: 'Alegreya Sans', system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--nuit); color: var(--parchemin); font: 17px/1.5 var(--texte); }
+.page { max-width: 1120px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; border-bottom: 1px solid var(--bord); padding-bottom: 16px; }
+h1 { margin: 0; font: 400 clamp(40px, 6vw, 64px)/0.95 var(--titre); color: var(--or); }
+h2 { margin: 0 0 4px; font: 400 28px/1.1 var(--titre); color: var(--parchemin); text-wrap: balance; }
+.sous { margin: 4px 0 0; color: var(--pale); }
+.filtre { display: flex; align-items: center; gap: 8px; color: var(--pale); font-family: var(--chiffres); font-size: 15px; }
+select { background: var(--nuit-2); color: var(--parchemin); border: 1px solid var(--bord); border-radius: 6px; padding: 6px 10px; font: inherit; }
+select:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+
+.cles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.cle { background: var(--nuit-2); border: 1px solid var(--bord); border-radius: 10px; padding: 14px 16px; display: grid; gap: 2px; align-content: start; }
+.cle .lib { font: 500 13px/1.2 var(--chiffres); letter-spacing: 0.06em; text-transform: uppercase; color: var(--pale); }
+.cle .val { font: 700 34px/1.1 var(--chiffres); font-variant-numeric: tabular-nums; color: var(--parchemin); }
+.cle .det { font-size: 15px; color: var(--pale); }
+
+.panneau { display: grid; gap: 12px; min-width: 0; }
+.panneau > p { margin: 0; color: var(--pale); max-width: 70ch; }
+.deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 28px; }
+.defile { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-family: var(--chiffres); font-size: 15px; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 500; color: var(--pale); font-size: 13px; letter-spacing: 0.05em; text-transform: uppercase; padding: 6px 10px; border-bottom: 1px solid var(--bord); white-space: nowrap; }
+td { padding: 7px 10px; border-bottom: 1px solid color-mix(in srgb, var(--bord) 55%, transparent); vertical-align: middle; }
+td.n, th.n { text-align: right; }
+#tables th, #joueurs th { white-space: normal; }
+td.nom { font-family: var(--texte); font-size: 16px; white-space: nowrap; }
+.puce { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.puce.haut { background: color-mix(in srgb, var(--rouge) 22%, transparent); color: var(--rouge); }
+.puce.bas { background: color-mix(in srgb, var(--bleu) 22%, transparent); color: var(--bleu); }
+.puce.ok { background: color-mix(in srgb, var(--vert) 18%, transparent); color: var(--vert); }
+.puce.peu { background: color-mix(in srgb, var(--pale) 15%, transparent); color: var(--pale); }
+.puce.ia { background: color-mix(in srgb, var(--or) 18%, transparent); color: var(--or); }
+.barre { position: relative; height: 12px; min-width: 120px; background: color-mix(in srgb, var(--bord) 60%, transparent); border-radius: 3px; }
+.barre i { position: absolute; inset: 0 auto 0 0; background: var(--or); border-radius: 3px; }
+.barre b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--parchemin); }
+svg text { fill: var(--pale); font-family: var(--chiffres); font-size: 12px; }
+.vide { padding: 40px 16px; text-align: center; color: var(--pale); border: 1px dashed var(--bord); border-radius: 10px; }
+.legende { display: flex; flex-wrap: wrap; gap: 6px 16px; font: 14px var(--chiffres); color: var(--pale); }
+.legende span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; background: var(--c); vertical-align: -1px; }
+footer { color: var(--pale); font-size: 14px; border-top: 1px solid var(--bord); padding-top: 12px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>Parties en ligne</h1>
+      <p class="sous" id="periode"></p>
+    </div>
+    <label class="filtre" for="version">Règles
+      <select id="version"></select>
+    </label>
+  </header>
+
+  <section class="cles" id="cles"></section>
+
+  <div class="deux">
+    <section class="panneau">
+      <h2>Parties par jour</h2>
+      <div id="jours"></div>
+    </section>
+    <section class="panneau">
+      <h2>Durée des parties</h2>
+      <p>Chaque point est une partie ; le trait marque la durée moyenne.</p>
+      <div id="durees"></div>
+    </section>
+  </div>
+
+  <section class="panneau">
+    <h2>Victoires par rôle</h2>
+    <p>Comparées à la part équitable (1 victoire sur 2, 3, 4 ou 5 selon la table, repère blanc). Il faut une trentaine de parties par rôle avant d'y lire quelque chose.</p>
+    <div class="defile"><table id="roles"></table></div>
+  </section>
+
+  <section class="panneau">
+    <h2>Le jeu en chiffres</h2>
+    <p id="jeu-intro">Moyennes par joueur et par partie.</p>
+    <div class="defile"><table id="jeu"></table></div>
+  </section>
+
+  <div class="deux">
+    <section class="panneau">
+      <h2>Humains et IA</h2>
+      <p>Sans pseudo : les humains ensemble (déconnectés à part, l'IA a fini pour eux), les IA par style.</p>
+      <div class="defile"><table id="joueurs"></table></div>
+    </section>
+    <section class="panneau">
+      <h2>Tables</h2>
+      <div class="defile"><table id="tables"></table></div>
+    </section>
+  </div>
+
+  <section class="panneau">
+    <h2>Dernières parties</h2>
+    <div class="defile"><table id="liste"></table></div>
+  </section>
+
+  <footer id="pied"></footer>
+</div>
+
+<script>
+const DONNEES = /*DONNEES*/{"genere":0,"roles":{},"parties":[]};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pc = x => `${Math.round(100 * x)} %`;
+const mn = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.round(s % 3600 / 60)).padStart(2, '0')}` : `${Math.round(s / 60)} min`;
+const jour = ms => new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const quand = ms => new Date(ms).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const moyenne = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const mediane = a => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y); const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+const nomRole = r => DONNEES.roles[r] || r;
+
+const versions = [...new Set(DONNEES.parties.map(p => p.version))].sort();
+$('version').innerHTML = `<option value="">Toutes</option>` + versions.map(v => `<option>${esc(v)}</option>`).join('');
+$('version').addEventListener('change', dessiner);
+$('pied').textContent = `Généré le ${quand(DONNEES.genere)} par outils/parties-en-ligne.js, depuis les archives du serveur.`;
+
+function dessiner() {
+  const v = $('version').value;
+  const P = DONNEES.parties.filter(p => !v || p.version === v).sort((a, b) => a.debut - b.debut);
+  if (!P.length) {
+    $('periode').textContent = 'Aucune partie archivée pour l\'instant.';
+    for (const id of ['cles', 'jours', 'durees']) $(id).innerHTML = id === 'cles' ? '' : `<div class="vide">Pas encore de partie.</div>`;
+    for (const id of ['jeu', 'roles', 'joueurs', 'tables', 'liste']) $(id).innerHTML = '';
+    return;
+  }
+  $('periode').textContent = `${P.length} partie${P.length > 1 ? 's' : ''} terminée${P.length > 1 ? 's' : ''}, du ${jour(P[0].debut)} au ${jour(P[P.length - 1].debut)}`;
+  cles(P); jours(P); durees(P); jeu(P); roles(P); joueurs(P); tables(P); liste(P);
+}
+
+function cles(P) {
+  const d = P.map(p => p.duree);
+  const humains = P.flatMap(p => p.sieges.filter(s => s.humain));
+  const deco = P.filter(p => p.sieges.some(s => s.humain && s.finiIA)).length;
+  // victoires humaines comparées à ce qu'elles seraient au hasard (humains / joueurs, dans les parties qui mêlent humains et IA)
+  const mixtes = P.filter(p => p.sieges.some(s => s.humain) && p.sieges.some(s => !s.humain));
+  const vh = mixtes.filter(p => p.res.some(r => r.win && p.sieges[r.seat].humain)).length;
+  const attendu = mixtes.reduce((t, p) => t + p.sieges.filter(s => s.humain).length / p.n, 0);
+  const ko = P.filter(p => !p.ok).length;
+  $('cles').innerHTML = [
+    ['Parties', P.length, `${P.filter(p => p.humains === p.n).length} entre humains seulement`],
+    ['Durée moyenne', mn(moyenne(d)), `médiane ${mn(mediane(d))}, la plus longue ${mn(Math.max(...d))}`],
+    ['Places humaines', humains.length, `${(humains.length / P.length).toFixed(1).replace('.', ',')} par partie`],
+    ['Humains contre IA', mixtes.length ? `${vh} / ${mixtes.length}` : '–', mixtes.length ? `parties gagnées par un humain (${Math.round(attendu)} au hasard)` : 'aucune partie mixte'],
+    ['Déconnexions', deco, `partie${deco > 1 ? 's' : ''} finie${deco > 1 ? 's' : ''} par l'IA pour au moins un humain`],
+    ...(ko ? [['Journaux à revoir', ko, 'ne redonnent pas le même résultat au moteur actuel']] : []),
+  ].map(([l, val, det]) => `<div class="cle"><span class="lib">${l}</span><span class="val">${val}</span><span class="det">${det}</span></div>`).join('');
+}
+
+function jours(P) {
+  const J = 86400000, debut = new Date(P[0].debut); debut.setHours(0, 0, 0, 0);
+  const fin = new Date(P[P.length - 1].debut); fin.setHours(0, 0, 0, 0);
+  const nb = Math.min(60, Math.round((fin - debut) / J) + 1);
+  const t0 = fin - (nb - 1) * J;
+  const compte = Array.from({ length: nb }, () => [0, 0]);
+  for (const p of P) {
+    const d = new Date(p.debut); d.setHours(0, 0, 0, 0);
+    const i = Math.round((d - t0) / J); if (i >= 0 && i < nb) compte[i][p.humains > 1 ? 0 : 1]++;
+  }
+  const max = Math.max(1, ...compte.map(c => c[0] + c[1]));
+  const W = 520, H = 200, g = 34, b = 26, l = (W - g - 6) / nb;
+  const y = n => H - b - (H - b - 10) * n / max;
+  const pas = Math.max(1, Math.ceil(max / 4));
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Parties par jour">`;
+  for (let n = 0; n <= max; n += pas) s += `<line x1="${g}" x2="${W - 6}" y1="${y(n)}" y2="${y(n)}" stroke="var(--bord)" stroke-width="1"/><text x="${g - 6}" y="${y(n) + 4}" text-anchor="end">${n}</text>`;
+  compte.forEach(([a, c], i) => {
+    const x = g + i * l + l * 0.15, w = Math.max(1, l * 0.7);
+    if (c) s += `<rect x="${x}" y="${y(c)}" width="${w}" height="${y(0) - y(c)}" fill="var(--bleu)"><title>${jour(t0 + i * J)} : ${c} avec 1 humain</title></rect>`;
+    if (a) s += `<rect x="${x}" y="${y(a + c)}" width="${w}" height="${y(c) - y(a + c)}" fill="var(--or)"><title>${jour(t0 + i * J)} : ${a} à plusieurs humains</title></rect>`;
+  });
+  const etiq = Math.max(1, Math.ceil(nb / 6));
+  for (let i = 0; i < nb; i += etiq) s += `<text x="${g + i * l + l / 2}" y="${H - 8}" text-anchor="middle">${jour(t0 + i * J)}</text>`;
+  $('jours').innerHTML = s + `</svg><div class="legende"><span style="--c:var(--or)">à plusieurs humains</span><span style="--c:var(--bleu)">un humain contre l'IA</span></div>`;
+}
+
+function durees(P) {
+  const tailles = [2, 3, 4, 5].filter(n => P.some(p => p.n === n));
+  const max = Math.max(...P.map(p => p.duree)) * 1.05;
+  const W = 520, g = 74, ligne = 40, H = tailles.length * ligne + 34;
+  const x = s => g + (W - g - 12) * s / max;
+  const pasMin = [5, 10, 15, 30, 60].find(m => max / 60 / m <= 6) || 120;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Durée des parties par nombre de joueurs">`;
+  for (let m = 0; m * 60 <= max; m += pasMin) s += `<line x1="${x(m * 60)}" x2="${x(m * 60)}" y1="6" y2="${H - 26}" stroke="var(--bord)"/><text x="${x(m * 60)}" y="${H - 8}" text-anchor="middle">${m} min</text>`;
+  tailles.forEach((n, k) => {
+    const cy = 10 + k * ligne + ligne / 2;
+    const d = P.filter(p => p.n === n).map(p => p.duree);
+    s += `<text x="${g - 12}" y="${cy + 4}" text-anchor="end">${n} joueurs</text>`;
+    d.forEach((v, i) => { s += `<circle cx="${x(v)}" cy="${cy + ((i * 7) % 15) - 7}" r="4" fill="var(--bleu)" fill-opacity="0.75"><title>${mn(v)}</title></circle>`; });
+    const m = moyenne(d);
+    s += `<line x1="${x(m)}" x2="${x(m)}" y1="${cy - 14}" y2="${cy + 14}" stroke="var(--or)" stroke-width="3"><title>moyenne ${mn(m)}</title></line>`;
+  });
+  $('durees').innerHTML = s + `</svg>`;
+}
+
+// chiffres de jeu (rejoués par outils/parties-en-ligne.js) : une ligne par chiffre, une colonne par groupe de joueurs
+const CHIFFRES = [
+  ['Points', [['score', 'Score total'], ['prestige', 'Prestige des commandes'], ['bonus', 'Bonus de rôle'], ['commandes', 'Commandes réalisées']]],
+  ['Or', [['orGagne', 'Or gagné'], ['orDepense', 'Or dépensé au marché'], ['orFinal', 'Or restant à la fin']]],
+  ['Cartes', [['pioches', 'Pioches'], ['achats', 'Cartes achetées'], ['auChaudron', 'Ingrédients mis au chaudron'], ['ventes', 'Cartes vendues'], ['sorts', 'Sorts lancés'], ['objets', 'Objets posés']]],
+  ['Attaques', [['attaques', 'Attaques lancées'], ['subies', 'Attaques subies'], ['arretees', 'Attaques arrêtées (défense, protection)']]],
+];
+function jeu(P) {
+  const R = P.filter(p => p.jeu);
+  if (!R.length) { $('jeu-intro').textContent = 'Pas de chiffres de jeu : aucun journal ne se rejoue avec le moteur actuel.'; $('jeu').innerHTML = ''; return; }
+  const groupes = [['Tous', () => true], ['Humains', (p, i) => p.sieges[i].humain], ['IA', (p, i) => !p.sieges[i].humain], ['Gagnants', (p, i) => p.res.some(r => r.seat === i && r.win)], ['Les autres', (p, i) => !p.res.some(r => r.seat === i && r.win)]];
+  const places = groupes.map(([, f]) => R.flatMap(p => p.jeu.filter((_, i) => f(p, i))));
+  const moy = (L, k) => L.length ? L.reduce((t, j) => t + j[k], 0) / L.length : null;
+  const fmt = x => x == null ? '–' : (x >= 10 ? Math.round(x) : x.toFixed(1)).toString().replace('.', ',');
+  const tours = moyenne(R.map(p => p.tours / p.n));
+  const att = moyenne(R.map(p => p.jeu.reduce((t, j) => t + j.attaques, 0)));
+  $('jeu-intro').textContent = `Moyennes par joueur et par partie, sur ${R.length} partie${R.length > 1 ? 's' : ''}. Une partie dure en moyenne ${fmt(tours)} tours par joueur, avec ${fmt(att)} attaques en tout.`;
+  $('jeu').innerHTML = `<tr><th></th>${groupes.map(([g], k) => `<th class="n">${g}<br><span style="text-transform:none;letter-spacing:0">${places[k].length} places</span></th>`).join('')}</tr>` +
+    CHIFFRES.map(([titre, L]) => `<tr><td colspan="${groupes.length + 1}" style="padding-top:14px;color:var(--or);font:400 20px var(--titre);border-bottom-color:var(--bord)">${titre}</td></tr>` +
+      L.map(([k, lib]) => `<tr><td class="nom">${lib}</td>${places.map(pl => `<td class="n">${fmt(moy(pl, k))}</td>`).join('')}</tr>`).join('')).join('');
+}
+
+function roles(P) {
+  const R = {};
+  for (const p of P) for (const r of p.res) for (const role of r.roles) {
+    const x = R[role] || (R[role] = { joue: 0, gagne: 0, part: 0, humain: 0 });
+    x.joue++; x.part += 1 / p.n; if (r.win) x.gagne++; if (p.sieges[r.seat].humain) x.humain++;
+  }
+  const lignes = Object.keys(DONNEES.roles).filter(r => R[r]).map(r => ({ r, ...R[r], taux: R[r].gagne / R[r].joue, eq: R[r].part / R[r].joue }));
+  $('roles').innerHTML = `<tr><th>Rôle</th><th class="n">Joué</th><th class="n">Par un humain</th><th class="n">Gagné</th><th class="n">Victoires</th><th class="n">Part équitable</th><th>Écart</th><th></th></tr>` +
+    lignes.map(x => {
+      const ecart = Math.round(100 * (x.taux - x.eq));
+      const etat = x.joue < 30 ? ['peu', 'trop peu de parties'] : ecart > 5 ? ['haut', `+${ecart} points`] : ecart < -5 ? ['bas', `${ecart} points`] : ['ok', `${ecart >= 0 ? '+' : ''}${ecart} points`];
+      return `<tr><td class="nom">${esc(nomRole(x.r))}</td><td class="n">${x.joue}</td><td class="n">${x.humain}</td><td class="n">${x.gagne}</td><td class="n">${pc(x.taux)}</td><td class="n">${pc(x.eq)}</td>
+        <td><span class="puce ${etat[0]}">${etat[1]}</span></td>
+        <td><div class="barre" title="${pc(x.taux)} (part équitable ${pc(x.eq)})"><i style="width:${100 * x.taux}%"></i><b style="left:calc(${100 * x.eq}% - 1px)"></b></div></td></tr>`;
+    }).join('');
+}
+
+function joueurs(P) {
+  const J = {};
+  for (const p of P) for (const r of p.res) {
+    const s = p.sieges[r.seat];
+    const cle = s.humain ? (s.finiIA ? 'Humains déconnectés' : 'Humains') : `IA ${s.ia}`;
+    const x = J[cle] || (J[cle] = { parties: 0, gagne: 0, score: 0, part: 0, ia: !s.humain });
+    x.parties++; x.score += r.score; x.part += 1 / p.n; if (r.win) x.gagne++;
+  }
+  const L = Object.entries(J).sort((a, b) => (a[1].ia - b[1].ia) || a[0].length - b[0].length || a[0].localeCompare(b[0]));
+  $('joueurs').innerHTML = `<tr><th>Places</th><th class="n">Tenues</th><th class="n">Gagnées</th><th class="n">Au hasard</th><th class="n">Score moyen</th></tr>` +
+    L.map(([n, x]) => `<tr><td class="nom">${x.ia ? `<span class="puce ia">IA</span> ${esc(n.slice(3))}` : esc(n)}</td><td class="n">${x.parties}</td><td class="n">${x.gagne}</td><td class="n">${x.part.toFixed(1).replace('.', ',')}</td><td class="n">${Math.round(x.score / x.parties)}</td></tr>`).join('');
+}
+
+function tables(P) {
+  const T = {};
+  for (const p of P) {
+    const x = T[p.n] || (T[p.n] = { parties: 0, duree: [], humains: 0, score: [] });
+    x.parties++; x.duree.push(p.duree); x.humains += p.humains;
+    x.score.push(moyenne(p.res.map(r => r.score)));
+  }
+  $('tables').innerHTML = `<tr><th>Table</th><th class="n">Parties</th><th class="n">Humains par partie</th><th class="n">Durée moy.</th><th class="n">Score moyen</th></tr>` +
+    Object.entries(T).map(([n, x]) => `<tr><td class="nom">${n} joueurs</td><td class="n">${x.parties}</td><td class="n">${(x.humains / x.parties).toFixed(1).replace('.', ',')}</td><td class="n">${mn(moyenne(x.duree))}</td><td class="n">${Math.round(moyenne(x.score))}</td></tr>`).join('');
+}
+
+function liste(P) {
+  const pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+  $('liste').innerHTML = `<tr><th>Début</th><th class="n">Durée</th><th>Règles</th><th>Participants</th><th>Rôles gagnants</th></tr>` +
+    [...P].reverse().slice(0, 25).map(p => {
+      const g = p.res.filter(r => r.win);
+      const h = p.sieges.filter(s => s.humain).length, ia = p.n - h, deco = p.sieges.filter(s => s.finiIA).length;
+      const part = [h ? pl(h, 'humain') : '', ia ? pl(ia, 'IA').replace('IAs', 'IA') : ''].filter(Boolean).join(', ') + (deco ? '*' : '');
+      return `<tr><td style="white-space:nowrap">${quand(p.debut)}</td><td class="n">${mn(p.duree)}</td><td>${esc(p.version)}</td><td class="nom">${part}</td>
+        <td>${g.map(r => r.roles.map(nomRole).join(' + ')).join(' · ')}${p.ok ? '' : ' <span class="puce haut">journal à revoir</span>'}</td></tr>`;
+    }).join('') + `<tr><td colspan="5" style="color:var(--pale);border:0">* au moins un humain déconnecté : l'IA a fini la partie à sa place.</td></tr>`;
+}
+
+dessiner();
+</script>
+</body>
+</html>
