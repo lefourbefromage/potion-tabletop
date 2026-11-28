@@ -106,6 +106,7 @@ export function Tutoriel() {
         V={vue}
         viewer={MOI}
         ai={AI}
+        robotsIA={false}
         error={error}
         onAction={a => jouer([a])}
         onActions={jouer}

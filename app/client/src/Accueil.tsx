@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { RULES_VERSION } from '@potion/rules';
 import { Carte } from './plateau/Carte';
 import { Icon } from './plateau/Icon';
-import { SEAT_COLOR, avatarSrc } from './plateau/texts';
+import { SEAT_COLOR, portraitDuSiege } from './plateau/texts';
 import { SeatSelect, type SeatKind } from './seats';
 import './accueil.css';
 
@@ -76,7 +76,7 @@ export function Accueil({ onStart, onImport, onStats, onEnLigne, error }: Props)
             <ul>
               {Array.from({ length: n }, (_, i) => (
                 <li key={i}>
-                  <span className="acc-avatar" style={{ borderColor: SEAT_COLOR[i] }}><img src={avatarSrc(i)} alt="" /></span>
+                  <span className="acc-avatar" style={{ borderColor: SEAT_COLOR[i] }}><img src={portraitDuSiege(i, seats[i] !== 'human')} alt="" /></span>
                   <input aria-label={`Nom du joueur ${i + 1}`} value={names[i]} onChange={e => setNames(names.map((x, j) => (j === i ? e.target.value : x)))} />
                   <span className="acc-ia">
                     {seats[i] !== 'human' && <Icon k="robot" size={18} color="#5E5040" />}
