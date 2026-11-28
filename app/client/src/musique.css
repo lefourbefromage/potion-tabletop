@@ -37,3 +37,10 @@
   cursor: pointer;
 }
 .musique-erreur { color: #e0a090; font-size: 12px; }
+
+/* bouton son de la barre du plateau : curseur vertical du volume au survol, sous le bouton */
+.son { position: relative; display: flex; }
+.son-volume { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 6px; display: none; z-index: 70; }
+.son:hover .son-volume, .son:focus-within .son-volume { display: block; }
+.son-cadre { padding: 10px 0; width: 38px; box-sizing: border-box; border: 1px solid #C9A15A; border-radius: 8px; background: rgba(14, 22, 38, 0.96); display: flex; justify-content: center; }
+.son-cadre input { display: block; writing-mode: vertical-lr; direction: rtl; width: 20px; height: 110px; margin: 0; accent-color: #b08d4a; cursor: pointer; }

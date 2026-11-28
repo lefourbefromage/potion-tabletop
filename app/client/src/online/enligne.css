@@ -16,11 +16,18 @@
 .en-ligne-quitter { margin-top: 12px; }
 .pastille { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #6BBF59; margin-right: 6px; }
 .pastille.coupe { background: #E0483A; }
-/* panneau joueurs et discussion : replié pendant la partie */
-.en-ligne-fil { position: fixed; right: 12px; bottom: 12px; z-index: 50; width: 300px; color: #EAD9B5; font-family: Alegreya, Georgia, serif; }
-.en-ligne-fil.ouvert { background: rgba(20, 16, 30, 0.94); border: 1px solid #C9A15A; border-radius: 8px; padding: 10px; max-height: 80vh; overflow: auto; }
-.en-ligne-fil-onglet { font: inherit; padding: 6px 12px; background: #2A2236; color: #EAD9B5; border: 1px solid #C9A15A; border-radius: 6px; cursor: pointer; }
-.en-ligne-fil-corps h3 { margin: 6px 0; font-size: 15px; color: #E3C27E; }
+/* fenêtres discussion et joueurs pendant la partie : boutons en bas à droite, fenêtres empilées au-dessus */
+.en-ligne-fil { position: fixed; right: 12px; bottom: 12px; z-index: 50; width: 320px; display: flex; flex-direction: column; align-items: stretch; gap: 8px; color: #EAD9B5; font-family: Alegreya, Georgia, serif; pointer-events: none; }
+.en-ligne-fil > * { pointer-events: auto; }
+.en-ligne-fil-panneau { background: rgba(20, 16, 30, 0.94); border: 1px solid #C9A15A; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; min-height: 0; }
+.en-ligne-fil-panneau h3 { margin: 0 0 6px; font-size: 15px; color: #E3C27E; }
+.en-ligne-fil-onglets { display: flex; justify-content: flex-end; gap: 6px; }
+.en-ligne-fil-onglet { font: inherit; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: #2A2236; color: #EAD9B5; border: 1px solid #C9A15A; border-radius: 6px; cursor: pointer; }
+.en-ligne-fil-onglet:hover, .en-ligne-fil-onglet.on { background: #3A3050; border-color: #E3C27E; }
+.en-ligne-non-lus { min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #C2412F; color: #FBF6EA; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
+/* messages : les plus récents en bas, collés au bas de la fenêtre même quand il y en a peu */
+.en-ligne-fil .en-ligne-chat { height: 220px; max-height: none; display: flex; flex-direction: column; }
+.en-ligne-fil .en-ligne-chat > :first-child { margin-top: auto; }
 .en-ligne-joueurs { list-style: none; padding: 0; margin: 0; }
 .en-ligne-joueurs li { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 14px; }
 .en-ligne-joueurs .nom { flex: 1; }

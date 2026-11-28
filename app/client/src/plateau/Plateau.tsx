@@ -20,7 +20,7 @@ import { FlecheAttaque } from './Fleche';
 import { NL_CACHER, NouvelleLune } from './NouvelleLune';
 import { useSequence } from './sequence';
 import { FAM_COLOR, SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, portraitDuSiege, setPortraitsDesSieges, type SortFam } from './texts';
-import { useMusique } from '../Musique';
+import { BoutonSon } from '../Musique';
 import './plateau.css';
 import './chaudron.css';
 
@@ -148,7 +148,6 @@ export function Plateau(props: PlateauProps) {
   const handCountOf = (seat: number) => V.players[seat].handCount
     + (volAffiche?.target === seat ? volAffiche.cards.length : 0) - (volAffiche?.attacker === seat ? volAffiche.cards.length : 0);
   const scale = useStageScale();
-  const musique = useMusique();
   const stageRef = useRef<HTMLDivElement>(null);
 
   // ---- état local de l'interface ----
@@ -566,10 +565,7 @@ export function Plateau(props: PlateauProps) {
               {solo && <button type="button" className="icone-btn" onClick={solo.onUndo} title="Annuler (revient à la dernière action d'un humain)" aria-label="Annuler"><Icon k="undo" color="#E3C27E" /></button>}
               <button type="button" className={'icone-btn' + (journal ? ' on' : '')} onClick={() => { setJournal(!journal); writePref('potion.journal', !journal); }} title="Journal" aria-label="Journal des actions"><Icon k="log" color="#E3C27E" /></button>
               {solo && <button type="button" className={'icone-btn' + (settings ? ' on' : '')} onClick={() => setSettings(!settings)} title="Réglages de la partie" aria-label="Réglages"><Icon k="gear" color="#E3C27E" /></button>}
-              <button type="button" className="icone-btn" onClick={musique.basculer} disabled={musique.erreur}
-                title={musique.joue ? 'Couper la musique' : 'Mettre la musique'} aria-label={musique.joue ? 'Couper la musique' : 'Mettre la musique'} aria-pressed={!musique.joue}>
-                <Icon k={musique.joue ? 'son' : 'muet'} color="#E3C27E" />
-              </button>
+              <BoutonSon />
             </div>
           </header>
 
@@ -1009,6 +1005,17 @@ function StatePill({ c }: { c: GameView['players'][number]['cauldrons'][number] 
   return <span className="etat" style={{ background: '#F0B35A' }}><Icon k="flame" size={12} color="#1B2233" sw={2.4} />En décoction</span>;
 }
 
+/** Noms des joueurs dans un texte du journal : en gras, à la couleur de leur place. */
+function NomsEnCouleur({ texte, noms }: { texte: string; noms: string[] }) {
+  const tries = noms.map((n, seat) => ({ n, seat })).filter(x => x.n).sort((a, b) => b.n.length - a.n.length);
+  if (!tries.length) return <>{texte}</>;
+  const motif = new RegExp(`(${tries.map(x => x.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g');
+  return <>{texte.split(motif).map((bout, i) => {
+    const j = tries.find(x => x.n === bout);
+    return j && i % 2 ? <b key={i} className="nom-joueur" style={{ color: SEAT_COLOR[j.seat % SEAT_COLOR.length] }}>{bout}</b> : bout;
+  })}</>;
+}
+
 function Journal({ V, onClose }: { V: GameView; onClose: () => void }) {
   return (
     <aside className="journal-tiroir">
@@ -1018,7 +1025,7 @@ function Journal({ V, onClose }: { V: GameView; onClose: () => void }) {
           <div key={i} className={'ev ev-' + e.type + (e.vis !== 'all' ? ' prive' : '')}>
             <span className="ev-phase">[{e.phase}]</span>{' '}
             {e.seat != null && <i className="ev-pastille" style={{ background: SEAT_COLOR[e.seat % SEAT_COLOR.length] }} />}
-            {e.text}
+            <NomsEnCouleur texte={e.text} noms={V.players.map(p => p.name)} />
           </div>
         ))}
       </div>

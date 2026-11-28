@@ -53,6 +53,8 @@
 
 /* ---------- Barre du haut ---------- */
 .barre { margin: 0; position: absolute; left: 0; top: 0; right: 0; height: 48px; background: var(--nuit); border-bottom: 2px solid #05080F; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 0 18px; z-index: 50; box-sizing: border-box; }
+/* curseur du volume ouvert (survol du bouton son) : la barre passe au-dessus du journal et des fenêtres */
+.barre:has(.son:hover), .barre:has(.son:focus-within) { z-index: 59; }
 .barre-lune { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .lunes { display: flex; gap: 4px; }
 .lune { width: 28px; height: 28px; border-radius: 50%; box-sizing: border-box; border: 2px solid transparent; display: flex; align-items: center; justify-content: center; }
