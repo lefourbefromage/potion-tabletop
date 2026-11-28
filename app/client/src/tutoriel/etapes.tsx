@@ -95,7 +95,7 @@ export const ETAPES: Etape[] = [
   {
     id: 'carrefour',
     texte: ({ G }) => <>
-      C'est votre tour. D'abord, l'<b>action principale</b> : <b>piocher</b> {G.config.draw} cartes Items et 1 sort (la forêt),
+      C'est votre tour. D'abord, l'<b>action principale</b> : <b>piocher</b> {G.config.draw} cartes Ingrédients et 1 sort (la forêt),
       ou <b>aller au marché</b> acheter (le village). Pour cette fois, <b>piochez</b>.
     </>,
     cible: () => boutonTexte('.carrefour-ctas', 'Piocher'),
@@ -217,7 +217,7 @@ export const ETAPES: Etape[] = [
       const c = cmd2(G)?.cmd;
       const occ = G.merchant.find(x => x.t === 'ing' && x.f === 'O');
       return <>
-        Le <b>commerçant</b> vend des Items, le <b>magicien</b> des sorts, au prix marqué sur la carte. Il vous manque un Occulte
+        Le <b>commerçant</b> vend des Ingrédients, le <b>magicien</b> des sorts, au prix marqué sur la carte. Il vous manque un Occulte
         pour la commande Simple ({c ? recette(c) : ''}) : cliquez sur <b>un Occulte</b> ({occ ? cardPrice(G.config, occ) : '?'} pièces).
       </>;
     },

@@ -101,7 +101,7 @@ describe('règles', () => {
     expect(() => applyAction(G, other, { type: 'draw' })).toThrow(RuleError);
   });
 
-  it('piocher : 2 Items + 1 sort, puis on ne peut plus piocher', () => {
+  it('piocher : 2 Ingrédients + 1 sort, puis on ne peut plus piocher', () => {
     let G = clearPrompts(start());
     const p = G.current, before = G.players[p].hand.length;
     G = clearPrompts(act(G, { type: 'draw' }));
@@ -407,7 +407,7 @@ describe('règles', () => {
   });
 
   // ----- textes des cartes du 19/11 -----
-  it('Bourse : reste en main quand on la pioche, s\'ouvre quand on veut (4 Items)', () => {
+  it('Bourse : reste en main quand on la pioche, s\'ouvre quand on veut (4 Ingrédients)', () => {
     let G = clearPrompts(start(2, 5));
     const s = G.current;
     G.items.push({ id: 'bo', t: 'bonus', k: 'bourse' });
@@ -583,7 +583,7 @@ describe('règles', () => {
     expect(G.discard.length).toBe(disc + 2);
   });
 
-  it('Radine : autant d\'Items rangés ou repris que voulu, +1 pièce par Item au coffre au début du tour', () => {
+  it('Radine : autant d\'Ingrédients rangés ou repris que voulu, +1 pièce par Ingrédient au coffre au début du tour', () => {
     let G = clearPrompts(start(2, 10));
     const s = G.current;
     G.players[s].roles = ['radine'];

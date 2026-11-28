@@ -147,7 +147,7 @@ function Materiel() {
   return (
     <div className="rg-mat">
       <div className="rg-piles">
-        <Etape legende={<><b>{NB_INGREDIENTS + NB_OBJETS} cartes Items</b> : {NB_INGREDIENTS} ingrédients et {NB_OBJETS} objets</>}>
+        <Etape legende={<><b>{NB_INGREDIENTS + NB_OBJETS} cartes Ingrédients</b> : {NB_INGREDIENTS} ingrédients et {NB_OBJETS} objets</>}>
           <div className="rg-ings">
             {FAMS_ING.map(f => (
               <div key={f} className="rg-compte">
@@ -178,12 +178,12 @@ function Materiel() {
             <span className="rg-tas rg-tas-cartes">{Array.from({ length: C.startItems }, (_, j) => <Carte key={j} face={{ t: 'hidden' }} w={50} />)}</span>
             <span className="rg-tas rg-tas-cartes">{Array.from({ length: C.startSorts }, (_, j) => <Carte key={j} face={sort('fouille')} w={50} />)}</span>
           </div>
-          <p>{pluriel(C.startGold, 'pièce', 'pièces')}, {pluriel(C.startItems, 'carte Items', 'cartes Items')} et {pluriel(C.startSorts, 'carte Sort', 'cartes Sort')}</p>
+          <p>{pluriel(C.startGold, 'pièce', 'pièces')}, {pluriel(C.startItems, 'carte Ingrédient', 'cartes Ingrédients')} et {pluriel(C.startSorts, 'carte Sort', 'cartes Sort')}</p>
         </Bloc>
         <Bloc titre="Au centre de la table">
           <div className="rg-centre">
             <figure><span className="rg-tas rg-tas-cartes">{TOUTES.slice(0, C.boardSize).map(c => <Carte key={c.id} face={{ t: 'cmd', cmd: c }} w={36} />)}</span><figcaption>{C.boardSize} commandes</figcaption></figure>
-            <figure><span className="rg-tas rg-tas-cartes">{Array.from({ length: C.merchantItems }, (_, j) => <Carte key={j} face={ing(FAMS_ING[j % 4])} w={36} />)}</span><figcaption>{C.merchantItems} Items chez le commerçant</figcaption></figure>
+            <figure><span className="rg-tas rg-tas-cartes">{Array.from({ length: C.merchantItems }, (_, j) => <Carte key={j} face={ing(FAMS_ING[j % 4])} w={36} />)}</span><figcaption>{C.merchantItems} Ingrédients chez le commerçant</figcaption></figure>
             <figure><span className="rg-tas rg-tas-cartes">{(['souffle', 'troc', 'gobelin'] as SortKind[]).slice(0, C.magicSorts).map(k => <Carte key={k} face={sort(k)} w={36} />)}</span><figcaption>{C.magicSorts} sorts chez le magicien</figcaption></figure>
           </div>
         </Bloc>
@@ -216,7 +216,7 @@ function Tour() {
                 {Array.from({ length: C.draw }, (_, j) => <Carte key={j} face={{ t: 'hidden' }} w={66} />)}
                 <Carte face={sort('invisibilite')} w={66} />
               </div>
-              <p><b>Piocher</b> {pluriel(C.draw, 'Item', 'Items')} et 1 sort</p>
+              <p><b>Piocher</b> {pluriel(C.draw, 'Ingrédient', 'Ingrédients')} et 1 sort</p>
             </div>
             <span className="rg-ou">ou</span>
             <div>
@@ -359,7 +359,7 @@ function Marche() {
               </span>
             ))}
           </div>
-          <p>{C.merchantItems} cartes Items au prix indiqué. Pas de revente (sauf certains rôles).</p>
+          <p>{C.merchantItems} cartes Ingrédients au prix indiqué. Pas de revente (sauf certains rôles).</p>
         </Bloc>
         <Bloc titre="Le magicien">
           <div className="rg-tas rg-etal">
@@ -372,7 +372,7 @@ function Marche() {
           <p className="rg-avec"><img src={`/img/lune/${C.phases}.webp`} alt="" />Marché fermé à la nouvelle lune.</p>
         </div>
       </div>
-      <Bloc titre="Les objets, cachés dans la pioche Items" className="rg-objets">
+      <Bloc titre="Les objets, cachés dans la pioche Ingrédients" className="rg-objets">
         <div className="rg-grille-objets">
           {OBJETS.map(k => <Carte key={k} face={objet(k)} w={112} />)}
         </div>
@@ -504,7 +504,7 @@ export const ECRANS: Ecran[] = [
   { titre: 'Le matériel', sous: 'Quatre pioches, de l’or, et c’est parti.', Corps: Materiel },
   { titre: 'Le tour de jeu', sous: 'À votre tour, ces étapes dans l’ordre.', Corps: Tour },
   { titre: 'Commandes et décoction', sous: 'Préparez en secret, posez d’un coup, laissez décocter.', Corps: Commandes },
-  { titre: 'Le marché', sous: 'Le commerçant vend des Items, le magicien des sorts.', Corps: Marche },
+  { titre: 'Le marché', sous: 'Le commerçant vend des Ingrédients, le magicien des sorts.', Corps: Marche },
   { titre: 'Les sorts', sous: 'Chaque attaque a sa défense.', Corps: Sorts },
   { titre: 'La lune', sous: `Un cycle de ${C.phases} phases, un tour de table par phase.`, Corps: Lune },
   { titre: 'Fin de partie', sous: 'Après la nouvelle lune, on compte.', Corps: Fin },

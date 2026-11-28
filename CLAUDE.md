@@ -86,6 +86,8 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 
 Les noms de rôles sont ceux de regles.md partout (Ingénieuse, Glaneuse, Voleur, Radine, Archimage, Alchimiste, Nécromancien).
 
+La pioche des ingrédients et des objets s'appelle partout **Ingrédients** (« pioche Ingrédients », « 2 cartes Ingrédients », « 4 Ingrédients au coffre ») ; plus jamais « Items » dans un texte que lisent les joueurs (Vincent, 28/11). Les identifiants du code (`startItems`, `drawItem`…) restent tels quels.
+
 ## Contraintes de design (à respecter)
 
 - Chiffres ronds uniquement, pas de demi-points.
