@@ -12,7 +12,7 @@ export type EtatAnnonce = SalonState | 'ferme';
  *  texte : le texte posté, pour ne modifier le message que s'il change */
 export type AnnonceDiscord = { messageId: string; etat: EtatAnnonce; gerant: string; texte?: string };
 
-/** joueurs : places prises (humains + IA) ; humains : joueurs humains ; site : adresse du site (SITE), d'où vient
+/** joueurs : places prises (humains + IA) ; humains : joueurs humains (seuls comptés dans le salon d'attente) ; site : adresse du site (SITE), d'où vient
  *  l'image de l'Alchimiste qui poste */
 export type InfosAnnonce = { etat: EtatAnnonce; gerant: string; lien: string; joueurs: number; humains: number; site: string };
 
@@ -25,9 +25,8 @@ export function etatAnnonce(state: SalonState, premier: { kind: 'human' | 'ai' }
 
 /** Corps du message Discord pour l'état du salon. Aucune mention possible (un pseudo « @everyone » reste du texte). */
 export function messageAnnonce({ etat, gerant, lien, joueurs, humains, site }: InfosAnnonce) {
-  // salon d'attente : joueurs humains sur 5 places, et les IA à part (elles prennent aussi des places)
-  const ia = joueurs - humains;
-  const places = `👥 **${humains}/${MAX_SEATS}** joueur${humains > 1 ? 's' : ''}${ia > 0 ? ` · ${ia} IA` : ''}`;
+  // salon d'attente : joueurs humains sur 5 places (un humain qui arrive prend la place d'une IA si le salon est plein)
+  const places = `👥 **${humains}/${MAX_SEATS}** joueur${humains > 1 ? 's' : ''}`;
   const nom = gerant.replace(/[\\*_~`|>[\]()]/g, '\\$&');
   const texte = {
     lobby: { titre: '🧪 Nouvelle partie de Potion', desc: `**${nom}** ouvre une partie.\n${places}\n\n**[Rejoindre le salon](${lien})**` },

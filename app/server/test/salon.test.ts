@@ -213,6 +213,19 @@ describe('salon : expulsion et déconnexion', () => {
     expect(s.state).toBe('playing');
   });
 
+  it("salon plein : un humain qui arrive prend la place de la dernière IA ; 5 humains, c'est plein", () => {
+    const { s, jetons } = salonAvec(['A', 'B'], 3);
+    expect(s.seats.map(x => x.kind)).toEqual(['human', 'human', 'ai', 'ai', 'ai']);
+    const c = s.join('C', null, T0);
+    expect(s.seats.map(x => x.kind)).toEqual(['human', 'human', 'ai', 'ai', 'human']);
+    expect(s.seats[c.seat].name).toBe('C');
+    expect(s.isHost(jetons[0])).toBe(true);
+    s.join('D', null, T0);
+    s.join('E', null, T0);
+    expect(s.seats.every(x => x.kind === 'human')).toBe(true);
+    expect(() => s.join('F', null, T0)).toThrow(RuleError);
+  });
+
   it("salon sans humain (seulement des IA) : le prochain arrivé devient gérant", () => {
     const { s, jetons } = salonAvec(['A'], 1);
     s.disconnect(jetons[0], T0);

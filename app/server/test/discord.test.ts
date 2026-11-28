@@ -15,9 +15,10 @@ describe('annonce Discord', () => {
     expect(m.embeds[0].description).not.toContain('IA');
   });
 
-  it('salon ouvert : joueurs humains sur 5, et les IA à part', () => {
-    const d = messageAnnonce({ etat: 'lobby', gerant: 'Lisa', lien, joueurs: 3, humains: 2, site }).embeds[0].description;
-    expect(d).toContain('**2/5** joueurs · 1 IA');
+  it('salon ouvert : seuls les joueurs humains comptent, sur 5', () => {
+    const d = messageAnnonce({ etat: 'lobby', gerant: 'Lisa', lien, joueurs: 5, humains: 2, site }).embeds[0].description;
+    expect(d).toContain('**2/5** joueurs');
+    expect(d).not.toContain('IA');
   });
 
   it('partie commencée ou terminée : plus de lien', () => {
