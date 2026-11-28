@@ -147,7 +147,7 @@ export function Duel({ V, viewer, prompt, act, onHold }: Props) {
     const defCard = mine?.kind === 'react' ? defenseEnMain(V.players[viewer].hand ?? [], d.k) : undefined;
     return (
       <AttaqueGobelin key={cur} perm={permK} attacker={d.attacker} target={d.target} n={n}
-        faces={d.target === viewer} defense={scDefense} outcome={volOutcome} targetName={V.players[d.target].name}
+        faces={d.target === viewer} defense={scDefense} outcome={volOutcome} targetName={V.players[d.target].name} attackerName={V.players[d.attacker].name}
         answer={defCard ? { card: defCard, onAnswer: card => act({ type: 'react', card }) } : undefined} contre={contre} onDone={close} />
     );
   }
@@ -161,7 +161,7 @@ export function Duel({ V, viewer, prompt, act, onHold }: Props) {
     const defCard = mine?.kind === 'react' ? defenseEnMain(V.players[viewer].hand ?? [], d.k) : undefined;
     return (
       <AttaqueVol key={cur} perm={permK} attacker={d.attacker} target={d.target} handCount={handCount} stolen={stolen} seed={cur}
-        faces={d.target === viewer} defense={scDefense} outcome={volOutcome} targetName={V.players[d.target].name}
+        faces={d.target === viewer} defense={scDefense} outcome={volOutcome} targetName={V.players[d.target].name} attackerName={V.players[d.attacker].name}
         answer={defCard ? { card: defCard, onAnswer: card => act({ type: 'react', card }) } : undefined} contre={contre} onDone={close} />
     );
   }
@@ -178,7 +178,7 @@ export function Duel({ V, viewer, prompt, act, onHold }: Props) {
     const defCard = mine?.kind === 'react' ? defenseEnMain(V.players[viewer].hand ?? [], d.k) : undefined;
     return (
       <AttaqueChaudron key={cur} perm={permK} k={kind} attacker={d.attacker} target={d.target} cmd={d.cmd} burnt={scData?.burnt ?? []} back={back}
-        faces={d.target === viewer} defense={scDefense} outcome={scOutcome} targetName={V.players[d.target].name}
+        faces={d.target === viewer} defense={scDefense} outcome={scOutcome} targetName={V.players[d.target].name} attackerName={V.players[d.attacker].name}
         answer={defCard ? { card: defCard, onAnswer: card => act({ type: 'react', card }) } : undefined} contre={contre} onDone={close} />
     );
   }

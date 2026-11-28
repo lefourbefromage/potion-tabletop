@@ -257,6 +257,28 @@ describe('règles', () => {
     expect(() => act(G, { type: 'brew', cauldron: 0, entry: next.ei, cards: more.map(c => c.id) })).toThrow(/vidé ce tour-ci/);
   });
 
+  it('vider le chaudron : on peut relancer une commande dans le même tour, sauf si la potion vidée a été posée ce tour-ci', () => {
+    let G = clearPrompts(start(2, 3));
+    const seat = G.current;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    // une potion qui décocte depuis un tour précédent
+    const old = G.cmdDeck.pop()!;
+    Object.assign(G.players[seat].cauldrons[0], { state: 'decoct', cmd: old, slots: cardsFor(old, 'o') });
+    G = act(G, { type: 'emptyCauldron', cauldron: 0 });
+    expect(G.players[seat].cauldrons[0].state).toBe('empty');
+    const { ei, cmd } = firstCmd(G);
+    const cards = cardsFor(cmd, 'v');
+    G.players[seat].hand.push(...cards);
+    G = clearPrompts(act(G, { type: 'brew', cauldron: 0, entry: ei, cards: cards.map(c => c.id) }));
+    expect(G.players[seat].cauldrons[0].cmd?.id).toBe(cmd.id);
+    // la potion posée ce tour-ci, vidée : le chaudron ne resert pas avant le tour suivant
+    G = act(G, { type: 'emptyCauldron', cauldron: 0 });
+    const next = firstCmd(G);
+    const more = cardsFor(next.cmd, 'w');
+    G.players[seat].hand.push(...more);
+    expect(() => act(G, { type: 'brew', cauldron: 0, entry: next.ei, cards: more.map(c => c.id) })).toThrow(/déjà posé/);
+  });
+
   it('tableau : la place de la commande prise reste vide jusqu’à la fin du tour, puis une nouvelle arrive à gauche ; en fin de tour de table, la plus ancienne retourne sous la pile', () => {
     let G = clearPrompts(start(2, 11));
     const s0 = G.current;

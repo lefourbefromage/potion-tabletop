@@ -41,6 +41,8 @@ type Props = {
   faces: boolean;
   answer?: DuelAnswer;
   targetName: string;
+  /** nom de l'attaquant, sous son avatar */
+  attackerName?: string;
   /** contre possible de l'attaquant (Distraction) après la défense */
   contre?: Contre;
   onDone: () => void;
@@ -70,7 +72,7 @@ export function AttaqueGobelin(p: Props) {
 
   return (
     <div ref={root} className={'sc' + (end != null && clock >= end ? ' sc-fin' : '')} data-t0={0}>
-      <Avatars attacker={attacker} target={target} />
+      <Avatars attacker={attacker} target={target} attackerName={p.attackerName ?? p.contre?.attackerName} targetName={targetName} />
 
       {/* la bourse (elle tremble pendant qu'on attend la défense) */}
       <img className={'sc-bourse' + (defense && outcome === 'pending' ? ' attente' : '')} src="/img/duel/bourse.webp" alt=""
@@ -101,7 +103,7 @@ export function AttaqueGobelin(p: Props) {
       <CarteAttaque k="gobelin" clock={clock} A={A} D={D} defense={defense} blocked={blocked} eteint={false} fadeOnBlock />
       <CarteDefense k="gobelin" faces={faces} defense={defense} clock={clock} askAt={askAt} D={D} Dd={Dd} Dc={Dc} used={!!p.contre?.used} outcome={outcome} eteint={false} perm={p.perm}
         answer={answer} left={left} pose={POSE_DEF} />
-      <CarteContre contre={p.contre} left={contreLeft} />
+      <CarteContre contre={p.contre} left={contreLeft} targetName={targetName} />
       <Yeux clock={clock} Dc={Dc} used={!!p.contre?.used} />
       <Titre title={title} />
 

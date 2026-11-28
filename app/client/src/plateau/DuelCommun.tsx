@@ -150,12 +150,14 @@ export function titreAttente(o: {
   return o.defense && !o.faces && o.clock >= o.A + TC.attenteMin ? `${o.targetName} peut se défendre…` : '';
 }
 
-/** Les deux avatars et les épées. */
-export function Avatars({ attacker, target }: { attacker: number; target: number }) {
+/** Les deux avatars (nom de chaque joueur dessous) et les épées. */
+export function Avatars({ attacker, target, attackerName, targetName }: { attacker: number; target: number; attackerName?: string; targetName?: string }) {
   return (
     <>
       <div className="sc-avatar" style={{ left: AV_L, top: AV_Y, width: AV, height: AV }}><img src={avatarSrc(attacker)} alt="" /></div>
       <div className="sc-avatar" style={{ left: AV_R, top: AV_Y, width: AV, height: AV }}><img src={avatarSrc(target)} alt="" /></div>
+      {attackerName && <div className="sc-nom" style={{ left: AV_L + AV / 2, top: AV_Y + AV - 16 }}>{attackerName}</div>}
+      {targetName && <div className="sc-nom" style={{ left: AV_R + AV / 2, top: AV_Y + AV - 16 }}>{targetName}</div>}
       <img className="sc-epees" src="/img/duel/epees.webp" alt="" style={{ left: 720 - 66, top: AV_Y + 34, width: 132 }} />
     </>
   );
@@ -225,13 +227,17 @@ export function CarteDefense({ k, faces: vuCible, defense, clock, askAt, D, Dd, 
   );
 }
 
-/** Le contre, côté attaquant : sa Distraction en bas, 10 s pour cliquer. */
-export function CarteContre({ contre, left }: { contre?: Contre; left: number | null }) {
+/**
+ * Le contre, côté attaquant : sa Distraction montrée en entier (à gauche du ruban), avec ce qu'elle fait, 10 s pour cliquer.
+ * Retour de partie (27/11) : sans la carte lisible, on ne comprenait pas pourquoi on pouvait répondre à la défense.
+ */
+export function CarteContre({ contre, left, targetName }: { contre?: Contre; left: number | null; targetName?: string }) {
   if (!contre?.answer || left == null) return null;
   const a = contre.answer;
   return (
     <div className="sc-def sc-def-bas sc-contre" data-t0={0}>
-      <div className="sc-def-carte sc-def-clic" onClick={() => a.onAnswer(a.card.id)}><Carte face={a.card} w={230} /></div>
+      <div className="sc-contre-texte">{targetName ? `${targetName} se défend.` : 'Votre attaque est défendue.'} Votre Distraction peut l'annuler :</div>
+      <div className="sc-def-carte sc-def-clic sc-contre-carte" onClick={() => a.onAnswer(a.card.id)}><Carte face={a.card} w={230} /></div>
       <button type="button" className="sc-ruban" onClick={() => a.onAnswer(a.card.id)}>Contrer ({left}s)</button>
       <button type="button" className="sc-passer" onClick={() => a.onAnswer(undefined)}>Ne pas contrer</button>
     </div>

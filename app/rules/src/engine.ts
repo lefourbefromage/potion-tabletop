@@ -552,7 +552,7 @@ function brew(G: GameState, p: Player, a: Extract<Action, { type: 'brew' }>) {
   const cau = p.cauldrons[a.cauldron] ?? fail('Chaudron inconnu.');
   const pendingMode = cau.state === 'pending';
   let cmd: Command; let entryIdx = -1; let reuse = false;
-  // 1 potion par chaudron et par tour ; un chaudron vidé dans le tour ne resert pas (sauf Alchimiste, 1 fois)
+  // 1 potion par chaudron et par tour ; un chaudron vidé par une validation immédiate ne resert pas (sauf Alchimiste, 1 fois)
   if (cau.state === 'empty' && cau.emptiedThisTurn) {
     if (G.alchiReuseLeft > 0) reuse = true; else fail('Ce chaudron a été vidé ce tour-ci : il resservira au prochain tour.');
   } else if (cau.usedThisTurn) fail('Vous avez déjà posé une potion dans ce chaudron ce tour-ci.');
@@ -628,8 +628,9 @@ function emptyCauldron(G: GameState, p: Player, idx: number) {
     G.cmdDeck.unshift(cmd);
     ev(G, `${p.name} vide son chaudron : la commande retourne sous la pile.`, 'empty');
   }
+  // vider ne compte pas comme la potion du tour : le chaudron resert aussitôt (retours de partie, 27/11) ;
+  // une potion posée ce tour-ci puis vidée garde usedThisTurn
   resetCauldron(cau);
-  cau.emptiedThisTurn = true;
 }
 
 // ---------- action principale ----------

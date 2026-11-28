@@ -5,6 +5,7 @@
 /* 1. avatars et épées */
 /* avatars et épées sous les cartes (z 2–3) : la carte qui brûle monte devant eux ; ils ne touchent pas le chaudron */
 .sc-avatar { position: absolute; z-index: 1; box-sizing: border-box; border-radius: 50%; overflow: hidden; border: 7px solid #F1E3C2; background: #1B2233; box-shadow: 0 0 0 3px #0E1626, 0 10px 26px rgba(0,0,0,.55); animation: sc-pop .45s cubic-bezier(.2,.8,.3,1.2) both; }
+.sc-nom { position: absolute; z-index: 2; transform: translateX(-50%); min-width: 150px; max-width: 220px; height: 36px; padding: 0 30px 4px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: var(--titre); font-size: 20px; color: var(--encre, #1B2233); background: url(/img/ruban.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: sc-pop .45s cubic-bezier(.2,.8,.3,1.2) both; }
 .sc-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sc-epees { position: absolute; z-index: 1; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); animation: sc-pop .45s .25s cubic-bezier(.2,.8,.3,1.3) both; }
 
@@ -130,6 +131,13 @@
 
 /* ===== Contre (Distraction) : bandeau de l'attaquant, écran d'yeux, défense qui brûle ===== */
 .sc-contre .sc-def-clic { animation: sc-contre-pulse 1.3s ease-in-out infinite; }
+/* contre : la Distraction lisible en entier, à droite sous la défense qu'elle annule, avec ce qu'elle fait au-dessus du ruban (retour de partie, 27/11) */
+.sc-def.sc-contre { top: 560px; }
+.sc-contre .sc-contre-carte { transform: translate(380px, -14px) rotate(3deg); }
+.sc-contre .sc-contre-carte:hover { transform: translate(380px, -24px) rotate(3deg); }
+.sc-contre .sc-ruban { top: 196px; }
+.sc-contre .sc-passer { top: 232px; left: auto; right: calc(50% + 296px); }
+.sc-contre-texte { position: absolute; z-index: 2; left: 50%; top: 132px; transform: translateX(-50%); white-space: nowrap; padding: 6px 18px; border-radius: 999px; background: rgba(14,19,32,.9); border: 1px solid rgba(227,194,126,.6); font: 600 21px var(--texte); color: #F1E3C2; pointer-events: none; }
 .sc-def.sc-def-dessus { z-index: 31; }
 .sc-def-brule { animation: sc-noircit .5s ease-in forwards, sc-consume .7s .45s ease-in forwards; }
 .sc-yeux { position: absolute; inset: 0; z-index: 30; background: rgba(30,14,44,.82); pointer-events: none; animation: sc-fond-yeux 2.4s ease-in-out both; }
