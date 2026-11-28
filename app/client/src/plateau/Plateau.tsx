@@ -10,7 +10,7 @@ import { Carte, type CardFace, type CardState } from './Carte';
 import { Icon } from './Icon';
 import { Dialogs } from './Dialogs';
 import { Carrefour } from './Carrefour';
-import { Duel } from './Duel';
+import { Duel, type VolAffiche } from './Duel';
 import { CAU_BOX_H, Chaudron, T_ALLUME, T_ENVOL, T_FONDU, lancementDuree, type Contenu, type Lancement } from './Chaudron';
 import { Genie } from './AnimGenie';
 import { Stagiaire } from './AnimStagiaire';
@@ -137,7 +137,16 @@ export function Plateau(props: PlateauProps) {
   const viewer = props.viewer < V.players.length ? props.viewer : 0;
   const C = V.config;
   const me = V.players[viewer];
-  const hand = me.hand ?? [];
+  // vol (Invisibilité) en cours d'animation : on montre les mains d'avant le vol jusqu'à la fin de l'animation
+  const [volAffiche, setVolAffiche] = useState<VolAffiche | null>(null);
+  const volees = new Set((volAffiche?.cards ?? []).map(c => c?.id).filter((id): id is string => !!id));
+  const hand = !volAffiche ? (me.hand ?? [])
+    : volAffiche.target === viewer ? [...(me.hand ?? []).filter(c => !volees.has(c.id)), ...volAffiche.cards.filter((c): c is Card => !!c)]
+    : volAffiche.attacker === viewer ? (me.hand ?? []).filter(c => !volees.has(c.id))
+    : (me.hand ?? []);
+  /** nombre de cartes en main affiché (avant le vol pendant son animation) */
+  const handCountOf = (seat: number) => V.players[seat].handCount
+    + (volAffiche?.target === seat ? volAffiche.cards.length : 0) - (volAffiche?.attacker === seat ? volAffiche.cards.length : 0);
   const scale = useStageScale();
   const musique = useMusique();
   const stageRef = useRef<HTMLDivElement>(null);
@@ -573,7 +582,7 @@ export function Plateau(props: PlateauProps) {
               <div key={seat} className={'adversaire ' + (pos.side ? 'cote' : 'haut')} style={{ left: pos.x, top: pos.y }}>
                 {seatPortrait(seat, slot === 'TL' || slot === 'L' ? 'gauche' : 'droite')}
                 <div className="adv-zone">
-                  {backs(p.handCount)}
+                  {backs(handCountOf(seat))}
                   {p.chestCount > 0 && <span className="coffre-n" title={`Coffre : ${p.chestCount} objet(s)`}><Icon k="chest" size={14} color="#1B2233" sw={2.2} />{p.chestCount}</span>}
                   <div className="adv-chaudrons">{oppCauldrons(seat)}</div>
                 </div>
@@ -849,7 +858,7 @@ export function Plateau(props: PlateauProps) {
             onExport={solo?.onExport} onQuit={props.onLeave} quitLabel={props.quitLabel}
           />
           {/* attaques : animation et réponse (défense, contre) */}
-          <Duel V={V} viewer={viewer} prompt={myPrompt} act={act} signale={seq.signale} tour={seq.tour} />
+          <Duel V={V} viewer={viewer} prompt={myPrompt} act={act} signale={seq.signale} tour={seq.tour} onVol={setVolAffiche} />
           {/* Génie en bouteille : animation et choix (Vœu ou Fortune) */}
           {/* Assistant stagiaire : animation et choix des cartes ; le Génie éventuellement gardé attend la fin */}
           <Stagiaire V={V} viewer={viewer} act={act} signale={seq.signale} tour={seq.tour} />
