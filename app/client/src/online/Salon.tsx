@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { AI_PROFILES, RULES_VERSION } from '@potion/rules';
 import type { ChatMsg, PublicSeat } from '../../../server/src/protocol';
 import { SEAT_COLOR } from '../plateau/texts';
-import { portraitSrc } from './portraits';
+import { portraitPlace } from './portraits';
 import { Discussion } from './Discussion';
 import { PortraitPicker } from './PortraitPicker';
 import { KICK_RATIO } from './regles';
@@ -123,11 +123,11 @@ export function Salon(p: Props) {
                         aria-label="Changer de portrait"
                         title="Changer de portrait"
                       >
-                        <img src={portraitSrc(s.avatar)} alt="" />
+                        <img src={portraitPlace(s)} alt="" />
                       </button>
                     ) : (
                       <span className="acc-avatar" style={{ borderColor: SEAT_COLOR[i % SEAT_COLOR.length] }}>
-                        <img src={portraitSrc(s.avatar)} alt="" />
+                        <img src={portraitPlace(s)} alt="" />
                       </span>
                     )}
                     <span className="salon-nom">

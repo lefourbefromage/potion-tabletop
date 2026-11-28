@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { ChatMsg, PublicSeat } from '../../../server/src/protocol';
 import { KICK_RATIO } from './regles';
-import { portraitSrc } from './portraits';
+import { portraitPlace } from './portraits';
 
 type Props = {
   seats: PublicSeat[];
@@ -42,7 +42,7 @@ export function Fil({ seats, you, chat, kickVotes, onSay, onKick, repliable }: P
               const peutVoter = s.kind === 'human' && you !== null && s.seat !== you && s.seat !== 0; // l'hôte ne s'expulse pas
               return (
                 <li key={s.seat}>
-                  <img className="portrait-salon" src={portraitSrc(s.avatar)} alt="" />
+                  <img className="portrait-salon" src={portraitPlace(s)} alt="" />
                   <span className={'pastille' + (s.kind === 'human' && !s.online ? ' coupe' : '')} />
                   <span className="nom">{s.name}{s.seat === you ? ' (vous)' : ''}</span>
                   <small>{s.kind === 'ai' ? 'IA' : s.online ? '' : s.standIn ? "déconnecté · l'IA joue" : 'déconnecté'}</small>

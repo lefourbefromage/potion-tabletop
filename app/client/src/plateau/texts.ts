@@ -65,10 +65,17 @@ export const AVATARS = [
   'sorcier-orages', 'sorciere-phalenes', 'sorcier-citrouille', 'sorciere-abeilles', 'sorcier-champignons',
   'sorcier-cerf', 'sorciere-chandelles', 'sorciere-glaces', 'sorciere-marais', 'sorcier-poisons',
 ];
-/** Portrait choisi pour chaque siège (partie en ligne) ; null = portrait d'après le numéro du siège. Posé par le Plateau. */
-let portraitsDesSieges: number[] | null = null;
-export const setPortraitsDesSieges = (p: number[] | null) => { portraitsDesSieges = p; };
-export const avatarSrc = (seat: number) => {
-  const i = portraitsDesSieges?.[seat] ?? seat;
-  return `/img/avatars/${AVATARS[((i % AVATARS.length) + AVATARS.length) % AVATARS.length]}.webp`;
-};
+const mod = (i: number, n: number) => ((i % n) + n) % n;
+/** portrait n° i de la liste des sorciers (celui qu'un joueur choisit) */
+export const portraitSrc = (i: number) => `/img/avatars/${AVATARS[mod(i, AVATARS.length)]}.webp`;
+
+/** Les IA : le sorcier robotique, un fond de couleur par siège (images faites par outils/avatars-robot.py). */
+export const ROBOTS = ['robot-bleu', 'robot-violet', 'robot-turquoise', 'robot-rouge', 'robot-vert'];
+export const robotSrc = (seat: number) => `/img/avatars/${ROBOTS[mod(seat, ROBOTS.length)]}.webp`;
+/** portrait d'un siège : le robot pour une IA, sinon le portrait choisi (à défaut, celui du numéro du siège) */
+export const portraitDuSiege = (seat: number, ia: boolean, portrait?: number) => (ia ? robotSrc(seat) : portraitSrc(portrait ?? seat));
+
+/** Image du portrait de chaque siège pendant une partie ; null = d'après le numéro du siège. Posé par le Plateau. */
+let portraitsDesSieges: string[] | null = null;
+export const setPortraitsDesSieges = (p: string[] | null) => { portraitsDesSieges = p; };
+export const avatarSrc = (seat: number) => portraitsDesSieges?.[seat] ?? portraitSrc(seat);

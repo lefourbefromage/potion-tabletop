@@ -18,7 +18,7 @@ import { VignettePerm } from './VignettePerm';
 import { FioleCommandes } from './FioleCommandes';
 import { FlecheAttaque } from './Fleche';
 import { NL_CACHER, NouvelleLune } from './NouvelleLune';
-import { FAM_COLOR, SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, setPortraitsDesSieges, type SortFam } from './texts';
+import { FAM_COLOR, SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, portraitDuSiege, setPortraitsDesSieges, type SortFam } from './texts';
 import { useMusique } from '../Musique';
 import './plateau.css';
 import './chaudron.css';
@@ -46,6 +46,8 @@ export type PlateauProps = {
   ai: boolean[];
   /** portrait de chaque siège (index dans AVATARS), choisi au salon en ligne ; absent = d'après le numéro du siège */
   portraits?: number[];
+  /** faux : les IA gardent un portrait de sorcier (tutoriel, où les adversaires sont des personnages) ; défaut : le robot */
+  robotsIA?: boolean;
   error: string | null;
   onAction: (a: Action) => void;
   onActions: (as: Action[]) => void;
@@ -129,7 +131,7 @@ export function Plateau(props: PlateauProps) {
   const { V } = props;
   const solo = props.solo;
   // posé pendant le rendu pour que les enfants (portraits, duels, animations) le lisent aussitôt ; retiré en quittant
-  setPortraitsDesSieges(props.portraits ?? null);
+  setPortraitsDesSieges(V.players.map((_, i) => portraitDuSiege(i, props.robotsIA !== false && !!props.ai[i], props.portraits?.[i])));
   useEffect(() => () => setPortraitsDesSieges(null), []);
   const viewer = props.viewer < V.players.length ? props.viewer : 0;
   const C = V.config;
