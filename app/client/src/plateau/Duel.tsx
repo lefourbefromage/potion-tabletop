@@ -44,9 +44,14 @@ type Props = {
   act: (a: Action) => void;
   /** vrai pendant qu'une séquence se joue (les IA attendent) */
   onHold?: (hold: boolean) => void;
+  /** vol (Invisibilité) en cours d'animation : le plateau montre encore les mains d'avant le vol jusqu'à la fin */
+  onVol?: (vol: VolAffiche | null) => void;
 };
 
-export function Duel({ V, viewer, prompt, act, onHold }: Props) {
+/** cartes volées pendant l'animation : null = face inconnue du joueur affiché */
+export type VolAffiche = { attacker: number; target: number; cards: (Card | null)[] };
+
+export function Duel({ V, viewer, prompt, act, onHold, onVol }: Props) {
   const evs = V.events;
   const [queue, setQueue] = useState<number[]>([]);
   const [pos, setPos] = useState(0);
@@ -138,6 +143,18 @@ export function Duel({ V, viewer, prompt, act, onHold }: Props) {
   const hold = cur != null && !pendingAnswer;
   useEffect(() => { onHold?.(hold); }, [hold]);
   useEffect(() => () => onHold?.(false), []);
+
+  // Invisibilité : les mains ne changent à l'écran qu'à la fin de l'animation
+  const volCards = vol && volOutcome === 'hit' && cur != null
+    ? (() => {
+      const n = (effects[0]?.data as { n?: number } | undefined)?.n ?? 0;
+      const cards = (after.find(e => e.type === 'stolen')?.data as { cards: Card[] } | undefined)?.cards;
+      return Array.from({ length: n }, (_, i) => cards?.[i] ?? null);
+    })()
+    : null;
+  const volKey = volCards && d ? `${cur}:${volCards.map(c => c?.id ?? '?').join(',')}` : '';
+  useEffect(() => { onVol?.(volCards && d ? { attacker: d.attacker, target: d.target, cards: volCards } : null); }, [volKey]);
+  useEffect(() => () => onVol?.(null), []);
 
   if (cur == null || !d) return null;
 
