@@ -10,12 +10,14 @@ type Props = {
   id: string;
   bandeau: ReactNode;
   erreur: string | null;
-  /** places déjà prises dans le salon (humains et IA) */
+  /** joueurs humains déjà dans le salon ; les IA cèdent leur place à un humain qui arrive (serveur, 28/11) */
   joueurs: number;
+  /** places tenues par une IA */
+  ia: number;
   onJoin: (pseudo: string, portrait: number) => void;
 };
 
-export function Rejoindre({ id, bandeau, erreur, joueurs, onJoin }: Props) {
+export function Rejoindre({ id, bandeau, erreur, joueurs, ia, onJoin }: Props) {
   const complet = joueurs >= 5;
   const [pseudo, setPseudo] = useState(() => localStorage.getItem('potion.pseudo') ?? '');
   const [portrait, setPortrait] = useState(lirePortrait);
@@ -33,7 +35,7 @@ export function Rejoindre({ id, bandeau, erreur, joueurs, onJoin }: Props) {
         <section className="acc-parchemin rejoindre-carte" aria-labelledby="rejoindre-titre">
           <div className="rejoindre-tete">
             <h2 id="rejoindre-titre">Rejoindre la partie</h2>
-            <p className="acc-sous">Partie {id.toUpperCase()} · {joueurs} joueur{joueurs > 1 ? 's' : ''} sur 5</p>
+            <p className="acc-sous">Partie {id.toUpperCase()} · {joueurs} joueur{joueurs > 1 ? 's' : ''} sur 5{ia > 0 ? ` (+ ${ia} IA)` : ''}</p>
           </div>
 
           <form
