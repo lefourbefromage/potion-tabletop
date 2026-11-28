@@ -11,6 +11,7 @@ docs/da/sorts/rendu/
 # Claude Code : worktrees et réglages personnels
 .claude/worktrees/
 .claude/settings.local.json
+.claude/launch.json
 outils/.cache/
 
 # Serveur en ligne : état local de wrangler
