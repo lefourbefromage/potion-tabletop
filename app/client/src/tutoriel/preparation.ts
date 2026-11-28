@@ -37,7 +37,7 @@ const sort = (k: SortKind): Voulu => ({ t: 'sort', k });
 const meme = (c: Card, v: Voulu) => c.t === v.t && (c.t === 'ing' ? c.f === (v as { f: Fam }).f : (c as { k: string }).k === (v as { k: string }).k);
 const memeRecette = (a: Need, b: Need) => a.H === b.H && a.O === b.O && a.M === b.M && a.L === b.L;
 
-/** Retire de la pioche (Items ou Sorts) une carte de la sorte voulue, prise sous le paquet. */
+/** Retire de la pioche (Ingrédients ou Sorts) une carte de la sorte voulue, prise sous le paquet. */
 function tirer(G: GameState, v: Voulu): Card {
   const pile: Card[] = v.t === 'sort' ? G.sorts : G.items;
   const i = pile.findIndex(c => meme(c, v));
@@ -110,7 +110,7 @@ export function creerTutoriel(): GameState {
   let G = createGame(players, 1);
   for (let seed = 2; G.first !== MOI; seed++) G = createGame(players, seed);
   G = structuredClone(G);
-  // objets (Génie, Chaudron, Bourse…) sous la pioche Items : le script ne pioche que des ingrédients
+  // objets (Génie, Chaudron, Bourse…) sous la pioche Ingrédients : le script ne pioche que des ingrédients
   G.items = [...G.items.filter(c => c.t !== 'ing'), ...G.items.filter(c => c.t === 'ing')];
   remplacerMain(G, MOI, [ing('H'), ing('O'), ing('M'), sort('gobelin')]);
   remplacerMain(G, MORGANE, [ing('H'), ing('M'), ing('O'), sort('parchemin')]);

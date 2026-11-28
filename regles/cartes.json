@@ -64,8 +64,8 @@
         "fin": "+{pts:1} per {occ} in your completed orders."
       },
       "livret": {
-        "fr": "La goule agit au début de votre tour ; les 2 cartes sont tirées au hasard, Légendaires compris, et l'autre retourne dans la défausse. S'il n'y a qu'une carte, prenez-la ; si la défausse est vide, prenez la carte du dessus de la pioche Items.",
-        "en": "The ghoul acts at the start of your turn; the 2 cards are drawn at random, Legendaries included, and the other goes back to the discard pile. If there is only one card, take it; if the discard pile is empty, take the top card of the Item deck."
+        "fr": "La goule agit au début de votre tour ; les 2 cartes sont tirées au hasard, Légendaires compris, et l'autre retourne dans la défausse. S'il n'y a qu'une carte, prenez-la ; si la défausse est vide, prenez la carte du dessus de la pioche Ingrédients.",
+        "en": "The ghoul acts at the start of your turn; the 2 cards are drawn at random, Legendaries included, and the other goes back to the discard pile. If there is only one card, take it; if the discard pile is empty, take the top card of the Ingredient deck."
       }
     },
     "_style": "Titre : Pirata One Regular (docs/da/polices), sans gras. Texte : serif Constantia, mots-clés en gras, 7 pt minimum. Validé par Vincent le 19/11.",
@@ -121,7 +121,7 @@
       "fr": {
         "titre": "Glaneuse",
         "pouvoir": [
-          "**Grand panier** : si vous piochez, prenez 4 Items et aucun {sort}.",
+          "**Grand panier** : si vous piochez, prenez 4 Ingrédients et aucun {sort}.",
           "**Brocante** : à tout moment, revendez des cartes de votre main, {piece:1} chacune."
         ],
         "fin": "+{pts:3} par commande Épique ou Légendaire."
@@ -129,14 +129,14 @@
       "en": {
         "titre": "Gleaner",
         "pouvoir": [
-          "**Big Basket**: when you draw, take 4 Items and no {sort}.",
+          "**Big Basket**: when you draw, take 4 Ingredients and no {sort}.",
           "**Peddler**: at any time, sell cards from your hand for {piece:1} each."
         ],
         "fin": "+{pts:3} per Epic or Legendary order."
       },
       "livret": {
-        "fr": "Les autres joueurs piochent 2 Items et 1 sort.",
-        "en": "Other players draw 2 Items and 1 spell."
+        "fr": "Les autres joueurs piochent 2 Ingrédients et 1 sort.",
+        "en": "Other players draw 2 Ingredients and 1 spell."
       }
     },
     "voleur": {
@@ -185,7 +185,7 @@
       "fr": {
         "titre": "Radine",
         "pouvoir": [
-          "**Coffre fort** : jusqu'à 4 Items face cachée, protégés du vol. Chacun rapporte {piece:1} en début de tour.",
+          "**Coffre fort** : jusqu'à 4 Ingrédients face cachée, protégés du vol. Chacun rapporte {piece:1} en début de tour.",
           "**Marchandage** : {piece:1} de réduction (min. {piece:1})."
         ],
         "fin": "+{pts:1} par pièce."
@@ -193,14 +193,14 @@
       "en": {
         "titre": "Miser",
         "pouvoir": [
-          "**Safe**: up to 4 Items face down, protected from theft. Each earns {piece:1} at the start of your turn.",
+          "**Safe**: up to 4 Ingredients face down, protected from theft. Each earns {piece:1} at the start of your turn.",
           "**Haggling**: {piece:1} discount (min. {piece:1})."
         ],
         "fin": "+{pts:1} per coin."
       },
       "livret": {
-        "fr": "À votre tour, vous rangez et reprenez autant d'Items que vous voulez. Le coffre ne contient que des Items (pas de sorts) et ne compte pas dans la limite de 7 cartes. Le Marchandage vaut pour chaque carte achetée au marché.",
-        "en": "On your turn, store and take back as many Items as you like. The safe holds Items only (no spells) and does not count toward the 7-card limit. Haggling applies to each card bought at the market."
+        "fr": "À votre tour, vous rangez et reprenez autant d'Ingrédients que vous voulez. Le coffre ne contient que des Ingrédients (pas de sorts) et ne compte pas dans la limite de 7 cartes. Le Marchandage vaut pour chaque carte achetée au marché.",
+        "en": "On your turn, store and take back as many Ingredients as you like. The safe holds Ingredients only (no spells) and does not count toward the 7-card limit. Haggling applies to each card bought at the market."
       }
     }
   },

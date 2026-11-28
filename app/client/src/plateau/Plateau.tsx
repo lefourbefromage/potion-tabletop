@@ -530,7 +530,7 @@ export function Plateau(props: PlateauProps) {
   // début de tour : popup du carrefour (forêt = piocher, village = marché), sauf si on l'a fermée pour ce tour
   const turnKey = `${V.phase}-${V.turnInRound}-${V.current}`;
   const carrefour = myTurn && V.step === 'main' && !modal && !myPrompt && carrefourFerme !== turnKey;
-  const drawLabel = `${C.draw + (glaneuse ? C.roles.glaneuseExtraDraw : 0)} Items${(glaneuse ? C.roles.glaneuseDrawSorts : 1) ? ' + 1 sort' : ''}`;
+  const drawLabel = `${C.draw + (glaneuse ? C.roles.glaneuseExtraDraw : 0)} Ingrédients${(glaneuse ? C.roles.glaneuseDrawSorts : 1) ? ' + 1 sort' : ''}`;
   const backdrop = (market || !!discardBar || carrefour) && !modal;
 
   return (
@@ -666,8 +666,8 @@ export function Plateau(props: PlateauProps) {
             )}
           </section>
 
-          {/* ===== Deux défausses face cachée : Items (ingrédients et objets) et sorts.
-                La défausse des Items ne s'ouvre qu'au lanceur d'une Fouille. ===== */}
+          {/* ===== Deux défausses face cachée : Ingrédients (ingrédients et objets) et sorts.
+                La défausse des Ingrédients ne s'ouvre qu'au lanceur d'une Fouille. ===== */}
           <div className={'pile' + (spell?.k === 'fouille' ? ' actif' : '')} style={{ left: 556 }}>
             <span className="pile-titre">Ingrédients</span>
             <div className="pile-zone">
@@ -813,7 +813,7 @@ export function Plateau(props: PlateauProps) {
             {free && selCards.length === 1 && selCards[0].t === 'bonus' && selCards[0].k === 'chaudron' && nCau < 2 && <button type="button" className="bouton" onClick={() => act({ type: 'useBonus', card: sel[0] })}>Poser le Chaudron <small>un 2e chaudron</small></button>}
             {free && selCards.length === 1 && selCards[0].t === 'bonus' && selCards[0].k === 'genie' && <button type="button" className="bouton" onClick={() => act({ type: 'useBonus', card: sel[0] })}>Libérer le Génie <small>Fortune ou Vœu</small></button>}
             {free && selCards.length === 1 && selCards[0].t === 'bonus' && isPermanent(C, selCards[0].k) && <button type="button" className="bouton" onClick={() => act({ type: 'pose', card: sel[0] })}>Poser {BONUS_NAME[selCards[0].k]} <small>devant vous</small></button>}
-            {free && selCards.length === 1 && selCards[0].t === 'bonus' && selCards[0].k === 'bourse' && <button type="button" className="bouton" onClick={() => act({ type: 'openBourse', card: sel[0] })}>Ouvrir la Bourse <small>4 Items</small></button>}
+            {free && selCards.length === 1 && selCards[0].t === 'bonus' && selCards[0].k === 'bourse' && <button type="button" className="bouton" onClick={() => act({ type: 'openBourse', card: sel[0] })}>Ouvrir la Bourse <small>4 Ingrédients</small></button>}
             {myTurn && glaneuse && selCards.length > 0 && <button type="button" className="bouton" onClick={() => act({ type: 'sell', cards: selCards.map(c => c.id) })}>Revendre{selCards.length > 1 ? ` ${selCards.length} cartes` : ''} <small>+{selCards.length * C.sellPrice} or</small></button>}
             {!myTurn && !over && <>
               <button type="button" className="bouton" disabled>Piocher</button>
@@ -884,7 +884,7 @@ export function Plateau(props: PlateauProps) {
           )}
           {showChest && me.chest && (
             <div className="popover coffre-vue">
-              <div className="popover-tete"><b>Coffre de la Radine</b><small> · ranger ou reprendre autant d'Items que voulu</small><button type="button" className="btn" onClick={() => setShowChest(false)}>Fermer</button></div>
+              <div className="popover-tete"><b>Coffre de la Radine</b><small> · ranger ou reprendre autant d'Ingrédients que voulu</small><button type="button" className="btn" onClick={() => setShowChest(false)}>Fermer</button></div>
               <div className="cartes-liste">
                 {me.chest.map(c => <Carte key={c.id} face={c} w={70} title="Reprendre en main" onClick={myTurn && !myPrompt ? () => act({ type: 'chest', card: c.id, dir: 'take' }) : undefined} />)}
                 {!me.chest.length && <span>Coffre vide. Sélectionnez une carte puis « Ranger au coffre ».</span>}

@@ -56,7 +56,7 @@ function resetCauldron(c: Cauldron) {
 function drawItem(G: GameState): Card | null {
   if (!G.items.length && G.discard.length) {
     G.items = shuffle(G, G.discard.splice(0));
-    ev(G, 'La pioche Items est vide : la défausse est mélangée pour la refaire.', 'reshuffle');
+    ev(G, 'La pioche Ingrédients est vide : la défausse est mélangée pour la refaire.', 'reshuffle');
   }
   return G.items.pop() ?? null;
 }
@@ -67,7 +67,7 @@ function drawSort(G: GameState): SortCard | null {
   }
   return G.sorts.pop() ?? null;
 }
-/** Les sorts vont dans leur propre défausse, le reste dans la défausse des Items. */
+/** Les sorts vont dans leur propre défausse, le reste dans la défausse des Ingrédients. */
 function toDiscard(G: GameState, c: Card) {
   if (c.t === 'sort') G.sortDiscard.push(c);
   else G.discard.push(c);
@@ -112,12 +112,12 @@ function pose(G: GameState, p: Player, id: string) {
   ev(G, `${p.name} pose ${cardName(c)} devant lui.`, 'perm', 'all', p.seat, { k: (c as BonusCard).k });
 }
 
-/** Bourse de composants (cartes du 19/11) : gardée en main, ouverte quand on veut pendant son tour. Défaussée, elle fait piocher 4 cartes Items. */
+/** Bourse de composants (cartes du 19/11) : gardée en main, ouverte quand on veut pendant son tour. Défaussée, elle fait piocher 4 cartes Ingrédients. */
 function openBourse(G: GameState, p: Player, id: string) {
   const c = p.hand.find(x => x.id === id) ?? fail('Cette carte n\'est pas dans votre main.');
   if (!(c.t === 'bonus' && c.k === 'bourse')) fail('Ce n\'est pas une Bourse de composants.');
   takeFromHand(p, id); toDiscard(G, c);
-  ev(G, `${p.name} ouvre une Bourse de composants : 4 cartes Items.`, 'bourse', 'all', p.seat);
+  ev(G, `${p.name} ouvre une Bourse de composants : 4 cartes Ingrédients.`, 'bourse', 'all', p.seat);
   for (let i = 0; i < 4; i++) { const x = drawItem(G); if (!x) break; gainCard(G, p, x); }
 }
 
@@ -137,20 +137,20 @@ function bookStore(G: GameState, p: Player, id: string) {
   ev(G, `${p.name} inscrit un sort dans son grimoire.`, 'archimage');
 }
 
-/** Radine (V2.3) : pendant son tour, range ou reprend autant d'Items qu'elle veut. */
+/** Radine (V2.3) : pendant son tour, range ou reprend autant d'Ingrédients qu'elle veut. */
 function chestMove(G: GameState, p: Player, id: string, dir: 'store' | 'take') {
   if (!hasRole(p, 'radine')) fail('Seule la Radine a un coffre.');
   if (dir === 'store') {
-    if (p.chest.length >= G.config.roles.radineChest) fail(`Le coffre contient au plus ${G.config.roles.radineChest} Items.`);
+    if (p.chest.length >= G.config.roles.radineChest) fail(`Le coffre contient au plus ${G.config.roles.radineChest} Ingrédients.`);
     const c = p.hand.find(x => x.id === id) ?? fail('Cette carte n\'est pas dans votre main.');
-    if (c.t === 'sort') fail('Le coffre ne contient que des Items (pas de sorts).');
+    if (c.t === 'sort') fail('Le coffre ne contient que des Ingrédients (pas de sorts).');
     p.chest.push(takeFromHand(p, id));
-    ev(G, `${p.name} range un Item dans son coffre.`, 'radine');
+    ev(G, `${p.name} range un Ingrédient dans son coffre.`, 'radine');
   } else {
     const i = p.chest.findIndex(x => x.id === id);
     if (i < 0) fail('Cette carte n\'est pas dans votre coffre.');
     p.hand.push(p.chest.splice(i, 1)[0]);
-    ev(G, `${p.name} reprend un Item de son coffre.`, 'radine');
+    ev(G, `${p.name} reprend un Ingrédient de son coffre.`, 'radine');
     G.chestMoved = true;
   }
 }
@@ -296,7 +296,7 @@ function beginTurn(G: GameState) {
   for (const c of p.cauldrons) { c.usedThisTurn = false; c.emptiedThisTurn = false; c.pendingFresh = false; }
   ev(G, `Tour de ${p.name}.`, 'turn', 'all', p.seat);
   if (p.chest.length) {
-    // Intérêts : +1 pièce par Item au coffre (le coffre reste devant elle)
+    // Intérêts : +1 pièce par Ingrédient au coffre (le coffre reste devant elle)
     const inc = R.radineIncome * p.chest.length;
     p.gold += inc;
     ev(G, `Intérêts du coffre de ${p.name} : +${inc} pièce(s).`, 'radine');
@@ -642,7 +642,7 @@ function drawAction(G: GameState, p: Player) {
   for (let i = 0; i < n; i++) { const c = drawItem(G); if (c) gainCard(G, p, c); }
   const ns = hasRole(p, 'glaneuse') ? G.config.roles.glaneuseDrawSorts : 1;
   for (let i = 0; i < ns; i++) { const s = drawSort(G); if (s) p.hand.push(s); }
-  ev(G, `${p.name} pioche ${n} Items${ns ? ` et ${ns} sort${ns > 1 ? 's' : ''}` : ''}.`, 'draw', 'all', p.seat);
+  ev(G, `${p.name} pioche ${n} Ingrédients${ns ? ` et ${ns} sort${ns > 1 ? 's' : ''}` : ''}.`, 'draw', 'all', p.seat);
   G.step = 'free';
 }
 

@@ -47,7 +47,7 @@ export function GameScreen(props: Props) {
         <strong>Phase {V.phase}/8 · {PHASE_NAME[V.phase]}{isFullMoon(G) ? ' 🌕' : ''}</strong>
         <span>Tour de <b>{V.players[V.current].name}</b> ({STEP_NAME[V.step]})</span>
         {prompt && <span className="warn">En attente : {V.players[prompt.seat].name} ({prompt.kind})</span>}
-        <span className="muted">Pioche Items {V.itemsCount} · Sorts {V.sortsCount} · Commandes {V.cmdDeckCount} · Défausse {V.discard.length} · Défausse des sorts {V.sortDiscard.length}</span>
+        <span className="muted">Pioche Ingrédients {V.itemsCount} · Sorts {V.sortsCount} · Commandes {V.cmdDeckCount} · Défausse {V.discard.length} · Défausse des sorts {V.sortDiscard.length}</span>
         <span className="spacer" />
         <label>Voir en tant que{' '}
           <select value={viewer} onChange={e => props.onViewer(+e.target.value)}>
@@ -85,7 +85,7 @@ export function GameScreen(props: Props) {
               {!me.hand?.length && <span className="muted">Main vide</span>}
             </div>
             {me.chest && me.chest.length > 0 && (
-              <p className="muted">Coffre ({me.chest.length}/{G.config.roles.radineChest}, +{G.config.roles.radineIncome} pièce par Item à chaque tour) :{' '}
+              <p className="muted">Coffre ({me.chest.length}/{G.config.roles.radineChest}, +{G.config.roles.radineIncome} pièce par Ingrédient à chaque tour) :{' '}
                 {me.chest.map(c => (
                   <button key={c.id} className={cardClass(c)} disabled={!myTurn || !!myPrompt} title="Reprendre en main"
                     onClick={() => act({ type: 'chest', card: c.id, dir: 'take' })}>{cardLabel(c)}</button>
@@ -96,7 +96,7 @@ export function GameScreen(props: Props) {
             {myTurn && !myPrompt && V.step !== 'over' && (
               <div className="actions">
                 {me.hand?.filter(c => c.t === 'bonus' && c.k === 'bourse').map(c => (
-                  <button key={c.id} onClick={() => act({ type: 'openBourse', card: c.id })}>Ouvrir la Bourse (4 Items)</button>
+                  <button key={c.id} onClick={() => act({ type: 'openBourse', card: c.id })}>Ouvrir la Bourse (4 Ingrédients)</button>
                 ))}
                 {me.hand?.filter(c => c.t === 'bonus' && isPermanent(G.config, c.k)).map(c => (
                   <button key={c.id} onClick={() => act({ type: 'pose', card: c.id })}>Poser {cardLabel(c)}</button>
@@ -113,7 +113,7 @@ export function GameScreen(props: Props) {
             {myPrompt && <PromptPanel V={V} G={G} prompt={myPrompt} sel={sel} act={act} />}
             {myTurn && V.step === 'main' && (
               <div className="actions">
-                <button className="primary" onClick={() => act({ type: 'draw' })}>Piocher ({G.config.draw + (me.roles?.includes('glaneuse') ? G.config.roles.glaneuseExtraDraw : 0)} Items{(me.roles?.includes('glaneuse') ? G.config.roles.glaneuseDrawSorts : 1) ? ' + 1 sort' : ''})</button>
+                <button className="primary" onClick={() => act({ type: 'draw' })}>Piocher ({G.config.draw + (me.roles?.includes('glaneuse') ? G.config.roles.glaneuseExtraDraw : 0)} Ingrédients{(me.roles?.includes('glaneuse') ? G.config.roles.glaneuseDrawSorts : 1) ? ' + 1 sort' : ''})</button>
                 <button disabled={!shopsOpen(G)} onClick={() => act({ type: 'market' })}>Aller au marché</button>
               </div>
             )}

@@ -18,7 +18,7 @@ Chaque joueur réunit en secret les ingrédients d'une commande publique, les po
 | --- | --- | --- |
 | Plateau | 1 | Marché (6 cartes chez le commerçant, 3 chez le magicien, la défausse, la défausse des sorts), piste de lune à 8 cercles, tableau de 5 commandes |
 | Pion lune | 1 | Avance d'un cercle à chaque tour de table |
-| Pioche Items | 97 cartes | 81 ingrédients (28 Herbes, 26 Occultes, 19 Minéraux, 8 Légendaires) et 16 objets |
+| Pioche Ingrédients | 97 cartes | 81 ingrédients (28 Herbes, 26 Occultes, 19 Minéraux, 8 Légendaires) et 16 objets |
 | Pioche Sorts | 33 cartes | Attaques, défenses et utilitaires |
 | Commandes | 35 cartes | 14 Simples (2 ingrédients), 10 Rares (3), 7 Épiques (4), 4 Légendaires (5) |
 | Rôles | 7 cartes | Distribués au hasard à la pleine lune |
@@ -28,11 +28,11 @@ Il n'y a pas de chaudron à part : les ingrédients d'une potion se posent face 
 
 ## Mise en place
 
-1. Mélangez séparément les pioches Items, Sorts et Commandes. Mettez les 7 rôles de côté, face cachée.
+1. Mélangez séparément les pioches Ingrédients, Sorts et Commandes. Mettez les 7 rôles de côté, face cachée.
 2. Révélez 5 commandes sur le tableau, de gauche à droite, quel que soit le nombre de joueurs.
-3. Posez 6 cartes Items face visible chez le commerçant et 3 cartes Sorts chez le magicien.
+3. Posez 6 cartes Ingrédients face visible chez le commerçant et 3 cartes Sorts chez le magicien.
 4. Placez le pion lune sur le premier cercle (premier croissant).
-5. Chaque joueur prend 4 pièces d'or, 3 cartes Items et 1 carte Sort. Avec une première pioche (2 Items + 1 sort), on atteint pile la limite de 7 cartes.
+5. Chaque joueur prend 4 pièces d'or, 3 cartes Ingrédients et 1 carte Sort. Avec une première pioche (2 Ingrédients + 1 sort), on atteint pile la limite de 7 cartes.
 6. Tirez le premier joueur au hasard. On joue ensuite dans le sens des aiguilles d'une montre, toute la partie.
 
 ## Le tour de jeu
@@ -41,7 +41,7 @@ Il n'y a pas de chaudron à part : les ingrédients d'une potion se posent face 
 
 1. **Validation.** Si une de vos potions a décocté depuis votre tour précédent, retournez ses cartes et validez-la (voir Commandes et décoction). À partir de la pleine lune, utilisez aussi les pouvoirs de début de tour de votre rôle (Voleur, Archimage, Nécromancien, Radine).
 2. **Action principale, au choix :**
-   - **Piocher** 2 cartes Items et 1 carte Sort ;
+   - **Piocher** 2 cartes Ingrédients et 1 carte Sort ;
    - **ou aller au marché** : achetez autant que votre or le permet chez le commerçant et le magicien.
 3. **Sort (facultatif).** Jouez au maximum 1 sort : une attaque ou un utilitaire.
 4. **Brassage (facultatif).** Si vous avez tous les ingrédients d'une commande et un chaudron libre, prenez la commande et posez tous ses ingrédients d'un coup, face cachée, en dessous.
@@ -89,19 +89,19 @@ Chaque joueur a un seul chaudron, donc une seule potion en décoction à la fois
 
 ## Le marché
 
-- **Commerçant** : 6 cartes Items face visible, au prix indiqué sur chaque carte. On ne peut pas lui revendre de cartes (sauf la Glaneuse, et le Nécromancien pour ce que lui ramène sa goule).
+- **Commerçant** : 6 cartes Ingrédients face visible, au prix indiqué sur chaque carte. On ne peut pas lui revendre de cartes (sauf la Glaneuse, et le Nécromancien pour ce que lui ramène sa goule).
 - **Magicien** : 3 sorts face visible, au prix indiqué. Le commerçant et le magicien sont fermés pendant la nouvelle lune (phase 8).
 
-Pendant l'action marché, les achats ne sont pas limités, sauf par votre or. Après le tour de chaque joueur, les étals sont complétés (6 cartes chez le commerçant, 3 chez le magicien). À chaque fin de tour de table, ils sont renouvelés et leurs invendus vont à la défausse (les sorts dans la défausse des sorts). Quand la pioche Items est vide, mélangez la défausse pour la refaire.
+Pendant l'action marché, les achats ne sont pas limités, sauf par votre or. Après le tour de chaque joueur, les étals sont complétés (6 cartes chez le commerçant, 3 chez le magicien). À chaque fin de tour de table, ils sont renouvelés et leurs invendus vont à la défausse (les sorts dans la défausse des sorts). Quand la pioche Ingrédients est vide, mélangez la défausse pour la refaire.
 
 Les sorts achetés chez le magicien sont vus de tous. Ceux que vous piochez restent secrets.
 
-**Objets de la pioche Items**
+**Objets de la pioche Ingrédients**
 
 <!-- donnees: objets -->
 | Carte | Ex. | Prix | Effet |
 | --- | --- | --- | --- |
-| Bourse de composants | 4 | 3 | Reste en main (compte dans les 7 cartes). Quand vous le souhaitez, défaussez-la et piochez 4 cartes Items. |
+| Bourse de composants | 4 | 3 | Reste en main (compte dans les 7 cartes). Quand vous le souhaitez, défaussez-la et piochez 4 cartes Ingrédients. |
 | Ticket promo | 3 | 1 | Achetez 1 sort gratuitement chez le magicien, puis défaussez le ticket. |
 | Chaudron | 2 | 3 | Un 2e chaudron : 2 potions en décoction en même temps. |
 | Eau de lune | 2 | 3 | Ingrédient optionnel : posée avec une potion, elle la valide à la fin de votre tour, sans décoction (personne ne peut l'attaquer d'ici là). |
@@ -132,7 +132,7 @@ Chaque attaque a sa défense attitrée, et sa protection permanente parmi les ob
 | Allume-feu | Défense consommable | 3 | 2 | Annule un Souffle glacé qui vous vise. |
 | Parchemin de protection | Défense consommable | 3 | 2 | Annule un Gobelin qui vous vise. |
 | Détection des invisibles | Défense consommable | 3 | 2 | Annule une Invisibilité qui vous vise. |
-| Assistant stagiaire | Utilitaire | 3 | 2 | Piochez 4 Items, gardez-en 2, remettez les autres sous la pioche. |
+| Assistant stagiaire | Utilitaire | 3 | 2 | Piochez 4 Ingrédients, gardez-en 2, remettez les autres sous la pioche. |
 | Troc | Utilitaire | 2 | 1 | Prenez 1 carte chez le commerçant en payant avec des cartes de votre main (1 carte = 1 pièce). |
 | Distraction | Utilitaire | 2 | 3 | Contre : l'attaque annulée par une défense consommable passe quand même (jamais contre une protection permanente). |
 | Fouille | Utilitaire | 2 | 1 | Prenez la carte de votre choix dans la défausse. |
@@ -158,12 +158,12 @@ Au début de la pleine lune, chaque joueur tire un rôle au hasard et le garde s
 | Rôle | Pouvoir | Bonus de fin |
 | --- | --- | --- |
 | Ingénieuse | Récupération : quand elle valide une commande, elle reprend en main 1 de ses ingrédients tiré au hasard, Légendaire compris. | 2 points par commande Simple ou Rare validée. |
-| Glaneuse | Grand panier : quand elle pioche, elle prend 4 cartes Items et aucun sort, au lieu de 2 Items et 1 sort. Brocante : à tout moment, elle peut revendre des cartes de sa main 1 pièce chacune, y compris celles qu'elle devrait défausser (c'est la seule à pouvoir revendre). | 3 points par commande Épique ou Légendaire validée. |
+| Glaneuse | Grand panier : quand elle pioche, elle prend 4 cartes Ingrédients et aucun sort, au lieu de 2 Ingrédients et 1 sort. Brocante : à tout moment, elle peut revendre des cartes de sa main 1 pièce chacune, y compris celles qu'elle devrait défausser (c'est la seule à pouvoir revendre). | 3 points par commande Épique ou Légendaire validée. |
 | Voleur | Larcin : chaque tour, en plus de son action, il prend gratuitement 1 carte de son choix chez le commerçant (jamais un Légendaire ; rien pendant la nouvelle lune, quand le marché est fermé). | 2 points par carte dans sa main (sorts compris). |
-| Radine | Coffre fort : jusqu'à 4 Items posés face cachée devant elle (les autres joueurs n'en voient pas le contenu), intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range et en reprend autant d'Items qu'elle veut. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Item au coffre. Marchandage : chaque carte qu'elle achète au marché lui coûte 1 pièce de moins (jamais moins de 1 pièce). | 1 point par pièce gardée. |
+| Radine | Coffre fort : jusqu'à 4 Ingrédients posés face cachée devant elle (les autres joueurs n'en voient pas le contenu), intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range et en reprend autant d'Ingrédients qu'elle veut. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Ingrédient au coffre. Marchandage : chaque carte qu'elle achète au marché lui coûte 1 pièce de moins (jamais moins de 1 pièce). | 1 point par pièce gardée. |
 | Archimage | Prescience : au début de chacun de ses tours, il pioche 1 sort gratuit et peut le lancer tout de suite, en plus de son sort du tour, ou l'inscrire dans son grimoire. Sinon, il le défausse. Grimoire : à son tour, il inscrit autant de sorts de sa main qu'il veut dans son grimoire en les glissant face cachée sous sa carte Rôle ; un seul exemplaire de chaque sort, et un sort inscrit y reste jusqu'à la fin. | 3 points par sort inscrit dans son grimoire. |
 | Alchimiste | Transmutation : une fois par commande, il utilise 1 ingrédient comme un autre, Légendaire compris. Feu vif : son Eau de lune valide la commande tout de suite (pas à la fin du tour), et il peut relancer une autre commande dans le même tour, après chaque Eau de lune. | 2 points par difficulté différente validée (Simple, Rare, Épique, Légendaire) ; +6 points en plus s'il a validé les 4. |
-| Nécromancien | Goule : au début de chacun de ses tours, elle lui montre 2 cartes tirées au hasard dans la défausse, Légendaires compris ; il en prend 1 et l'autre retourne dans la défausse (s'il n'y a qu'une carte, il la prend ; si la défausse est vide, le dessus de la pioche Items). Il peut garder la carte prise ou la revendre 1 pièce. Rituel : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire. | 1 point par Occulte demandé par ses commandes validées. |
+| Nécromancien | Goule : au début de chacun de ses tours, elle lui montre 2 cartes tirées au hasard dans la défausse, Légendaires compris ; il en prend 1 et l'autre retourne dans la défausse (s'il n'y a qu'une carte, il la prend ; si la défausse est vide, le dessus de la pioche Ingrédients). Il peut garder la carte prise ou la revendre 1 pièce. Rituel : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire. | 1 point par Occulte demandé par ses commandes validées. |
 
 ## Fin de partie et décompte
 
@@ -229,10 +229,10 @@ Les autres chiffres des règles, sous la forme que lit le moteur du jeu. La colo
 | Nombre de phases de lune | 8 | phases | |
 | Phase de la pleine lune | 4 | fullMoon | |
 | Pièces au départ | 4 | startGold | |
-| Cartes Items au départ | 3 | startItems | |
+| Cartes Ingrédients au départ | 3 | startItems | |
 | Cartes Sort au départ | 1 | startSorts | |
 | Limite de main | 7 | handLimit | |
-| Cartes Items piochées par l'action Piocher | 2 | draw | |
+| Cartes Ingrédients piochées par l'action Piocher | 2 | draw | |
 | Commandes au tableau | 5 | boardSize | |
 | Cartes chez le commerçant | 6 | merchantItems | |
 | Sorts chez le magicien | 3 | magicSorts | |
@@ -245,12 +245,12 @@ Les autres chiffres des règles, sous la forme que lit le moteur du jeu. La colo
 | Ingénieuse : points par commande Simple ou Rare validée | 2 | roles.ingenieusePts | ingenieuse |
 | Ingénieuse : raretés qui comptent pour son bonus, à partir de Simple (2 = Simple et Rare) | 2 | roles.ingenieuseUpTo | |
 | Ingénieuse : ingrédient récupéré au hasard, Légendaire compris (1 = oui, 0 = elle choisit, jamais un Légendaire) | 1 | roles.ingenieuseRandom | |
-| Glaneuse : cartes Items piochées en plus | 2 | roles.glaneuseExtraDraw | |
+| Glaneuse : cartes Ingrédients piochées en plus | 2 | roles.glaneuseExtraDraw | |
 | Glaneuse : sorts piochés par l'action Piocher | 0 | roles.glaneuseDrawSorts | |
 | Glaneuse : points par commande Épique ou Légendaire | 3 | roles.glaneuseEpicLeg | glaneuse |
 | Voleur : points par carte en main à la fin | 2 | roles.voleurHandPts | voleur |
-| Radine : Items au coffre au plus | 4 | roles.radineChest | radine |
-| Radine : pièces d'intérêts par Item au coffre | 1 | roles.radineIncome | radine |
+| Radine : Ingrédients au coffre au plus | 4 | roles.radineChest | radine |
+| Radine : pièces d'intérêts par Ingrédient au coffre | 1 | roles.radineIncome | radine |
 | Radine : pièces par point | 1 | roles.radineDiv | radine |
 | Radine : pièces de remise par carte achetée | 1 | roles.radineDiscount | radine |
 | Archimage : points par sort inscrit dans son grimoire | 3 | roles.archimageBookPts | archimage |
