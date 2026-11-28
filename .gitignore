@@ -21,3 +21,6 @@ parties-en-ligne/
 
 # Clé des archives en ligne (outils/parties-en-ligne.js)
 outils/.cle-admin
+
+# Serveur en ligne : secrets locaux de wrangler (webhook Discord)
+app/server/.dev.vars

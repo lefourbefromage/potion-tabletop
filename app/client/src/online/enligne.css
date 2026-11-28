@@ -134,3 +134,7 @@
 .salon-modale-carte .en-ligne-portraits div { gap: 12px; justify-items: center; }
 .salon-modale-carte .en-ligne-portraits button { max-width: 72px; }
 .salon-modale-fermer { align-self: center; font: inherit; padding: 8px 18px; border-radius: 8px; border: 1px solid #5E5040; background: #FBF6EA; color: #2E241B; cursor: pointer; }
+
+/* case « Annoncer la partie sur Discord », sous le bouton Créer une partie */
+.en-ligne-annonce { align-self: center; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: #5E5040; cursor: pointer; margin-top: -6px; }
+.en-ligne-annonce input { width: 18px; height: 18px; margin: 0; accent-color: #C2412F; cursor: pointer; }

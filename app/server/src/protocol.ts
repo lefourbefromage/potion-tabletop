@@ -3,7 +3,8 @@
 import type { Action, GameView } from '@potion/rules';
 
 export type ClientMsg =
-  | { t: 'join'; name: string; token?: string | null; avatar?: number }
+  /** annonce : le gérant qui crée la partie demande à l'annoncer sur Discord (discord.ts) */
+  | { t: 'join'; name: string; token?: string | null; avatar?: number; annonce?: boolean }
   | { t: 'addAi' }
   | { t: 'removeAi' }
   | { t: 'start' }
