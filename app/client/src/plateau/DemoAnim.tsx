@@ -143,7 +143,7 @@ export function DemoAnim() {
 
   const key = `${k}${run}${cible}${sc}${frozen}`;
   const common = {
-    attacker: 0, target: 2, targetName: 'Lisa', faces: cible, defense, outcome: o,
+    attacker: 0, target: 2, targetName: 'Lisa', attackerName: 'Merlin', faces: cible, defense, outcome: o,
     answer, contre, onDone: () => setFini(true), at: at ?? undefined, decideAt, defenseAt, perm: isPerm ? PERM[k] : undefined,
   };
 

@@ -58,6 +58,8 @@ type Props = {
   faces: boolean;
   answer?: DuelAnswer;
   targetName: string;
+  /** nom de l'attaquant, sous son avatar */
+  attackerName?: string;
   /** contre possible de l'attaquant (Distraction) après la défense */
   contre?: Contre;
   onDone: () => void;
@@ -147,7 +149,7 @@ export function AttaqueVol(p: Props) {
 
   return (
     <div ref={root} className={'sc' + (end != null && clock >= end ? ' sc-fin' : '')} data-t0={0}>
-      <Avatars attacker={attacker} target={target} />
+      <Avatars attacker={attacker} target={target} attackerName={p.attackerName ?? p.contre?.attackerName} targetName={targetName} />
 
       {/* défense : le rayon de lumière (derrière les avatars et la main) */}
       {blocked && clock >= D! + TV.rayon && (
@@ -196,7 +198,7 @@ export function AttaqueVol(p: Props) {
 
       <CarteAttaque k="invisibilite" clock={clock} A={A} D={D} defense={defense} blocked={blocked} eteint={eteint} />
       <CarteDefense k="invisibilite" faces={faces} defense={defense} clock={clock} askAt={askAt} D={D} Dd={Dd} Dc={Dc} used={!!p.contre?.used} outcome={outcome} eteint={eteint} answer={answer} left={left} perm={p.perm} />
-      <CarteContre contre={p.contre} left={contreLeft} />
+      <CarteContre contre={p.contre} left={contreLeft} targetName={targetName} />
       <Yeux clock={clock} Dc={Dc} used={!!p.contre?.used} />
       <Titre title={title} sub={title === voleTxt && noms.length ? noms.join(' et ') : undefined} />
 

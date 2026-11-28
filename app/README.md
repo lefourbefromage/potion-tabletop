@@ -35,7 +35,7 @@ Choix d'interprétation (à valider) :
 - Toute carte obtenue (pioche, achat, larcin, goule, Fouille, Troc, Stagiaire) déclenche son effet immédiat : le Chaudron devient un 2e chaudron, le Génie se joue tout de suite. La Bourse, elle, reste en main.
 - Vœu avec la pioche des commandes vide : refusé, il faut prendre la Fortune.
 - Vider une potion en décoction : la commande retourne sous la pile (V2). Renoncer à une commande en attente : elle retourne à sa place.
-- Un chaudron vidé dans le tour (Vider, Eau de lune, nouvelle lune) ne resert pas avant le tour suivant, sauf pour l'Alchimiste (1 fois).
+- Un chaudron vidé par une validation immédiate (Eau de lune, nouvelle lune) ne resert pas avant le tour suivant, sauf pour l'Alchimiste (1 fois). Après « Vider le chaudron » ou « Annuler la commande », on peut relancer une commande dans le même tour (retour de partie, 27/11), sauf si la potion vidée avait été posée ce tour-ci.
 - Défense en réaction : on ne demande à la cible que si elle a la bonne défense. En ligne, le serveur ajoutera une fenêtre factice pour ne rien trahir.
 - Bourse et coffre « à tout moment » : seulement pendant son propre tour (pas en réaction au tour d'un autre).
 - Ticket promo : la carte ne le limite pas à l'action marché, donc il sert à tout moment de son tour, même après avoir pioché (pas à la nouvelle lune, magicien fermé). Au marché, il paie d'office le sort le plus cher du panier.

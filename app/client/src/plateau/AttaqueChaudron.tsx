@@ -68,6 +68,8 @@ type Props = {
   answer?: DuelAnswer;
   /** nom de la cible, pour « … peut se défendre » vu de l'attaquant */
   targetName: string;
+  /** nom de l'attaquant, sous son avatar */
+  attackerName?: string;
   /** contre possible de l'attaquant (Distraction) après la défense */
   contre?: Contre;
   onDone: () => void;
@@ -119,7 +121,7 @@ export function AttaqueChaudron(p: Props) {
 
   return (
     <div ref={root} className={'sc' + (end != null && clock >= end ? ' sc-fin' : '')} data-t0={0}>
-      <Avatars attacker={attacker} target={target} />
+      <Avatars attacker={attacker} target={target} attackerName={p.attackerName ?? p.contre?.attackerName} targetName={targetName} />
 
       {/* chaudron : arrière, ingrédients, avant (calme, en feu ou gelé) */}
       <div className={'sc-chaudron' + (feuOn ? ' sc-en-feu' : '') + (gelOn ? ' sc-en-gel' : '')} style={{ left: CAU.x, top: CAU.y, width: CAU.w, height: CAU.h }}>
@@ -178,7 +180,7 @@ export function AttaqueChaudron(p: Props) {
 
       <CarteAttaque k={k} clock={clock} A={A} D={D} defense={defense} blocked={blocked} eteint={eteint} />
       <CarteDefense k={k} faces={faces} defense={defense} clock={clock} askAt={askAt} D={D} Dd={Dd} Dc={Dc} used={!!p.contre?.used} outcome={outcome} eteint={eteint} answer={answer} left={left} perm={p.perm} />
-      <CarteContre contre={p.contre} left={contreLeft} />
+      <CarteContre contre={p.contre} left={contreLeft} targetName={targetName} />
       <Yeux clock={clock} Dc={Dc} used={!!p.contre?.used} />
       <Titre title={title} sub={title === perduTxt ? perdus.join(' et ') : undefined} />
 
