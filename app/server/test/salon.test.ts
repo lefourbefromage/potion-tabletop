@@ -131,6 +131,15 @@ describe('salon : expulsion et déconnexion', () => {
     expect(s.seats.length).toBe(3);
   });
 
+  it("l'hôte ne peut pas être expulsé, ni en salon ni en partie", () => {
+    const { s, jetons } = salonAvec(['A', 'B', 'C']);
+    expect(() => s.kick(jetons[1], 0, T0)).toThrow(RuleError);
+    s.start(jetons[0], T0);
+    expect(() => s.kick(jetons[1], 0, T0)).toThrow(RuleError);
+    expect(() => s.kick(jetons[2], 0, T0)).toThrow(RuleError);
+    expect(s.seats[0].kind).toBe('human');
+  });
+
   it('en partie, un siège expulsé passe à l\'IA ; le jeton ne reprend plus la place', () => {
     const { s, jetons } = salonAvec(['A', 'B', 'C']);
     s.start(jetons[0], T0);
@@ -190,6 +199,29 @@ describe('salon : expulsion et déconnexion', () => {
     const { s, jetons } = salonAvec(['A', 'B', 'C']);
     s.disconnect(jetons[1], T0);
     expect(s.seats.map(x => x.name)).toEqual(['A', 'C']);
+  });
+
+  it("le gérant part : le premier humain qui reste devient gérant, même derrière des IA", () => {
+    const { s, jetons } = salonAvec(['A'], 2);
+    const b = s.join('B', null, T0);
+    expect(b.seat).toBe(3);
+    s.disconnect(jetons[0], T0);
+    expect(s.seats.map(x => x.kind)).toEqual(['human', 'ai', 'ai']);
+    expect(s.isHost(b.token)).toBe(true);
+    s.addAi(b.token);
+    s.start(b.token, T0);
+    expect(s.state).toBe('playing');
+  });
+
+  it("salon sans humain (seulement des IA) : le prochain arrivé devient gérant", () => {
+    const { s, jetons } = salonAvec(['A'], 1);
+    s.disconnect(jetons[0], T0);
+    expect(s.seats.map(x => x.kind)).toEqual(['ai']);
+    const c = s.join('C', null, T0);
+    expect(c.seat).toBe(0);
+    expect(s.isHost(c.token)).toBe(true);
+    s.start(c.token, T0);
+    expect(s.state).toBe('playing');
   });
 });
 

@@ -39,7 +39,7 @@ export function Fil({ seats, you, chat, kickVotes, onSay, onKick, repliable }: P
           <ul className="en-ligne-joueurs">
             {seats.map(s => {
               const votes = kickVotes[s.seat] ?? 0;
-              const peutVoter = s.kind === 'human' && you !== null && s.seat !== you;
+              const peutVoter = s.kind === 'human' && you !== null && s.seat !== you && s.seat !== 0; // l'hôte ne s'expulse pas
               return (
                 <li key={s.seat}>
                   <img className="portrait-salon" src={portraitSrc(s.avatar)} alt="" />

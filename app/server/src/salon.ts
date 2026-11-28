@@ -2,7 +2,7 @@
 // Règles retenues (questions de Vincent, 25/11) :
 // - le gérant (siège 0) ajoute des sièges IA puis lance ; la partie compte les places présentes (humains + IA, 2 à 5) ;
 // - pas de minuteur de tour ; une réaction (contre) a 10 s, sinon elle est refusée ;
-// - kick : plus de 80 % des autres humains le demandent ;
+// - kick : plus de 80 % des autres humains le demandent ; l'hôte (siège 0) ne peut pas être expulsé (28/11) ;
 // - déconnexion : au bout de 1 min l'IA joue à sa place ; le joueur peut revenir pendant 10 min et reprend la main,
 //   ensuite le siège passe définitivement à l'IA (Vincent, 27/11) ;
 // - chat libre, effacé à la fin de la partie ;
@@ -166,7 +166,8 @@ export class Salon {
     const t = newToken();
     this.seats.push({ kind: 'human', name: clean, token: t, online: true, offlineSince: null, avatar: avatarIndex(avatar) });
     void now;
-    return { seat: this.seats.length - 1, token: t };
+    this.gerantHumain();
+    return { seat: this.humanIndex(t), token: t };
   }
 
   /** Connexion coupée : en salon le siège est libéré ; en partie l'IA prend le relais au bout de 1 min, le siège reste 10 min. */
@@ -275,6 +276,8 @@ export class Salon {
     const t = this.seats[target];
     if (!t || t.kind !== 'human') throw new RuleError('Seul un joueur humain peut être expulsé.');
     if (target === voter) throw new RuleError('Vous ne pouvez pas voter votre propre expulsion.');
+    // l'hôte (première place) ne peut pas être expulsé, ni en salon ni en partie (Vincent, 28/11)
+    if (target === 0) throw new RuleError("L'hôte ne peut pas être expulsé.");
     const electors = this.seats.filter((s, i) => s.kind === 'human' && i !== target).length;
     const list = new Set(this.votes[target] ?? []);
     list.add(voter);
@@ -297,6 +300,7 @@ export class Salon {
       if (s.kind === 'human' && !s.online) this.seats.splice(i, 1);
     }
     this.state = 'lobby';
+    this.gerantHumain();
     this.G = null;
     this.log = null;
     this.startedAt = null;
@@ -335,6 +339,15 @@ export class Salon {
   private removeSeat(i: number): void {
     this.seats.splice(i, 1);
     this.votes = {};
+    this.gerantHumain();
+  }
+
+  /** En salon d'attente, le gérant est la première place : si elle n'est plus humaine (gérant parti, ou remplacé par l'IA
+   *  pendant la partie), le premier humain qui reste y passe. Sans humain, le salon attend : le prochain arrivé sera gérant. */
+  private gerantHumain(): void {
+    if (this.state !== 'lobby' || this.seats[0]?.kind === 'human') return;
+    const h = this.seats.findIndex(s => s.kind === 'human');
+    if (h > 0) this.seats.unshift(...this.seats.splice(h, 1));
   }
 
   private replaceByAi(i: number): void {
