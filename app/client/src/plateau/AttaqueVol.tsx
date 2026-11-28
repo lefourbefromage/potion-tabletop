@@ -53,6 +53,8 @@ type Props = {
   defense: boolean;
   /** la cible a une protection permanente (Flamme éternelle, Corneille à 3 yeux) : elle se pose comme une défense */
   perm?: BonusKind;
+  /** protection posée en coup fourré (V2.4) : c'est elle qui pare, à la place de la défense consommable */
+  coupFourre?: BonusKind;
   outcome: ScOutcome;
   /** vu par la cible (sa carte de défense en bas) */
   faces: boolean;
@@ -197,7 +199,7 @@ export function AttaqueVol(p: Props) {
       )}
 
       <CarteAttaque k="invisibilite" clock={clock} A={A} D={D} defense={defense} blocked={blocked} eteint={eteint} />
-      <CarteDefense k="invisibilite" faces={faces} defense={defense} clock={clock} askAt={askAt} D={D} Dd={Dd} Dc={Dc} used={!!p.contre?.used} outcome={outcome} eteint={eteint} answer={answer} left={left} perm={p.perm} />
+      <CarteDefense k="invisibilite" faces={faces} defense={defense} clock={clock} askAt={askAt} D={D} Dd={Dd} Dc={Dc} used={!!p.contre?.used} outcome={outcome} eteint={eteint} answer={answer} left={left} perm={p.perm} coupFourre={p.coupFourre} />
       <CarteContre contre={p.contre} left={contreLeft} targetName={targetName} />
       <Yeux clock={clock} Dc={Dc} used={!!p.contre?.used} />
       <Titre title={title} sub={title === voleTxt && noms.length ? noms.join(' et ') : undefined} />

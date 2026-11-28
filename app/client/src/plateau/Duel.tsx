@@ -113,6 +113,8 @@ export function Duel({ V, viewer, prompt, act, signale, tour, onVol }: Props) {
   const isVol = d?.k === 'invisibilite', isGob = d?.k === 'gobelin';
   if (cur != null && (onCauldron || isVol || isGob) && !done && V.prompts[0]?.seat === d!.target) askedDef.current.add(cur);
   const permK = (perm?.data as { perm?: BonusKind } | undefined)?.perm;
+  // coup fourré (V2.4) : la protection posée depuis la main pare l'attaque (montrer elle, pas la défense consommable)
+  const coupFourre = (defense?.data as { perm?: BonusKind } | undefined)?.perm;
   const scDefense = cur != null && (askedDef.current.has(cur) || !!defense || !!permK);
   // le contre : l'attaquant a-t-il eu à choisir de contrer la défense ? (Distraction)
   const askedCounter = useRef(new Set<number>());
@@ -164,7 +166,7 @@ export function Duel({ V, viewer, prompt, act, signale, tour, onVol }: Props) {
     const n = (effects[0]?.data as { n?: number } | undefined)?.n ?? 0;
     const defCard = mine?.kind === 'react' ? defenseEnMain(V.players[viewer].hand ?? [], d.k) : undefined;
     return (
-      <AttaqueGobelin key={cur} perm={permK} attacker={d.attacker} target={d.target} n={n}
+      <AttaqueGobelin key={cur} perm={permK} coupFourre={coupFourre} attacker={d.attacker} target={d.target} n={n}
         faces={d.target === viewer} defense={scDefense} outcome={volOutcome} targetName={V.players[d.target].name} attackerName={V.players[d.attacker].name}
         answer={defCard ? { card: defCard, onAnswer: card => act({ type: 'react', card }) } : undefined} contre={contre} onDone={close} />
     );
@@ -178,7 +180,7 @@ export function Duel({ V, viewer, prompt, act, signale, tour, onVol }: Props) {
     const handCount = V.players[d.target].handCount + (volOutcome === 'hit' ? n : 0);
     const defCard = mine?.kind === 'react' ? defenseEnMain(V.players[viewer].hand ?? [], d.k) : undefined;
     return (
-      <AttaqueVol key={cur} perm={permK} attacker={d.attacker} target={d.target} handCount={handCount} stolen={stolen} seed={cur}
+      <AttaqueVol key={cur} perm={permK} coupFourre={coupFourre} attacker={d.attacker} target={d.target} handCount={handCount} stolen={stolen} seed={cur}
         faces={d.target === viewer} defense={scDefense} outcome={volOutcome} targetName={V.players[d.target].name} attackerName={V.players[d.attacker].name}
         answer={defCard ? { card: defCard, onAnswer: card => act({ type: 'react', card }) } : undefined} contre={contre} onDone={close} />
     );
@@ -195,7 +197,7 @@ export function Duel({ V, viewer, prompt, act, signale, tour, onVol }: Props) {
       : slots.map(c => (c.t === 'hidden' ? null : c as Card));
     const defCard = mine?.kind === 'react' ? defenseEnMain(V.players[viewer].hand ?? [], d.k) : undefined;
     return (
-      <AttaqueChaudron key={cur} perm={permK} k={kind} attacker={d.attacker} target={d.target} cmd={d.cmd} burnt={scData?.burnt ?? []} back={back}
+      <AttaqueChaudron key={cur} perm={permK} coupFourre={coupFourre} k={kind} attacker={d.attacker} target={d.target} cmd={d.cmd} burnt={scData?.burnt ?? []} back={back}
         faces={d.target === viewer} defense={scDefense} outcome={scOutcome} targetName={V.players[d.target].name} attackerName={V.players[d.attacker].name}
         answer={defCard ? { card: defCard, onAnswer: card => act({ type: 'react', card }) } : undefined} contre={contre} onDone={close} />
     );

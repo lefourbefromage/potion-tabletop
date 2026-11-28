@@ -193,11 +193,13 @@ export function CarteAttaque({ k, clock, A, D, defense, blocked, eteint, fadeOnB
  * Défense non jouée : elle redescend. Protection permanente (Flamme éternelle, Corneille à 3 yeux) : elle arrive et se pose
  * comme une défense jouée, sans rien à cliquer.
  */
-export function CarteDefense({ k, faces: vuCible, defense, clock, askAt, D, Dd, Dc, outcome, used, eteint, answer, left, pose, perm }: {
+export function CarteDefense({ k, faces: vuCible, defense, clock, askAt, D, Dd, Dc, outcome, used, eteint, answer, left, pose, perm, coupFourre }: {
   k: AttackKind; faces: boolean; defense: boolean; clock: number; askAt: number; D: number | null; Dd: number | null; Dc: number | null;
   outcome: ScOutcome; used: boolean; eteint: boolean; answer?: DuelAnswer; left: number | null;
   /** protection permanente de la cible, à la place de la défense de sa main */
   perm?: BonusKind;
+  /** protection posée en coup fourré (V2.4) : la carte montrée, au lieu de la défense consommable */
+  coupFourre?: BonusKind;
   /** où la carte va quand elle est jouée (décalage depuis sa place en bas, échelle, rotation) ; par défaut, à droite */
   pose?: { dx: number; dy: number; s: number; r: number };
 }) {
@@ -215,7 +217,7 @@ export function CarteDefense({ k, faces: vuCible, defense, clock, askAt, D, Dd, 
       style={pose ? { ['--def-dx' as string]: `${pose.dx}px`, ['--def-dy' as string]: `${pose.dy}px`, ['--def-s' as string]: pose.s, ['--def-r' as string]: `${pose.r}deg` } : undefined}>
       <div className={'sc-def-carte' + (left != null ? ' sc-def-clic' : '') + (burnAt != null && clock >= burnAt ? ' sc-def-brule' : '')}
         data-t0={burnAt ?? 0} onClick={left != null ? () => answer!.onAnswer(answer!.card.id) : undefined}>
-        <Carte face={perm ? objetFace(perm) : answer?.card ?? sortFace(DEF_FOR[k])} w={230} />
+        <Carte face={perm ? objetFace(perm) : coupFourre ? objetFace(coupFourre) : answer?.card ?? sortFace(DEF_FOR[k])} w={230} />
       </div>
       {left != null && (
         <>
