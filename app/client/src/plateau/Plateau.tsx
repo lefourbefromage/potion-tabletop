@@ -18,6 +18,7 @@ import { VignettePerm } from './VignettePerm';
 import { FioleCommandes } from './FioleCommandes';
 import { FlecheAttaque } from './Fleche';
 import { NL_CACHER, NouvelleLune } from './NouvelleLune';
+import { useSequence } from './sequence';
 import { FAM_COLOR, SEAT_COLOR, SORT_FAM, SORT_TEXT, avatarSrc, portraitDuSiege, setPortraitsDesSieges, type SortFam } from './texts';
 import { useMusique } from '../Musique';
 import './plateau.css';
@@ -496,12 +497,11 @@ export function Plateau(props: PlateauProps) {
   const roleKey = `${viewer}:${me.roles?.join('+')}`;
   // les IA attendent pendant une animation d'attaque, et tant que la révélation du rôle est affichée
   // (sinon elles jouent, et attaquent, derrière la fenêtre)
-  const [duelHold, setDuelHold] = useState(false);
-  const [genieHold, setGenieHold] = useState(false);
-  const [stagHold, setStagHold] = useState(false);
+  // attaque, Génie, Stagiaire : une seule animation à la fois, dans l'ordre du journal (sequence.ts)
+  const seq = useSequence();
   // les fenêtres plein écran (rôle, nouvelle lune) attendent la fin des animations en cours (attaque, Génie, Stagiaire,
   // chaudron), et un court instant de calme : une animation démarre un rendu après le changement d'état qui la cause
-  const anime = duelHold || genieHold || stagHold || !!launch;
+  const anime = seq.retient || !!launch;
   const roleAVoir = !!me.roles?.length && !over && !seenRoles.includes(roleKey) && V.phase >= C.fullMoon && !market;
   // annonce du dernier tour (nouvelle lune) : une fois par partie, sauf « Ne plus montrer »
   const [nlCachee, setNlCachee] = useState(() => readPref(NL_CACHER));
@@ -523,7 +523,7 @@ export function Plateau(props: PlateauProps) {
   // une fenêtre plein écran (rôle, nouvelle lune) cache le reste
   const modal = revealRole || nouvelleLune;
   // une fenêtre à venir retient aussi les IA, pendant qu'elle attend la fin des animations
-  const attente = duelHold || genieHold || stagHold || roleAVoir || nlAVoir;
+  const attente = seq.retient || roleAVoir || nlAVoir;
   useEffect(() => { props.onHold?.(attente); }, [attente]);
   // la révélation passe avant la défausse de fin de tour
   const discardBar = discardPrompt && !modal;
@@ -849,11 +849,11 @@ export function Plateau(props: PlateauProps) {
             onExport={solo?.onExport} onQuit={props.onLeave} quitLabel={props.quitLabel}
           />
           {/* attaques : animation et réponse (défense, contre) */}
-          <Duel V={V} viewer={viewer} prompt={myPrompt} act={act} onHold={setDuelHold} />
+          <Duel V={V} viewer={viewer} prompt={myPrompt} act={act} signale={seq.signale} tour={seq.tour} />
           {/* Génie en bouteille : animation et choix (Vœu ou Fortune) */}
           {/* Assistant stagiaire : animation et choix des cartes ; le Génie éventuellement gardé attend la fin */}
-          <Stagiaire V={V} viewer={viewer} act={act} onHold={setStagHold} />
-          <Genie V={V} viewer={viewer} act={act} onHold={setGenieHold} busy={stagHold} />
+          <Stagiaire V={V} viewer={viewer} act={act} signale={seq.signale} tour={seq.tour} />
+          <Genie V={V} viewer={viewer} act={act} signale={seq.signale} tour={seq.tour} />
           {nouvelleLune && <NouvelleLune phase={C.phases} onClose={cacher => {
             setNlVue(true);
             if (cacher) { setNlCachee(true); writePref(NL_CACHER, true); }

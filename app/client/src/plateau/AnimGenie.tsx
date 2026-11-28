@@ -12,6 +12,7 @@ import { Carte } from './Carte';
 import { AV, HIDDEN } from './DuelCommun';
 import { avatarSrc } from './texts';
 import { CadreAnime } from './CadreAnime';
+import { useTour, type Signale } from './sequence';
 import './attaque-chaudron.css';
 
 export type GenieChoix = 'pending' | 'prestige' | 'wish';
@@ -153,11 +154,10 @@ export function AnimGenie(p: Props) {
 /**
  * Branche l'animation sur la partie : jouée quand un joueur trouve le Génie (événement du journal), vue par tous ;
  * le joueur concerné choisit dans l'animation. Les IA attendent pendant l'animation, sauf quand elles doivent choisir.
+ * Une animation à la fois (`sequence.ts`) : le Génie tiré par le Stagiaire attend la fin du Stagiaire.
  */
-export function Genie({ V, viewer, act, onHold, busy }: {
-  V: GameView; viewer: number; act: (a: Action) => void; onHold?: (hold: boolean) => void;
-  /** une autre animation se joue (Stagiaire qui a tiré le Génie) : on attend qu'elle finisse */
-  busy?: boolean;
+export function Genie({ V, viewer, act, signale, tour }: {
+  V: GameView; viewer: number; act: (a: Action) => void; signale?: Signale; tour?: number | null;
 }) {
   const evs = V.events;
   const [queue, setQueue] = useState<number[]>([]);
@@ -187,11 +187,9 @@ export function Genie({ V, viewer, act, onHold, busy }: {
     }
   }
   const pendingAnswer = choix === 'pending' && V.prompts.length > 0;
-  const hold = cur != null && !pendingAnswer;
-  useEffect(() => { onHold?.(hold); }, [hold]);
-  useEffect(() => () => onHold?.(false), []);
+  const joue = useTour('genie', signale, tour, cur, pendingAnswer);
 
-  if (cur == null || !ev || busy) return null;
+  if (cur == null || !ev || !joue) return null;
   return (
     <AnimGenie key={cur} seat={seat} name={V.players[seat].name} pts={V.config.geniePts} choix={choix} cmd={cmd} cmdPts={cmdPts}
       onChoose={mine ? c => act({ type: 'genie', choice: c }) : undefined} onDone={() => setQueue(q => q.slice(1))} />

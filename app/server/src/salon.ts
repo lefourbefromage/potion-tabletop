@@ -19,6 +19,8 @@ export const MIN_PLAYERS = 2;
 export const STANDIN_MS = 60_000;
 export const RECONNECT_MS = 10 * 60_000;
 export const REACTION_MS = 10_000;
+/** les IA attendent la fin des animations des humains connectés, mais pas plus longtemps que ça (plateau bloqué, fenêtre restée ouverte) */
+export const ANIM_MAX_MS = 15_000;
 export const KICK_RATIO = 0.8;
 const CHAT_KEEP = 200;
 const CHAT_LEN = 300;
@@ -91,6 +93,8 @@ export class Salon {
   /** partie terminée qui attend d'être archivée (worker.ts la vide une fois écrite) */
   archive: PartieArchivee | null = null;
   private bots = new Map<number, Bot>();
+  /** animations en cours sur le plateau des humains : siège -> heure de début (message 'anim') */
+  private anims = new Map<number, number>();
 
   constructor(
     readonly id: string,
@@ -185,6 +189,24 @@ export class Salon {
     const s = this.seats[i] as HumanSeat;
     s.online = false;
     s.offlineSince = now;
+    this.anims.delete(i);
+  }
+
+  /** Une animation commence ou finit sur le plateau d'un humain (depuis quand, par siège ; pas sauvegardé). */
+  anim(token: string, on: boolean, now: number): void {
+    const i = this.humanIndex(token);
+    if (i < 0 || this.state !== 'playing') return;
+    if (!on) this.anims.delete(i);
+    else if (!this.anims.has(i)) this.anims.set(i, now);
+  }
+
+  /** Un humain connecté regarde une animation (depuis moins de ANIM_MAX_MS) : les IA attendent. */
+  private animEnCours(now: number): boolean {
+    for (const [i, since] of this.anims) {
+      const s = this.seats[i];
+      if (s?.kind === 'human' && s.online && now - since < ANIM_MAX_MS) return true;
+    }
+    return false;
   }
 
   addAi(token: string): void {
@@ -249,7 +271,7 @@ export class Salon {
 
   /** Un tour d'IA (une action), s'il est à elle de jouer. Renvoie true si elle a joué. */
   advance(now: number): boolean {
-    if (!this.aiTurn() || !this.G) return false;
+    if (!this.aiTurn() || !this.G || this.animEnCours(now)) return false;
     const seat = activeSeat(this.G);
     const bot = this.botFor(seat);
     const s = bot.step(this.G);
@@ -358,6 +380,7 @@ export class Salon {
   }
 
   private removeSeat(i: number): void {
+    this.anims.clear(); // les sièges sont renumérotés
     this.seats.splice(i, 1);
     this.votes = {};
     this.gerantHumain();

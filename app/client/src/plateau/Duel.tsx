@@ -13,6 +13,7 @@ import { AttaqueVol } from './AttaqueVol';
 import { AttaqueGobelin } from './AttaqueGobelin';
 import type { Contre } from './DuelCommun';
 import { avatarSrc } from './texts';
+import { useTour, type Signale } from './sequence';
 import './duel.css';
 
 type AttackData = { attacker: number; target: number; k: AttackKind; cmd?: Command };
@@ -43,10 +44,12 @@ type Props = {
   prompt: Prompt;
   act: (a: Action) => void;
   /** vrai pendant qu'une séquence se joue (les IA attendent) */
-  onHold?: (hold: boolean) => void;
+  /** file commune des animations (Plateau) : une seule à la fois */
+  signale?: Signale;
+  tour?: number | null;
 };
 
-export function Duel({ V, viewer, prompt, act, onHold }: Props) {
+export function Duel({ V, viewer, prompt, act, signale, tour }: Props) {
   const evs = V.events;
   const [queue, setQueue] = useState<number[]>([]);
   const [pos, setPos] = useState(0);
@@ -124,22 +127,20 @@ export function Duel({ V, viewer, prompt, act, onHold }: Props) {
   const gob = isGob;
   const surchauffe = onCauldron;
 
-  const close = () => { setQueue(q => q.slice(1)); setPos(0); setSel(false); setHov(false); };
-  useEffect(() => { setPos(0); setSel(false); setHov(false); }, [cur]);
-  useEffect(() => {
-    if (cur == null || surchauffe || vol || gob) return;
-    if (!last) { const t = setTimeout(() => setPos(p => p + 1), MS[step]); return () => clearTimeout(t); }
-    if (final) { const t = setTimeout(close, MS[step]); return () => clearTimeout(t); }
-  }, [cur, pos, steps.length, last, final, step, surchauffe, vol, gob]);
-
   // les IA attendent la fin de la séquence, sauf quand quelqu'un doit répondre à l'attaque
   // (la vue masque le type des invites des autres : une invite pendant une attaque pas finie, c'est une réponse attendue)
   const pendingAnswer = !done && V.prompts.length > 0;
-  const hold = cur != null && !pendingAnswer;
-  useEffect(() => { onHold?.(hold); }, [hold]);
-  useEffect(() => () => onHold?.(false), []);
+  const joue = useTour('duel', signale, tour, cur, pendingAnswer);
 
-  if (cur == null || !d) return null;
+  const close = () => { setQueue(q => q.slice(1)); setPos(0); setSel(false); setHov(false); };
+  useEffect(() => { setPos(0); setSel(false); setHov(false); }, [cur]);
+  useEffect(() => {
+    if (cur == null || !joue || surchauffe || vol || gob) return;
+    if (!last) { const t = setTimeout(() => setPos(p => p + 1), MS[step]); return () => clearTimeout(t); }
+    if (final) { const t = setTimeout(close, MS[step]); return () => clearTimeout(t); }
+  }, [cur, joue, pos, steps.length, last, final, step, surchauffe, vol, gob]);
+
+  if (cur == null || !d || !joue) return null;
 
   if (gob) {
     // pièces volées : dans le journal (public)

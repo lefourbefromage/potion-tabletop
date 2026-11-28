@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RuleError, activeSeat, randomStep, replay, type GameView } from '@potion/rules';
-import { KICK_RATIO, RECONNECT_MS, STANDIN_MS, Salon } from '../src/salon';
+import { ANIM_MAX_MS, KICK_RATIO, RECONNECT_MS, STANDIN_MS, Salon } from '../src/salon';
 import type { ServerMsg } from '../src/protocol';
 
 function xorshift(seed: number) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -110,6 +110,31 @@ describe('partie : serveur autoritaire', () => {
     expect(s.chat).toEqual([]);
     expect(replay(s.log!)).toEqual(s.G);
     expect(s.log!.rulesVersion).toBeTruthy();
+  });
+
+  it("les IA attendent la fin des animations d'un humain connecté, ANIM_MAX_MS au plus", () => {
+    const { s, jetons } = salonAvec(['Vincent'], 1);
+    s.start(jetons[0], T0);
+    const rnd = xorshift(3);
+    let t = T0;
+    // on joue l'humain jusqu'au tour de l'IA
+    while (activeSeat(s.G!) === 0) s.act(jetons[0], randomStep(s.G!, rnd).action, ++t);
+    s.anim(jetons[0], true, t);
+    expect(s.advance(t + 1000)).toBe(false);
+    s.anim(jetons[0], true, t + 2000); // déjà en cours : l'heure de début ne change pas
+    expect(s.advance(t + ANIM_MAX_MS - 1)).toBe(false);
+    expect(s.advance(t + ANIM_MAX_MS)).toBe(true); // plateau bloqué : l'IA reprend quand même
+    // animation finie, ou humain déconnecté : l'IA joue aussitôt
+    while (activeSeat(s.G!) === 0) s.act(jetons[0], randomStep(s.G!, rnd).action, ++t);
+    t += ANIM_MAX_MS;
+    s.anim(jetons[0], true, t);
+    s.anim(jetons[0], false, t + 10);
+    expect(s.advance(t + 20)).toBe(true);
+    while (activeSeat(s.G!) === 0) s.act(jetons[0], randomStep(s.G!, rnd).action, ++t);
+    t += ANIM_MAX_MS;
+    s.anim(jetons[0], true, t);
+    s.disconnect(jetons[0], t + 10);
+    expect(s.advance(t + 20)).toBe(true);
   });
 
   it('un spectateur ne reçoit jamais de vue de partie', () => {

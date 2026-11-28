@@ -172,6 +172,8 @@ export function EnLigne({ id }: { id: string }) {
       portraits={seats.map(s => s.avatar)}
       error={erreur}
       onAction={a => send({ t: 'act', action: a })}
+      // animation en cours (ou fenêtre du rôle, de la nouvelle lune) : le serveur fait attendre ses IA
+      onHold={on => send({ t: 'anim', on })}
       onActions={as => {
         file.current = as.slice(1);
         if (as[0]) send({ t: 'act', action: as[0] });

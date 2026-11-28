@@ -16,7 +16,9 @@ export type ClientMsg =
   /** après la partie : retour au salon d'attente, avec les mêmes places */
   | { t: 'retourSalon' }
   /** changer son portrait (index 0 à 9) */
-  | { t: 'avatar'; avatar: number };
+  | { t: 'avatar'; avatar: number }
+  /** une animation se joue sur mon plateau (attaque, Génie, Stagiaire, rôle, nouvelle lune) : les IA attendent (ANIM_MAX_MS au plus) */
+  | { t: 'anim'; on: boolean };
 
 /** avatar : index du portrait (0 à 9) */
 export type PublicSeat = { seat: number; name: string; kind: 'human' | 'ai'; online: boolean; avatar: number; /** déconnecté, l'IA joue à sa place en attendant son retour */ standIn?: boolean; /** IA : son style (index dans AI_PROFILES) */ profile?: number };

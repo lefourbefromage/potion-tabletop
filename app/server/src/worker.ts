@@ -132,6 +132,8 @@ export class Partie {
         case 'kick': room.kick(att.token ?? '', msg.seat, now); break;
         case 'retourSalon': room.backToLobby(att.token ?? ''); break;
         case 'avatar': room.setAvatar(att.token ?? '', msg.avatar); break;
+        // rien à envoyer aux joueurs : l'IA reprend au prochain réveil
+        case 'anim': room.anim(att.token ?? '', !!msg.on, now); return;
         default: throw new RuleError('Message inconnu.');
       }
     } catch (e) {

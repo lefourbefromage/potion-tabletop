@@ -11,6 +11,7 @@ import type { Action, Card, GameView, SortCard } from '@potion/rules';
 import { Carte, type CardFace } from './Carte';
 import { AV, AV_Y, HIDDEN } from './DuelCommun';
 import { avatarSrc } from './texts';
+import { useTour, type Signale } from './sequence';
 import './attaque-chaudron.css';
 
 /** Minutage (ms). */
@@ -152,8 +153,8 @@ export function AnimStagiaire(p: Props) {
  * le lanceur choisit dans l'animation (ses cartes viennent de son invite). Les IA attendent pendant l'animation,
  * sauf quand elles doivent choisir.
  */
-export function Stagiaire({ V, viewer, act, onHold }: {
-  V: GameView; viewer: number; act: (a: Action) => void; onHold?: (hold: boolean) => void;
+export function Stagiaire({ V, viewer, act, signale, tour }: {
+  V: GameView; viewer: number; act: (a: Action) => void; signale?: Signale; tour?: number | null;
 }) {
   const evs = V.events;
   const [queue, setQueue] = useState<number[]>([]);
@@ -189,11 +190,9 @@ export function Stagiaire({ V, viewer, act, onHold }: {
     if (s?.step === 'kept' && evs[i].seat === seat) { keptN = s.n ?? keep; break; }
   }
   const pendingAnswer = keptN == null && V.prompts.length > 0;
-  const hold = cur != null && !pendingAnswer;
-  useEffect(() => { onHold?.(hold); }, [hold]);
-  useEffect(() => () => onHold?.(false), []);
+  const joue = useTour('stagiaire', signale, tour, cur, pendingAnswer);
 
-  if (cur == null || !ev) return null;
+  if (cur == null || !ev || !joue) return null;
   const known = cartes.current.cards;
   const faces: (Card | null)[] = known.length ? known : Array.from({ length: nCards }, () => null);
   // cartes gardées : le choix du lanceur ; vu par les autres, un choix d'affichage (ils ne voient que des dos)
