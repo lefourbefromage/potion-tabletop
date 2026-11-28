@@ -78,7 +78,7 @@ export function Carrefour({ board, players, drawLabel, marketOpen, noGold, merch
         </button>
       </div>
 
-      <button type="button" className="carrefour-fermer" onClick={onClose} title="Voir le plateau (les boutons restent à droite)" aria-label="Fermer et voir le plateau">
+      <button type="button" className="carrefour-fermer" onClick={onClose} title="Voir le plateau (« Piocher ou marché » le rouvre)" aria-label="Fermer et voir le plateau">
         <Icon k="x" size={16} color="#F1E8D4" sw={2.6} />
       </button>
     </div>

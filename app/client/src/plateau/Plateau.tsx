@@ -806,10 +806,8 @@ export function Plateau(props: PlateauProps) {
           {/* ===== Boutons d'action ===== */}
           <div className={'actions-btns' + (backdrop && !carrefour ? ' dessus' : '')}>
             {myPrompt?.kind === 'larcin' && !modal && <button type="button" className="bouton" onClick={() => act({ type: 'larcin' })}>Ne rien prendre</button>}
-            {myTurn && V.step === 'main' && <>
-              <button type="button" className="bouton" onClick={() => act({ type: 'draw' })}>Piocher <small>{drawLabel}</small></button>
-              <button type="button" className="bouton" disabled={!shopsOpen(V) || noGold} title={noGold ? 'Vous n’avez pas d’or' : undefined} onClick={() => act({ type: 'market' })}>Aller au marché{noGold && shopsOpen(V) ? <small>pas d’or</small> : null}</button>
-            </>}
+            {/* piocher ou aller au marché : dans le carrefour (Vincent, 28/11) ; fermé pour voir le plateau, ce bouton le rouvre */}
+            {myTurn && V.step === 'main' && !carrefour && !modal && !myPrompt && <button type="button" className="bouton" onClick={() => setCarrefourFerme('')}>Piocher ou marché</button>}
             {market && (basket.length
               ? <button type="button" className="bouton" disabled={basketCost > me.gold} onClick={() => props.onActions([...basketT.map(b => ({ type: 'buy', card: b.id, ticket: b.ticket || undefined }) as Action), { type: 'endMarket' }])}>Acheter · {basketCost}</button>
               : <button type="button" className="bouton" onClick={() => act({ type: 'endMarket' })}>Terminer les achats</button>)}
@@ -820,10 +818,6 @@ export function Plateau(props: PlateauProps) {
             {free && selCards.length === 1 && selCards[0].t === 'bonus' && isPermanent(C, selCards[0].k) && <button type="button" className="bouton" onClick={() => act({ type: 'pose', card: sel[0] })}>Poser {BONUS_NAME[selCards[0].k]} <small>devant vous</small></button>}
             {free && selCards.length === 1 && selCards[0].t === 'bonus' && selCards[0].k === 'bourse' && <button type="button" className="bouton" onClick={() => act({ type: 'openBourse', card: sel[0] })}>Ouvrir la Bourse <small>4 Ingrédients</small></button>}
             {myTurn && glaneuse && selCards.length > 0 && <button type="button" className="bouton" onClick={() => act({ type: 'sell', cards: selCards.map(c => c.id) })}>Revendre{selCards.length > 1 ? ` ${selCards.length} cartes` : ''} <small>+{selCards.length * C.sellPrice} or</small></button>}
-            {!myTurn && !over && <>
-              <button type="button" className="bouton" disabled>Piocher</button>
-              <button type="button" className="bouton" disabled>Aller au marché</button>
-            </>}
             <button type="button" className="bouton" disabled={!free} onClick={() => act({ type: 'endTurn' })}>Terminer mon tour</button>
           </div>
 
