@@ -3,16 +3,18 @@
 // partie commence, se termine, revient au salon d'attente, ou que le salon n'a plus de gérant (il est parti avant de lancer),
 // pour que personne ne suive un lien périmé.
 // Ici : les messages (purs, testés dans test/discord.test.ts) et les deux appels au webhook.
-import type { SalonState } from './salon';
+import { MAX_SEATS, type SalonState } from './salon';
 
 /** état annoncé : celui du salon, ou « ferme » quand le salon d'attente n'a plus de gérant humain */
 export type EtatAnnonce = SalonState | 'ferme';
 
-/** ce que le salon garde de son annonce (stockage de la Durable Object) ; gerant : le dernier gérant annoncé */
-export type AnnonceDiscord = { messageId: string; etat: EtatAnnonce; gerant: string };
+/** ce que le salon garde de son annonce (stockage de la Durable Object) ; gerant : le dernier gérant annoncé ;
+ *  texte : le texte posté, pour ne modifier le message que s'il change */
+export type AnnonceDiscord = { messageId: string; etat: EtatAnnonce; gerant: string; texte?: string };
 
-/** site : adresse du site (SITE), d'où vient l'image de l'Alchimiste qui poste */
-export type InfosAnnonce = { etat: EtatAnnonce; gerant: string; lien: string; joueurs: number; site: string };
+/** joueurs : places prises (humains + IA) ; humains : joueurs humains ; site : adresse du site (SITE), d'où vient
+ *  l'image de l'Alchimiste qui poste */
+export type InfosAnnonce = { etat: EtatAnnonce; gerant: string; lien: string; joueurs: number; humains: number; site: string };
 
 const COULEUR: Record<EtatAnnonce, number> = { lobby: 0xc2412f, playing: 0xe3c27e, over: 0x5e5040, ferme: 0x5e5040 };
 
@@ -22,10 +24,13 @@ export function etatAnnonce(state: SalonState, premier: { kind: 'human' | 'ai' }
 }
 
 /** Corps du message Discord pour l'état du salon. Aucune mention possible (un pseudo « @everyone » reste du texte). */
-export function messageAnnonce({ etat, gerant, lien, joueurs, site }: InfosAnnonce) {
+export function messageAnnonce({ etat, gerant, lien, joueurs, humains, site }: InfosAnnonce) {
+  // salon d'attente : joueurs humains sur 5 places, et les IA à part (elles prennent aussi des places)
+  const ia = joueurs - humains;
+  const places = `👥 **${humains}/${MAX_SEATS}** joueur${humains > 1 ? 's' : ''}${ia > 0 ? ` · ${ia} IA` : ''}`;
   const nom = gerant.replace(/[\\*_~`|>[\]()]/g, '\\$&');
   const texte = {
-    lobby: { titre: '🧪 Nouvelle partie de Potion', desc: `**${nom}** ouvre une partie.\n\n**[Rejoindre le salon](${lien})**` },
+    lobby: { titre: '🧪 Nouvelle partie de Potion', desc: `**${nom}** ouvre une partie.\n${places}\n\n**[Rejoindre le salon](${lien})**` },
     playing: { titre: '🔥 Partie de Potion commencée', desc: `La partie de **${nom}** a commencé à ${joueurs} joueurs. Le salon est fermé.` },
     over: { titre: '🌑 Partie de Potion terminée', desc: `La partie de **${nom}** est terminée.` },
     ferme: { titre: '🚪 Salon de Potion fermé', desc: `**${nom}** a quitté le salon avant de lancer la partie.` },

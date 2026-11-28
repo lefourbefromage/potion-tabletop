@@ -8,7 +8,7 @@
 import { RuleError } from '@potion/rules';
 import { Salon, type PartieArchivee, type SalonSnapshot } from './salon';
 import type { ClientMsg, ServerMsg } from './protocol';
-import { etatAnnonce, modifier, publier, type AnnonceDiscord } from './discord';
+import { etatAnnonce, messageAnnonce, modifier, publier, type AnnonceDiscord } from './discord';
 
 export interface Env {
   SALON: DurableObjectNamespace;
@@ -180,7 +180,7 @@ export class Partie {
     await this.annoncer();
   }
 
-  /** Discord : publie l'annonce demandée par le gérant, ou la met à jour quand l'état du salon ou son gérant change. Un échec n'empêche pas de jouer. */
+  /** Discord : publie l'annonce demandée par le gérant, ou la met à jour quand son texte change (joueurs, état du salon, gérant). Un échec n'empêche pas de jouer. */
   private async annoncer(): Promise<void> {
     const room = this.room;
     const webhook = this.env.DISCORD_WEBHOOK;
@@ -189,16 +189,19 @@ export class Partie {
     const etat = etatAnnonce(room.state, room.seats[0]);
     // le gérant affiché : celui du salon tant qu'il en a un, sinon le dernier annoncé (parti)
     const gerant = etat === 'ferme' ? (this.annonce?.gerant ?? '') : room.seats[0].name;
-    if (!this.aAnnoncer && this.annonce && this.annonce.etat === etat && this.annonce.gerant === gerant) return;
     const site = (this.env.SITE ?? 'https://potion-kka.pages.dev').replace(/\/$/, '');
-    const infos = { etat, gerant, lien: `${site}/#/salon/${room.id}`, joueurs: room.seats.length, site };
+    const humains = room.seats.filter(s => s.kind === 'human').length;
+    const infos = { etat, gerant, lien: `${site}/#/salon/${room.id}`, joueurs: room.seats.length, humains, site };
+    // on ne modifie le message que si son texte change (arrivée ou départ d'un joueur, IA, état, gérant)
+    const texte = JSON.stringify(messageAnnonce(infos).embeds);
+    if (!this.aAnnoncer && this.annonce?.texte === texte) return;
     try {
       if (this.aAnnoncer) {
         this.aAnnoncer = false;
         const messageId = await publier(webhook, infos);
-        if (messageId) this.annonce = { messageId, etat, gerant };
+        if (messageId) this.annonce = { messageId, etat, gerant, texte };
       } else if (this.annonce) {
-        this.annonce = { ...this.annonce, etat, gerant };
+        this.annonce = { ...this.annonce, etat, gerant, texte };
         await modifier(webhook, this.annonce.messageId, infos);
       }
       if (this.annonce) await this.ctx.storage.put('discord', this.annonce);
