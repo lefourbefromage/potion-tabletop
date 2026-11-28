@@ -76,6 +76,7 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 - `app/` : application web (TypeScript). `app/rules` = moteur de règles (état pur + actions + journal rejouable), aussi utilisé pour les simulations ; `app/client` = plateau design sur un écran, accueil et statistiques (React + Vite). `cd app && npm install && npm test` / `npm run dev`. Choix d'interprétation de l'appli : `app/README.md`.
 - IA : `app/rules/src/ai/v2.ts` (portage de l'IA v2 de l'ancien simulateur ; profils `AI_PROFILES`, tous au même niveau, seuls les styles diffèrent). Historique des diagnostics de l'IA : `docs/diagnostic-ia.md`.
 - `outils/roles.js`, `outils/empreinte.js`, `outils/app-moteur.js` : mesures (voir « Un seul moteur »). `outils/parties-en-ligne.js` : parties en ligne archivées et leur tableau de bord.
+- Aperçu des liens partagés : balises og/twitter dans `app/client/index.html`, image `app/client/public/og.jpg` faite par `python outils/image-partage.py`.
 - Cartes (images) : `outils/maquette-roles.py`, `outils/assembler-cartes.py`, `outils/cartes-commandes.py`, lancés par `node outils/cartes.js`. Impression : `outils/impression.py`. Fonds et éléments graphiques dans `docs/da/`.
 
 ## Travail en parallèle (une session par chantier)
