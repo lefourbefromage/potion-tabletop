@@ -131,6 +131,7 @@ export function EnLigne({ id }: { id: string }) {
         erreur={erreur}
         onAddAi={() => send({ t: 'addAi' })}
         onRemoveAi={() => send({ t: 'removeAi' })}
+        onAiProfile={(seat, profile) => send({ t: 'aiProfile', seat, profile })}
         onStart={() => send({ t: 'start' })}
         onKick={seat => send({ t: 'kick', seat })}
         onSay={text => send({ t: 'chat', text })}

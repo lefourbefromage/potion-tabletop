@@ -213,6 +213,21 @@ describe('salon : expulsion et déconnexion', () => {
     expect(s.state).toBe('playing');
   });
 
+  it("le gérant choisit le style d'une IA ; deux IA n'ont pas le même style", () => {
+    const { s, jetons } = salonAvec(['A', 'B'], 2);
+    expect(s.publicSeats()[2].profile).toBe(0);
+    expect(s.publicSeats()[3].profile).toBe(1);
+    s.setAiProfile(jetons[0], 2, 3);
+    expect(s.publicSeats()[2]).toMatchObject({ profile: 3, name: 'Opportuniste' });
+    expect(() => s.setAiProfile(jetons[0], 3, 3)).toThrow(RuleError); // déjà pris
+    expect(() => s.setAiProfile(jetons[1], 3, 2)).toThrow(RuleError); // pas le gérant
+    expect(() => s.setAiProfile(jetons[0], 1, 2)).toThrow(RuleError); // place humaine
+    expect(() => s.setAiProfile(jetons[0], 3, 99)).toThrow(RuleError);
+    s.addAi(jetons[0]); // premier style libre
+    expect(s.publicSeats()[4].profile).toBe(0);
+    expect(s.publicSeats()[0].profile).toBeUndefined();
+  });
+
   it("salon plein : un humain qui arrive prend la place de la dernière IA ; 5 humains, c'est plein", () => {
     const { s, jetons } = salonAvec(['A', 'B'], 3);
     expect(s.seats.map(x => x.kind)).toEqual(['human', 'human', 'ai', 'ai', 'ai']);

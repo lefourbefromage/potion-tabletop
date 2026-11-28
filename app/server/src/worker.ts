@@ -125,6 +125,7 @@ export class Partie {
         }
         case 'addAi': room.addAi(att.token ?? ''); break;
         case 'removeAi': room.removeAi(att.token ?? ''); break;
+        case 'aiProfile': room.setAiProfile(att.token ?? '', msg.seat, msg.profile); break;
         case 'start': room.start(att.token ?? '', now); break;
         case 'act': room.act(att.token ?? '', msg.action, now); break;
         case 'chat': room.say(att.token ?? '', msg.text, now); break;

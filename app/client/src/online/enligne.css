@@ -78,6 +78,9 @@
 .salon-joueurs .acc-avatar { width: 42px; height: 42px; flex: none; }
 .salon-joueurs .acc-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
 .salon-vide { width: 42px; height: 42px; border-radius: 50%; border: 2px dashed #8A7E68; flex: none; box-sizing: border-box; }
+.salon-ajout-ia { padding: 0; background: transparent; font: inherit; font-size: 26px; line-height: 1; color: transparent; cursor: pointer; display: grid; place-items: center; transition: background .15s, color .15s, border-color .15s; }
+.salon-ajout-ia:hover, .salon-ajout-ia:focus-visible { color: #2E241B; border-color: #5E5040; background: #FBF6EA; outline: none; }
+.salon-style-ia { font: inherit; font-weight: 700; font-size: 18px; color: #2E241B; padding: 2px 6px; border-radius: 6px; border: 1px solid #8A7E68; background: #FBF6EA; cursor: pointer; }
 .salon-nom { flex: 1; font-weight: 700; font-size: 18px; color: #2E241B; }
 .salon-nom .hote { margin-left: 8px; font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #E3C27E; color: #2E241B; }
 .salon-etat { font-size: 14px; color: #2F7A3A; white-space: nowrap; }

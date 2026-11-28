@@ -7,6 +7,8 @@ export type ClientMsg =
   | { t: 'join'; name: string; token?: string | null; avatar?: number; annonce?: boolean }
   | { t: 'addAi' }
   | { t: 'removeAi' }
+  /** le gérant choisit le style d'une IA du salon (index dans AI_PROFILES) */
+  | { t: 'aiProfile'; seat: number; profile: number }
   | { t: 'start' }
   | { t: 'act'; action: Action }
   | { t: 'chat'; text: string }
@@ -17,7 +19,7 @@ export type ClientMsg =
   | { t: 'avatar'; avatar: number };
 
 /** avatar : index du portrait (0 à 9) */
-export type PublicSeat = { seat: number; name: string; kind: 'human' | 'ai'; online: boolean; avatar: number; /** déconnecté, l'IA joue à sa place en attendant son retour */ standIn?: boolean };
+export type PublicSeat = { seat: number; name: string; kind: 'human' | 'ai'; online: boolean; avatar: number; /** déconnecté, l'IA joue à sa place en attendant son retour */ standIn?: boolean; /** IA : son style (index dans AI_PROFILES) */ profile?: number };
 
 export type ServerMsg =
   | { t: 'joined'; seat: number; token: string }
