@@ -8,7 +8,7 @@
 import { RuleError } from '@potion/rules';
 import { Salon, type PartieArchivee, type SalonSnapshot } from './salon';
 import type { ClientMsg, ServerMsg } from './protocol';
-import { modifier, publier, type AnnonceDiscord } from './discord';
+import { etatAnnonce, modifier, publier, type AnnonceDiscord } from './discord';
 
 export interface Env {
   SALON: DurableObjectNamespace;
@@ -180,21 +180,25 @@ export class Partie {
     await this.annoncer();
   }
 
-  /** Discord : publie l'annonce demandée par le gérant, ou la met à jour quand l'état du salon change. Un échec n'empêche pas de jouer. */
+  /** Discord : publie l'annonce demandée par le gérant, ou la met à jour quand l'état du salon ou son gérant change. Un échec n'empêche pas de jouer. */
   private async annoncer(): Promise<void> {
     const room = this.room;
     const webhook = this.env.DISCORD_WEBHOOK;
-    if (!room || !webhook || !room.seats[0]) return;
-    if (!this.aAnnoncer && (!this.annonce || this.annonce.etat === room.state)) return;
+    if (!room || !webhook) return;
+    if (!this.aAnnoncer && !this.annonce) return;
+    const etat = etatAnnonce(room.state, room.seats[0]);
+    // le gérant affiché : celui du salon tant qu'il en a un, sinon le dernier annoncé (parti)
+    const gerant = etat === 'ferme' ? (this.annonce?.gerant ?? '') : room.seats[0].name;
+    if (!this.aAnnoncer && this.annonce && this.annonce.etat === etat && this.annonce.gerant === gerant) return;
     const site = (this.env.SITE ?? 'https://potion-kka.pages.dev').replace(/\/$/, '');
-    const infos = { etat: room.state, gerant: room.seats[0].name, lien: `${site}/#/salon/${room.id}`, joueurs: room.seats.length, site };
+    const infos = { etat, gerant, lien: `${site}/#/salon/${room.id}`, joueurs: room.seats.length, site };
     try {
       if (this.aAnnoncer) {
         this.aAnnoncer = false;
         const messageId = await publier(webhook, infos);
-        if (messageId) this.annonce = { messageId, etat: room.state };
+        if (messageId) this.annonce = { messageId, etat, gerant };
       } else if (this.annonce) {
-        this.annonce = { ...this.annonce, etat: room.state };
+        this.annonce = { ...this.annonce, etat, gerant };
         await modifier(webhook, this.annonce.messageId, infos);
       }
       if (this.annonce) await this.ctx.storage.put('discord', this.annonce);
