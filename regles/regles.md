@@ -1,6 +1,6 @@
 # Potion — Règles
 
-<!-- version: V2.4 | 2026-11-26 -->
+<!-- version: V2.5 | 2026-11-28 -->
 
 **Ce fichier est la seule référence des règles.** Toute décision de règle s'écrit ici d'abord. Le moteur du jeu (l'appli, qui sert aussi aux simulations) lit ses chiffres dans les tableaux marqués `donnees` (via `regles/donnees.json`, généré par `node outils/regles.js`). Les textes des cartes (`regles/cartes.json`) et le doc en ligne doivent suivre ce fichier ; `node outils/regles.js --verifier` signale les écarts.
 
@@ -85,7 +85,7 @@ Si vous êtes bloqué, vous pouvez **vider votre chaudron** pendant votre tour :
 
 Une commande rapporte ainsi de 4 à 21 points de prestige. La liste des 35 commandes est en fin de document.
 
-Chaque joueur a un seul chaudron, donc une seule potion en décoction à la fois. L'objet Chaudron en donne un 2e. Personne ne peut en avoir plus de 2. On pose au plus une potion par chaudron et par tour : un chaudron vidé par une validation immédiate (nouvelle lune) ne resert qu'au tour suivant, sauf pour l'Alchimiste.
+Chaque joueur a un seul chaudron, donc une seule potion en décoction à la fois. L'objet Chaudron en donne un 2e. Personne ne peut en avoir plus de 2. On pose au plus une potion par chaudron et par tour : un chaudron vidé par l'Eau de lune ne resert qu'au tour suivant, sauf pour l'Alchimiste. Exception : pendant la nouvelle lune, un chaudron resert dès que sa potion est validée, et on enchaîne les commandes tant qu'on a de quoi les faire.
 
 ## Le marché
 
@@ -148,7 +148,7 @@ La partie dure un cycle complet de 8 phases, une par tour de table. La partie co
 5. Gibbeuse décroissante.
 6. Dernier quartier.
 7. Dernier croissant.
-8. **Nouvelle lune** : dernier tour de table. Le commerçant et le magicien sont fermés, et toute potion posée est validée tout de suite, sans décoction.
+8. **Nouvelle lune** : dernier tour de table. Le commerçant et le magicien sont fermés, et toute potion posée est validée tout de suite, sans décoction. Le chaudron resert aussitôt : on peut poser plusieurs commandes d'affilée, y compris après avoir reposé une potion surchauffée. Seul le tableau des commandes limite.
 
 ## Les rôles secrets
 
@@ -162,7 +162,7 @@ Au début de la pleine lune, chaque joueur tire un rôle au hasard et le garde s
 | Voleur | Larcin : chaque tour, en plus de son action, il prend gratuitement 1 carte de son choix chez le commerçant (jamais un Légendaire ; rien pendant la nouvelle lune, quand le marché est fermé). | 2 points par carte dans sa main (sorts compris). |
 | Radine | Coffre fort : jusqu'à 4 Items posés face cachée devant elle (les autres joueurs n'en voient pas le contenu), intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range et en reprend autant d'Items qu'elle veut. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Item au coffre. Marchandage : chaque carte qu'elle achète au marché lui coûte 1 pièce de moins (jamais moins de 1 pièce). | 1 point par pièce gardée. |
 | Archimage | Prescience : au début de chacun de ses tours, il pioche 1 sort gratuit et peut le lancer tout de suite, en plus de son sort du tour, ou l'inscrire dans son grimoire. Sinon, il le défausse. Grimoire : à son tour, il inscrit autant de sorts de sa main qu'il veut dans son grimoire en les glissant face cachée sous sa carte Rôle ; un seul exemplaire de chaque sort, et un sort inscrit y reste jusqu'à la fin. | 3 points par sort inscrit dans son grimoire. |
-| Alchimiste | Transmutation : une fois par tour, il utilise 1 ingrédient comme un autre, Légendaire compris. Feu vif : son Eau de lune valide la potion tout de suite (pas à la fin du tour), et un chaudron vidé par l'Eau de lune ou la nouvelle lune resert aussitôt. | 2 points par difficulté différente validée (Simple, Rare, Épique, Légendaire) ; +2 points en plus s'il a validé les 4. |
+| Alchimiste | Transmutation : une fois par commande, il utilise 1 ingrédient comme un autre, Légendaire compris. Feu vif : son Eau de lune valide la commande tout de suite (pas à la fin du tour), et il peut relancer une autre commande dans le même tour, après chaque Eau de lune. | 2 points par difficulté différente validée (Simple, Rare, Épique, Légendaire) ; +6 points en plus s'il a validé les 4. |
 | Nécromancien | Goule : au début de chacun de ses tours, elle lui montre 2 cartes tirées au hasard dans la défausse, Légendaires compris ; il en prend 1 et l'autre retourne dans la défausse (s'il n'y a qu'une carte, il la prend ; si la défausse est vide, le dessus de la pioche Items). Il peut garder la carte prise ou la revendre 1 pièce. Rituel : dans chaque commande, 1 Occulte peut remplacer 1 ingrédient non Légendaire. | 1 point par Occulte demandé par ses commandes validées. |
 
 ## Fin de partie et décompte
@@ -255,7 +255,7 @@ Les autres chiffres des règles, sous la forme que lit le moteur du jeu. La colo
 | Radine : pièces de remise par carte achetée | 1 | roles.radineDiscount | radine |
 | Archimage : points par sort inscrit dans son grimoire | 3 | roles.archimageBookPts | archimage |
 | Alchimiste : points par difficulté différente | 2 | roles.alchimisteDistinct | alchimiste |
-| Alchimiste : points en plus avec les 4 difficultés | 2 | roles.alchimisteAll | alchimiste |
+| Alchimiste : points en plus avec les 4 difficultés | 6 | roles.alchimisteAll | alchimiste |
 | Alchimiste : transmutation en Légendaire permise (1 = oui, 0 = non) | 1 | roles.alchiToL | |
 | Nécromancien : cartes ramenées par la goule | 1 | roles.necroGhoul | necromancien |
 | Nécromancien : cartes de la défausse montrées par la goule (il en prend 1) | 2 | roles.necroGhoulPick | necromancien |

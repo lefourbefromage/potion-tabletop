@@ -450,7 +450,11 @@ export function Plateau(props: PlateauProps) {
       const fromBoard = p.board.some(e => e.kind === 'cmd' && e.cmd.id === cmd.id);
       let i = p.cauldrons.findIndex(c => c.cmd?.id === cmd.id);
       if (i < 0 && !fromBoard) return;
-      if (i < 0) i = Math.max(0, me.cauldrons.findIndex((c, k) => c.emptiedThisTurn && !p.cauldrons[k]?.emptiedThisTurn));
+      // chaudron de la pose (événement brew) : à la nouvelle lune, il est déjà vide et resert aussitôt (V2.5)
+      if (i < 0) {
+        const pose = [...V.events].reverse().find(e => e.type === 'brew' && (e.data as { cmd?: string } | undefined)?.cmd === cmd.id);
+        i = (pose?.data as { cauldron?: number } | undefined)?.cauldron ?? Math.max(0, me.cauldrons.findIndex((c, k) => c.emptiedThisTurn && !p.cauldrons[k]?.emptiedThisTurn));
+      }
       const inHand = new Set(hand.map(c => c.id));
       const gone = p.hand.filter(c => !inHand.has(c.id));
       const ings = gone.filter(c => c.t === 'ing');

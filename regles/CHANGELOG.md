@@ -6,6 +6,33 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 
 <!-- Le titre de la version de regles.md (ligne « version: ») doit exister ici : « ## V2.3 — 2026-11-25 » ou « ## V2.3 — 2026-11-24 ». node outils/regles.js --verifier le contrôle. -->
 
+## V2.5 — 2026-11-28
+
+**Objectif** : pendant la nouvelle lune, enchaîner les commandes (retour de partie du 27/11 : surchauffé au tour 7, on ne pouvait plus rien poser après avoir reposé sa potion au tour 8).
+
+**Changements par rapport à la V2.4**
+
+- Nouvelle lune : le chaudron resert dès que sa potion est validée ; on pose autant de commandes d'affilée qu'on peut, y compris après avoir reposé une potion surchauffée. Seul le tableau des commandes limite.
+- Alchimiste, bonus de fin : +6 points s'il a validé les 4 difficultés (avant : +2).
+- Alchimiste, Transmutation : une fois par commande (avant : une fois par tour).
+- Alchimiste, Feu vif : son Eau de lune valide la commande tout de suite et il peut relancer une autre commande dans le même tour, après chaque Eau de lune (avant : une seule relance par tour ; la nouvelle lune n'y figure plus : le chaudron y resert pour tout le monde).
+
+**Équilibre mesuré** (3 000 parties, 7 rôles ensemble, % de victoire à 2/3/4/5 joueurs ; part équitable 50/33/25/20 ; entre parenthèses, la V2.4)
+
+| Rôle | 2 j | 3 j | 4 j | 5 j | État |
+|---|---|---|---|---|---|
+| Ingénieuse | 51 (44) | 39 (30) | 27 (21) | 21 (18) | Haut à 3 j (+6) |
+| Glaneuse | 49 (46) | 33 (31) | 30 (26) | 23 (21) | Haut à 4 j (+5) |
+| Voleur | 49 (53) | 28 (33) | 22 (27) | 19 (23) | Un peu bas à 3 j (−5) |
+| Radine | 53 (54) | 34 (34) | 23 (23) | 20 (20) | OK |
+| Archimage | 42 (47) | 28 (32) | 22 (26) | 16 (19) | Bas à 2 et 3 j (−8, −5) |
+| Alchimiste | 51 (54) | 34 (35) | 23 (25) | 18 (18) | OK |
+| Nécromancien | 55 (52) | 38 (37) | 29 (27) | 23 (20) | Haut (+5 à 2 et 3 j) |
+
+L'enchaînement à la nouvelle lune ajoute environ une demi-commande par joueur au dernier tour (validations à la nouvelle lune, 400 parties : 4,0 → 5,5 à 2 j, 5,5 → 7,5 à 3 j, 6,2 → 8,4 à 4 j, 7,2 → 9,0 à 5 j). Il profite surtout à l'Ingénieuse (elle reprend un ingrédient à chaque validation) et au Nécromancien ; l'Archimage, dont le bonus ne vient pas des commandes, recule. L'Alchimiste, qui perdait l'exclusivité du chaudron qui resert à la nouvelle lune (46/27/18/13 avec la seule règle de nouvelle lune), revient dans la marge avec la transmutation par commande et +6 pour les 4 difficultés. Score moyen 97/94/72/67 (V2.4 : 90/86/67/64), dont bonus 24,1/23,4/10,7/10,3. **Choix de Vincent (28/11)** : on garde ces écarts et on rééquilibrera après des parties avec de vrais joueurs.
+
+**Empreinte** (`node outils/empreinte.js`) : `0dc1fb8a3aa3579337617c750dad8a8911298aa4`.
+
 ## V2.4 — 2026-11-26
 
 **Objectif** : la pleine lune ne sert plus qu'à tirer son rôle ; les protections permanentes deviennent des Objets, une par attaque volante.

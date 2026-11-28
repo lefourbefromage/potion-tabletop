@@ -1,7 +1,7 @@
 {
  "_genere": "Généré par node outils/regles.js depuis regles/regles.md. Ne pas modifier : changer regles.md puis relancer.",
- "version": "V2.4",
- "date": "2026-11-26",
+ "version": "V2.5",
+ "date": "2026-11-28",
  "phases": 8,
  "fullMoon": 4,
  "startGold": 4,
@@ -515,7 +515,7 @@
   "radineDiscount": 1,
   "archimageBookPts": 3,
   "alchimisteDistinct": 2,
-  "alchimisteAll": 2,
+  "alchimisteAll": 6,
   "alchiToL": 1,
   "necroGhoul": 1,
   "necroGhoulPick": 2,

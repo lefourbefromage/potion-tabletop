@@ -17,7 +17,7 @@ Jeu de société de 2 à 5 joueurs conçu par Vincent et Lisa (nom provisoire : 
 
 ## Versions des règles
 
-Les règles avancent par versions (V2.4 actuelle depuis le 26/11, puis V2.5… ; V3 pour un gros changement), qui portent aussi l'équilibrage. **Une session par version** : worktree sur la branche `regles/vX.Y`. Quand Vincent la juge terminée, on l'enregistre dans `regles/CHANGELOG.md` (changements pour les joueurs, équilibre mesuré, empreinte), on fusionne sur `main` et on pose le tag `regles-vX.Y`. Marche à suivre : skill `version-regles`.
+Les règles avancent par versions (V2.5 actuelle depuis le 28/11, puis V2.6… ; V3 pour un gros changement), qui portent aussi l'équilibrage. **Une session par version** : worktree sur la branche `regles/vX.Y`. Quand Vincent la juge terminée, on l'enregistre dans `regles/CHANGELOG.md` (changements pour les joueurs, équilibre mesuré, empreinte), on fusionne sur `main` et on pose le tag `regles-vX.Y`. Marche à suivre : skill `version-regles`.
 
 - La ligne `<!-- version: … -->` de regles.md change à l'ouverture de la version ; le changelog a alors une entrée « en cours » (la vérification l'exige).
 - Chaque règle validée pendant la session s'ajoute aussitôt à cette entrée.
@@ -30,7 +30,7 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 
 - Simuler : la page Statistiques de l'appli (`cd app && npm run dev`), ou depuis Node :
   - `node outils/roles.js [parties] [tables] [variante JSON]` : % de victoire de chaque rôle et score moyen. Une variante = des réglages de `Config` (`app/rules/src/types.ts`) modifiés, par ex. `node outils/roles.js 2000 4 '{"roles":{"radineIncome":2}}'` ;
-  - `node outils/empreinte.js` : empreinte des résultats (seeds fixes). Doit rester identique après un changement censé ne rien modifier au jeu (refactor, mise en forme, renommage). Actuelle (règles V2.4) : `80f40a6f…`.
+  - `node outils/empreinte.js` : empreinte des résultats (seeds fixes). Doit rester identique après un changement censé ne rien modifier au jeu (refactor, mise en forme, renommage). Actuelle (règles V2.5) : `0dc1fb8a…`.
 - Ces outils compilent le moteur à la volée (`outils/app-moteur.js`, esbuild de l'appli : lancer d'abord `cd app && npm install`).
 
 ## En ligne
@@ -50,7 +50,9 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 - **Règles V2.3.1 (24/11, tag `regles-v2.3.1`)** : la commande prise n'est remplacée qu'à la fin du tour du joueur. Appli : Ticket promo utilisable à tout moment de son tour, commande en attente annulable (« Annuler la commande »).
 - **Règles V2.3.2 (24/11, tag `regles-v2.3.2`)** : l'Eau de lune valide la potion à la fin du tour (l'Alchimiste, avec Feu vif, tout de suite) ; cartes Eau de lune et Alchimiste refaites.
 - **Règles V2.4 (26/11, tag `regles-v2.4`)** : plus aucun effet de pleine lune sur les cartes (la pleine lune sert seulement à tirer son rôle) ; Corneille à 3 yeux (Invisibilité seulement), Flamme éternelle et le nouveau Mimic (contre le Gobelin) deviennent des Objets, posés librement pendant son tour ou en coup fourré quand l'attaque vise, et Distraction ne les contre pas ; Pierre philosophale à usage unique, Légendaire compris, 5 pièces. Moteur, IA, appli, cartes (Mimic illustré, fond dans `docs/da/objets/fonds/`) et images à jour. L'IA pose toujours sa protection aussitôt (pas de bluff, choix de Vincent).
-- **Application web** (`app/`) : moteur V2.4, IA v2, plateau design (carrefour en début de tour, marché qui se retourne quand on pioche), accueil, statistiques, musique d'ambiance (`Musique.tsx`).
+- **Règles V2.5 (28/11, tag `regles-v2.5`)** : à la nouvelle lune, le chaudron resert dès que la potion est validée, on enchaîne les commandes (y compris après une potion surchauffée reposée) ; Alchimiste : transmutation une fois par commande, Feu vif relance après chaque Eau de lune, +6 pour les 4 difficultés. Carte Alchimiste refaite. Écarts d'équilibre gardés en attendant des parties avec de vrais joueurs (choix de Vincent, tableau « Rôles » ci-dessous).
+- **Retours de partie (28/11, fusionnés)** : après « Vider le chaudron » ou « Annuler la commande », on peut relancer une commande dans le même tour (sauf potion posée ce tour-ci) ; au contre, la carte Distraction est montrée en entier avec « X se défend. Votre Distraction peut l'annuler » ; nom des joueurs sous les avatars des duels.
+- **Application web** (`app/`) : moteur V2.5, IA v2, plateau design (carrefour en début de tour, marché qui se retourne quand on pioche), accueil, statistiques, musique d'ambiance (`Musique.tsx`).
 - **Jeu en ligne (25/11, fusionné)** : serveur `app/server` (Worker Cloudflare + une Durable Object `Partie` par salon, WebSocket ; logique pure dans `salon.ts`, messages dans `protocol.ts`, tests `test/salon.test.ts`) qui fait autorité : siège tiré du jeton de connexion, chaque joueur ne reçoit que `viewFor`, journal complet rejouable. Règles du salon (Vincent, 25/11) : le gérant ajoute des IA et lance ; salon plein, un humain qui arrive prend la place d'une IA (28/11) ; pas de minuteur sauf 10 s pour une réaction ; expulsion à plus de 80 % des autres humains, jamais l'hôte (28/11) ; si l'hôte quitte le salon d'attente, le premier humain restant devient hôte (28/11) ; après une déconnexion, l'IA joue à sa place au bout de 1 min et le joueur peut revenir reprendre la main pendant 10 min, puis IA définitive (27/11) ; chat libre effacé en fin de partie ; la partie garde sa version des règles ; pseudo + portrait, sans compte. Client (`app/client/src/online/`) : entrée `#/en-ligne`, page « Rejoindre la partie », salon d'attente (maquettes Claude Design), partie sur le même `Plateau` (piloté par une vue `V` ; contrôles locaux dans `solo`), retour au salon en fin de partie. Portraits (28/11) : le plateau montre le portrait choisi au salon (`portraits` du `Plateau`, lu par `avatarSrc` partout : duels, animations) ; une place tenue par une IA montre le sorcier robotique, un fond de couleur par siège (`ROBOTS`, `portraitDuSiege` dans `plateau/texts.ts` ; aussi en partie locale, sauf le tutoriel : `robotsIA={false}`) ; images faites par `outils/avatars-robot.py` depuis `docs/da/avatars/robot-source.webp`. Local : `cd app/server && npm run dev` (port 8787) + client (`VITE_SERVEUR`, défaut `http://127.0.0.1:8787`). Étape suivante : déployer (compte Cloudflare de Vincent, `wrangler login` puis `npm run deploy -w server` ; client sur Pages, adresses gratuites `*.workers.dev` / `*.pages.dev`). Reste : fenêtre factice pendant les réactions et compte à rebours à l'écran, état « Prêt », page de règles, EN.
 - **Archives des parties en ligne (27/11, fusionné)** : chaque partie en ligne terminée est écrite dans une base D1 (`ARCHIVES`, `app/server/schema.sql`) : début, fin, durée, version, sièges humain/IA (au lancement et à la fin), journal complet. Lecture réservée : `GET /api/parties` avec `Authorization: Bearer <CLE_ADMIN>`. `node outils/parties-en-ligne.js` (clé dans `outils/.cle-admin`, ignoré par git, ou `POTION_CLE_ADMIN`) télécharge dans `parties-en-ligne/` (ignoré), rejoue chaque journal et écrit le tableau de bord `parties-en-ligne/tableau.html` (modèle `outils/tableau-parties.html` : parties par jour, durées, rôles, le jeu en chiffres — points, or, cartes, sorts, attaques —, humains et IA, dernières parties). Aucun pseudo dans le tableau ni dans le résumé (Vincent, 27/11) ; l'archive les garde. Reste à faire par Vincent : `wrangler d1 create potion-archives` (recopier le `database_id` dans `app/server/wrangler.toml`), créer la table, `wrangler secret put CLE_ADMIN`, redéployer le serveur.
 - **Annonce Discord (28/11, fusionnée)** : case « Annoncer la partie sur Discord » sous « Créer une partie » (cochée par défaut, retenue dans `potion.annonceDiscord`) ; le serveur poste le lien du salon par un webhook (secret `DISCORD_WEBHOOK`, posé par Vincent le 28/11), puis modifie le message quand la partie commence, se termine ou revient au salon (`app/server/src/discord.ts`, lien `SITE/#/salon/<id>`, `SITE` dans `wrangler.toml`). Sans mention possible ; un échec n'empêche pas de jouer. En local : `app/server/.dev.vars` (ignoré).
@@ -64,7 +66,7 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 - **À faire** :
   - cartes encore incomplètes : noms des 35 Commandes provisoires (« Commande N », à changer dans regles.md) et fond provisoire ;
   - V2.3 pas encore essayée dans l'appli elle-même (Grimoire, Coffre fort, goule à 2 cartes, transmutation en Légendaire, Grand panier) ;
-  - à 2 joueurs, Ingénieuse un peu basse (44 %) ; Nécromancien un peu haut à 3 joueurs (37 %).
+  - équilibre V2.5 à revoir après des parties avec de vrais joueurs : Ingénieuse, Glaneuse, Nécromancien hauts (+5/+6) ; Archimage bas (−8 à 2 j, −5 à 3 j), Voleur un peu bas à 3 j.
 
 ## Fichiers
 
@@ -94,21 +96,21 @@ Les noms de rôles sont ceux de regles.md partout (Ingénieuse, Glaneuse, Voleur
 - Éviter les bonus qui poussent à garder des cartes au lieu de fabriquer (fin de partie monotone).
 - Cible d'équilibre : chaque rôle proche de la part équitable (50 / 33 / 25 / 20 % de victoires à 2 / 3 / 4 / 5 joueurs). Plus de cible de score moyen ni de points de bonus (Vincent, 21/11).
 
-## Rôles : équilibre mesuré (règles V2.4, 7 rôles ensemble, moteur de l'appli + IA v2, 3 000 parties, 2/3/4/5 j)
+## Rôles : équilibre mesuré (règles V2.5, 7 rôles ensemble, moteur de l'appli + IA v2, 3 000 parties, 2/3/4/5 j)
 
 Pouvoirs et bonus : voir `regles/regles.md`, section « Les rôles secrets ». Mesure : `node outils/roles.js 3000`. Historique des mesures : `regles/CHANGELOG.md`.
 
 | Rôle | % de victoire 2/3/4/5 j | État |
 |---|---|---|
-| Ingénieuse | 44/30/21/18 % | OK, un peu bas à 2 j |
-| Glaneuse | 46/31/26/21 % | OK |
-| Voleur | 53/33/27/23 % | OK, en haut de la marge à 5 j |
-| Radine | 54/34/23/20 % | OK. L'IA du coffre est simple (range l'Item le moins utile, ne reprend que pour finir une commande) |
-| Archimage | 47/32/26/19 % | OK |
-| Alchimiste | 54/35/25/18 % | OK |
-| Nécromancien | 52/37/27/20 % | Un peu haut à 3 j (+4) |
+| Ingénieuse | 51/39/27/21 % | Haut à 3 j (+6) |
+| Glaneuse | 49/33/30/23 % | Haut à 4 j (+5) |
+| Voleur | 49/28/22/19 % | Un peu bas à 3 j (−5) |
+| Radine | 53/34/23/20 % | OK. L'IA du coffre est simple (range l'Item le moins utile, ne reprend que pour finir une commande) |
+| Archimage | 42/28/22/16 % | Bas à 2 et 3 j (−8, −5) |
+| Alchimiste | 51/34/23/18 % | OK |
+| Nécromancien | 55/38/29/23 % | Haut (+5 à 2 et 3 j) |
 
-Score moyen 90/86/67/64 (bonus 22,3/21,7/10,0/9,9).
+Score moyen 97/94/72/67 (bonus 24,1/23,4/10,7/10,3). Vincent (28/11) : on garde ces écarts et on rééquilibrera après des parties avec de vrais joueurs.
 
 ## Méthode
 

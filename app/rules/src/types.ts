@@ -35,7 +35,7 @@ export type Cauldron = {
   delay: number;
   /** une potion a été posée dans ce chaudron ce tour-ci */
   usedThisTurn: boolean;
-  /** chaudron vidé ce tour-ci par une validation immédiate (Eau de lune, nouvelle lune) */
+  /** chaudron vidé ce tour-ci (Vider, Eau de lune) : ne resert qu'au tour suivant ; pas à la nouvelle lune (V2.5) */
   emptiedThisTurn: boolean;
   /** commande en attente créée depuis le dernier début de tour du joueur (ne périme pas encore) */
   pendingFresh: boolean;
