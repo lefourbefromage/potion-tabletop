@@ -1,6 +1,6 @@
 // Salon d'attente (#/salon/<id>) : lien d'invitation, joueurs, réglages et lancement. Maquette « Création de partie · salon ».
 import { useEffect, useState } from 'react';
-import { RULES_VERSION } from '@potion/rules';
+import { AI_PROFILES, RULES_VERSION } from '@potion/rules';
 import type { ChatMsg, PublicSeat } from '../../../server/src/protocol';
 import { SEAT_COLOR } from '../plateau/texts';
 import { portraitSrc } from './portraits';
@@ -22,6 +22,8 @@ type Props = {
   erreur: string | null;
   onAddAi: () => void;
   onRemoveAi: () => void;
+  /** le gérant change le style d'une IA */
+  onAiProfile: (seat: number, profile: number) => void;
   onStart: () => void;
   onKick: (seat: number) => void;
   onSay: (texte: string) => void;
@@ -129,7 +131,21 @@ export function Salon(p: Props) {
                       </span>
                     )}
                     <span className="salon-nom">
-                      {s.name}{s.seat === p.you ? ' (vous)' : ''}
+                      {hote && s.kind === 'ai' ? (
+                        <select
+                          className="salon-style-ia"
+                          value={s.profile ?? 0}
+                          onChange={e => p.onAiProfile(s.seat, Number(e.target.value))}
+                          aria-label={`Style de l'IA ${s.name}`}
+                        >
+                          {AI_PROFILES.map((pr, k) => (
+                            <option key={k} value={k} disabled={k !== s.profile && p.seats.some(o => o.kind === 'ai' && o.profile === k)}>
+                              {pr.name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : s.name}
+                      {s.seat === p.you ? ' (vous)' : ''}
                       {s.seat === 0 && <em className="hote">Hôte</em>}
                     </span>
                     <span className={'salon-etat' + (s.kind === 'human' && !s.online ? ' coupe' : '')}>
@@ -145,7 +161,11 @@ export function Salon(p: Props) {
               })}
               {Array.from({ length: libres }, (_, k) => (
                 <li key={'libre' + k} className="libre">
-                  <span className="salon-vide" aria-hidden="true" />
+                  {hote ? (
+                    <button type="button" className="salon-vide salon-ajout-ia" onClick={p.onAddAi} aria-label="Ajouter une IA" title="Ajouter une IA">+</button>
+                  ) : (
+                    <span className="salon-vide" aria-hidden="true" />
+                  )}
                   <span className="salon-nom">Place libre</span>
                   <span className="salon-etat">En attente du lien</span>
                 </li>

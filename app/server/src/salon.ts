@@ -114,6 +114,7 @@ export class Salon {
       seat: i, name: s.name, kind: s.kind === 'human' ? 'human' : 'ai',
       online: s.kind === 'human' ? s.online : true, avatar: s.avatar,
       standIn: s.kind === 'human' && !!s.standIn,
+      ...(s.kind === 'ai' ? { profile: s.profile } : {}),
     }));
   }
 
@@ -190,9 +191,23 @@ export class Salon {
     this.requireHost(token);
     this.requireLobby();
     if (this.seats.length >= MAX_SEATS) throw new RuleError('Le salon est plein (5 places).');
-    const n = this.seats.filter(s => s.kind === 'ai').length;
-    const profile = n % AI_PROFILES.length;
+    // premier style pas encore pris (sinon on recommence au début)
+    const pris = this.seats.flatMap(s => (s.kind === 'ai' ? [s.profile] : []));
+    const libre = AI_PROFILES.findIndex((_, k) => !pris.includes(k));
+    const profile = libre >= 0 ? libre : pris.length % AI_PROFILES.length;
     this.seats.push({ kind: 'ai', name: AI_PROFILES[profile].name, profile, botSeed: Math.floor(this.random() * 1e9) + 1, avatar: this.seats.length % AVATAR_COUNT });
+  }
+
+  /** Le gérant change le style (profil) d'une IA du salon ; deux IA n'ont pas le même style (même nom à la table). */
+  setAiProfile(token: string, seat: number, profile: number): void {
+    this.requireHost(token);
+    this.requireLobby();
+    const s = this.seats[seat];
+    if (!s || s.kind !== 'ai') throw new RuleError("Cette place n'est pas une IA.");
+    if (!Number.isInteger(profile) || profile < 0 || profile >= AI_PROFILES.length) throw new RuleError("Style d'IA inconnu.");
+    if (this.seats.some((o, i) => i !== seat && o.kind === 'ai' && o.profile === profile)) throw new RuleError('Une autre IA a déjà ce style.');
+    s.profile = profile;
+    s.name = AI_PROFILES[profile].name;
   }
 
   removeAi(token: string): void {
