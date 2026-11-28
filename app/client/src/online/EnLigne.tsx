@@ -117,7 +117,7 @@ export function EnLigne({ id }: { id: string }) {
 
   // ----- salon d'attente -----
   if (msg.t === 'lobby' && you === null) {
-    return <Rejoindre id={id} bandeau={bandeau} erreur={erreur} joueurs={seats.length} onJoin={rejoindre} />;
+    return <Rejoindre id={id} bandeau={bandeau} erreur={erreur} joueurs={seats.filter(s => s.kind === 'human').length} ia={seats.filter(s => s.kind === 'ai').length} onJoin={rejoindre} />;
   }
   if (msg.t === 'lobby') {
     return (
