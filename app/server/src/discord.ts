@@ -1,16 +1,25 @@
 // Annonce des parties sur Discord, par un webhook (secret DISCORD_WEBHOOK) : quand le gérant crée une partie en cochant
 // « Annoncer sur Discord », un message avec le lien du salon part dans le salon Discord ; il est ensuite modifié quand la
-// partie commence, se termine ou revient au salon d'attente, pour que personne ne suive un lien périmé.
+// partie commence, se termine, revient au salon d'attente, ou que le salon n'a plus de gérant (il est parti avant de lancer),
+// pour que personne ne suive un lien périmé.
 // Ici : les messages (purs, testés dans test/discord.test.ts) et les deux appels au webhook.
 import type { SalonState } from './salon';
 
-/** ce que le salon garde de son annonce (stockage de la Durable Object) */
-export type AnnonceDiscord = { messageId: string; etat: SalonState };
+/** état annoncé : celui du salon, ou « ferme » quand le salon d'attente n'a plus de gérant humain */
+export type EtatAnnonce = SalonState | 'ferme';
+
+/** ce que le salon garde de son annonce (stockage de la Durable Object) ; gerant : le dernier gérant annoncé */
+export type AnnonceDiscord = { messageId: string; etat: EtatAnnonce; gerant: string };
 
 /** site : adresse du site (SITE), d'où vient l'image de l'Alchimiste qui poste */
-export type InfosAnnonce = { etat: SalonState; gerant: string; lien: string; joueurs: number; site: string };
+export type InfosAnnonce = { etat: EtatAnnonce; gerant: string; lien: string; joueurs: number; site: string };
 
-const COULEUR: Record<SalonState, number> = { lobby: 0xc2412f, playing: 0xe3c27e, over: 0x5e5040 };
+const COULEUR: Record<EtatAnnonce, number> = { lobby: 0xc2412f, playing: 0xe3c27e, over: 0x5e5040, ferme: 0x5e5040 };
+
+/** État à annoncer : en salon d'attente, le salon est fermé si la première place (le gérant) n'est plus un humain. */
+export function etatAnnonce(state: SalonState, premier: { kind: 'human' | 'ai' } | undefined): EtatAnnonce {
+  return state === 'lobby' && premier?.kind !== 'human' ? 'ferme' : state;
+}
 
 /** Corps du message Discord pour l'état du salon. Aucune mention possible (un pseudo « @everyone » reste du texte). */
 export function messageAnnonce({ etat, gerant, lien, joueurs, site }: InfosAnnonce) {
@@ -19,6 +28,7 @@ export function messageAnnonce({ etat, gerant, lien, joueurs, site }: InfosAnnon
     lobby: { titre: '🧪 Nouvelle partie de Potion', desc: `**${nom}** ouvre une partie.\n\n**[Rejoindre le salon](${lien})**` },
     playing: { titre: '🔥 Partie de Potion commencée', desc: `La partie de **${nom}** a commencé à ${joueurs} joueurs. Le salon est fermé.` },
     over: { titre: '🌑 Partie de Potion terminée', desc: `La partie de **${nom}** est terminée.` },
+    ferme: { titre: '🚪 Salon de Potion fermé', desc: `**${nom}** a quitté le salon avant de lancer la partie.` },
   }[etat];
   return {
     // image de celui qui poste : la fiole, icône du jeu (app/client/public/img)
