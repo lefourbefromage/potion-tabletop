@@ -63,6 +63,8 @@ type Props = {
   defense: boolean;
   /** la cible a une protection permanente (Flamme éternelle, Corneille à 3 yeux) : elle se pose comme une défense */
   perm?: BonusKind;
+  /** protection posée en coup fourré (V2.4) : c'est elle qui pare, à la place de la défense consommable */
+  coupFourre?: BonusKind;
   outcome: ScOutcome;
   /** la cible, c'est moi et je dois répondre : ma carte de défense */
   answer?: DuelAnswer;
@@ -179,7 +181,7 @@ export function AttaqueChaudron(p: Props) {
       {blocked && clock >= D! + T.givre && <img className={'sc-givre' + (gel ? ' sc-jet-feu' : '')} src={gel ? '/img/duel/jet-feu.webp' : '/img/duel/souffle.webp'} alt="" data-t0={D! + T.givre} />}
 
       <CarteAttaque k={k} clock={clock} A={A} D={D} defense={defense} blocked={blocked} eteint={eteint} />
-      <CarteDefense k={k} faces={faces} defense={defense} clock={clock} askAt={askAt} D={D} Dd={Dd} Dc={Dc} used={!!p.contre?.used} outcome={outcome} eteint={eteint} answer={answer} left={left} perm={p.perm} />
+      <CarteDefense k={k} faces={faces} defense={defense} clock={clock} askAt={askAt} D={D} Dd={Dd} Dc={Dc} used={!!p.contre?.used} outcome={outcome} eteint={eteint} answer={answer} left={left} perm={p.perm} coupFourre={p.coupFourre} />
       <CarteContre contre={p.contre} left={contreLeft} targetName={targetName} />
       <Yeux clock={clock} Dc={Dc} used={!!p.contre?.used} />
       <Titre title={title} sub={title === perduTxt ? perdus.join(' et ') : undefined} />
