@@ -1,6 +1,7 @@
 // Salon et partie en ligne : logique pure, sans entrées-sorties. worker.ts (Durable Object) la branche sur les WebSockets.
 // Règles retenues (questions de Vincent, 25/11) :
 // - le gérant (siège 0) ajoute des sièges IA puis lance ; la partie compte les places présentes (humains + IA, 2 à 5) ;
+//   salon plein : un humain qui arrive prend la place de la dernière IA (28/11) ;
 // - pas de minuteur de tour ; une réaction (contre) a 10 s, sinon elle est refusée ;
 // - kick : plus de 80 % des autres humains le demandent ; l'hôte (siège 0) ne peut pas être expulsé (28/11) ;
 // - déconnexion : au bout de 1 min l'IA joue à sa place ; le joueur peut revenir pendant 10 min et reprend la main,
@@ -162,7 +163,12 @@ export class Salon {
     }
     const clean = cleanName(name);
     if (this.state !== 'lobby') throw new RuleError('La partie a déjà commencé : on ne peut plus la rejoindre.');
-    if (this.seats.length >= MAX_SEATS) throw new RuleError('Le salon est plein (5 places).');
+    if (this.seats.length >= MAX_SEATS) {
+      // salon plein : le nouvel humain prend la place de la dernière IA (Vincent, 28/11)
+      const ia = this.seats.map(s => s.kind).lastIndexOf('ai');
+      if (ia < 0) throw new RuleError('Le salon est plein (5 joueurs).');
+      this.removeSeat(ia);
+    }
     const t = newToken();
     this.seats.push({ kind: 'human', name: clean, token: t, online: true, offlineSince: null, avatar: avatarIndex(avatar) });
     void now;
