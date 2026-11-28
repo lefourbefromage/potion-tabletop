@@ -15,9 +15,10 @@ const cleSalon = (id: string) => `potion.salon.${id}`;
 
 const cleDirect = (id: string) => `potion.direct.${id}`;
 
-/** Arrivée par le code d'invitation de l'accueil avec un pseudo déjà connu : le salon rejoint sans passer par « Rejoindre la partie ». */
-export function entrerDirectement(id: string) {
-  sessionStorage.setItem(cleDirect(id), '1');
+/** Arrivée par le code d'invitation de l'accueil avec un pseudo déjà connu : le salon rejoint sans passer par « Rejoindre la partie ».
+ *  annonce : partie créée en demandant de l'annoncer sur Discord. */
+export function entrerDirectement(id: string, annonce = false) {
+  sessionStorage.setItem(cleDirect(id), annonce ? 'annonce' : '1');
 }
 
 function lireSouvenir(id: string): Souvenir | null {
@@ -48,11 +49,12 @@ export function EnLigne({ id }: { id: string }) {
         }
         else if (sessionStorage.getItem(cleDirect(id))) {
           // code saisi sur l'accueil avec un pseudo connu : on rejoint tout de suite
+          const annonce = sessionStorage.getItem(cleDirect(id)) === 'annonce';
           sessionStorage.removeItem(cleDirect(id));
           const nom = (localStorage.getItem('potion.pseudo') ?? '').trim();
           if (nom) {
             nomEnvoye.current = nom;
-            c.send({ t: 'join', name: nom, token: null, avatar: Number(localStorage.getItem('potion.portrait') ?? 0) || 0 });
+            c.send({ t: 'join', name: nom, token: null, avatar: Number(localStorage.getItem('potion.portrait') ?? 0) || 0, ...(annonce ? { annonce } : {}) });
           }
         }
         // sinon : premier passage par ce lien, la page « Rejoindre la partie » demande le pseudo et le portrait

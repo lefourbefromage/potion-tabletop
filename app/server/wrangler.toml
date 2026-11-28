@@ -21,6 +21,12 @@ binding = "ARCHIVES"
 database_name = "potion-archives"
 database_id = "77f549fb-700c-46f0-a0dc-0da47e00fc1e"
 
+# Annonce des parties sur Discord (discord.ts) : lien vers le site, et adresse du webhook en secret, une fois :
+#   npx wrangler secret put DISCORD_WEBHOOK      -> coller l'adresse du webhook (Discord : salon > Intégrations > Webhooks)
+# En local : app/server/.dev.vars (ignoré par git), lignes DISCORD_WEBHOOK=... et SITE=http://localhost:5173
+[vars]
+SITE = "https://potion-kka.pages.dev"
+
 # Journaux du Worker (erreurs du serveur) dans le tableau de bord Cloudflare
 [observability]
 enabled = true

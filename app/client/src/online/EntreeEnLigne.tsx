@@ -23,6 +23,8 @@ export function EntreeEnLigne() {
   const [code, setCode] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
+  // annoncer la partie créée sur le Discord (retenu dans le navigateur, coché au premier passage)
+  const [annonce, setAnnonce] = useState(() => localStorage.getItem('potion.annonceDiscord') !== '0');
 
   /** garde le pseudo et le portrait pour la suite ; false si le pseudo manque */
   function preparer(): boolean {
@@ -43,7 +45,8 @@ export function EntreeEnLigne() {
     try {
       const id = await nouveauSalon();
       // le pseudo vient d'être saisi : pas de seconde page « Rejoindre la partie »
-      entrerDirectement(id);
+      localStorage.setItem('potion.annonceDiscord', annonce ? '1' : '0');
+      entrerDirectement(id, annonce);
       window.location.hash = `#/salon/${id}`;
     } catch (e) {
       setErreur((e as Error).message);
@@ -111,6 +114,10 @@ export function EntreeEnLigne() {
           {erreur && <p className="acc-erreur" role="alert">{erreur}</p>}
 
           <button type="button" className="acc-commencer" onClick={creer} disabled={occupe}>Créer une partie</button>
+          <label className="en-ligne-annonce">
+            <input type="checkbox" checked={annonce} onChange={e => setAnnonce(e.target.checked)} />
+            Annoncer la partie sur Discord
+          </label>
 
           <div className="en-ligne-ou"><span>ou rejoindre</span></div>
 

@@ -2,11 +2,13 @@
 // Routes :
 //   POST /api/salons            -> { id } : crée un identifiant de salon (le salon existe dès la première connexion)
 //   GET  /api/salons/:id/ws     -> WebSocket (protocole dans protocol.ts)
+//   (annonce Discord des parties : discord.ts)
 //   GET  /api/parties           -> parties terminées archivées (D1), réservé : en-tête « Authorization: Bearer <CLE_ADMIN> »
 //                                  ?depuis=<ms> (fin après cette heure, exclue), ?limite=<n> (100 au plus), plus anciennes d'abord
 import { RuleError } from '@potion/rules';
 import { Salon, type PartieArchivee, type SalonSnapshot } from './salon';
 import type { ClientMsg, ServerMsg } from './protocol';
+import { modifier, publier, type AnnonceDiscord } from './discord';
 
 export interface Env {
   SALON: DurableObjectNamespace;
@@ -14,6 +16,10 @@ export interface Env {
   ARCHIVES?: D1Database;
   /** secret (wrangler secret put CLE_ADMIN) qui ouvre GET /api/parties ; sans lui, l'adresse n'existe pas */
   CLE_ADMIN?: string;
+  /** secret (wrangler secret put DISCORD_WEBHOOK) : adresse du webhook Discord où annoncer les parties ; sans lui, pas d'annonce */
+  DISCORD_WEBHOOK?: string;
+  /** adresse du site (wrangler.toml, [vars]) : le lien des annonces est SITE/#/salon/<id> */
+  SITE?: string;
 }
 
 const CORS = {
@@ -76,11 +82,15 @@ type Att = { token: string | null };
 
 export class Partie {
   private room: Salon | null = null;
+  /** annonce Discord de ce salon (null : pas annoncé) ; aAnnoncer : le gérant vient de la demander */
+  private annonce: AnnonceDiscord | null = null;
+  private aAnnoncer = false;
 
   constructor(private ctx: DurableObjectState, private env: Env) {
     ctx.blockConcurrencyWhile(async () => {
       const snap = await ctx.storage.get<SalonSnapshot>('salon');
       if (snap) this.room = Salon.restore(snap);
+      this.annonce = (await ctx.storage.get<AnnonceDiscord>('discord')) ?? null;
     });
   }
 
@@ -110,6 +120,7 @@ export class Partie {
           const r = room.join(msg.name, msg.token ?? null, now, msg.avatar);
           ws.serializeAttachment({ token: r.token } satisfies Att);
           this.send(ws, { t: 'joined', seat: r.seat, token: r.token });
+          if (msg.annonce && r.seat === 0 && room.state === 'lobby' && !this.annonce) this.aAnnoncer = true;
           break;
         }
         case 'addAi': room.addAi(att.token ?? ''); break;
@@ -166,6 +177,28 @@ export class Partie {
     }
     if (room.needsTick()) await this.ctx.storage.setAlarm(Date.now() + TICK_MS);
     else await this.ctx.storage.deleteAlarm();
+    await this.annoncer();
+  }
+
+  /** Discord : publie l'annonce demandée par le gérant, ou la met à jour quand l'état du salon change. Un échec n'empêche pas de jouer. */
+  private async annoncer(): Promise<void> {
+    const room = this.room;
+    const webhook = this.env.DISCORD_WEBHOOK;
+    if (!room || !webhook || !room.seats[0]) return;
+    if (!this.aAnnoncer && (!this.annonce || this.annonce.etat === room.state)) return;
+    const site = (this.env.SITE ?? 'https://potion-kka.pages.dev').replace(/\/$/, '');
+    const infos = { etat: room.state, gerant: room.seats[0].name, lien: `${site}/#/salon/${room.id}`, joueurs: room.seats.length };
+    try {
+      if (this.aAnnoncer) {
+        this.aAnnoncer = false;
+        const messageId = await publier(webhook, infos);
+        if (messageId) this.annonce = { messageId, etat: room.state };
+      } else if (this.annonce) {
+        this.annonce = { ...this.annonce, etat: room.state };
+        await modifier(webhook, this.annonce.messageId, infos);
+      }
+      if (this.annonce) await this.ctx.storage.put('discord', this.annonce);
+    } catch (e) { console.error('annonce Discord', e); }
   }
 
   private send(ws: WebSocket, msg: ServerMsg): void {
