@@ -187,7 +187,7 @@ export class Partie {
     if (!room || !webhook || !room.seats[0]) return;
     if (!this.aAnnoncer && (!this.annonce || this.annonce.etat === room.state)) return;
     const site = (this.env.SITE ?? 'https://potion-kka.pages.dev').replace(/\/$/, '');
-    const infos = { etat: room.state, gerant: room.seats[0].name, lien: `${site}/#/salon/${room.id}`, joueurs: room.seats.length };
+    const infos = { etat: room.state, gerant: room.seats[0].name, lien: `${site}/#/salon/${room.id}`, joueurs: room.seats.length, site };
     try {
       if (this.aAnnoncer) {
         this.aAnnoncer = false;
