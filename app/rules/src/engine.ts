@@ -205,16 +205,18 @@ function validate(G: GameState, p: Player, cau: Cauldron | null, cmd: Command, h
   real.forEach(s => toDiscard(G, s));
 }
 
-/** Eau de lune : validation ; le chaudron ne resert qu'au tour suivant (sauf Alchimiste). */
+/** Eau de lune : validation ; le chaudron ne resert qu'au tour suivant, sauf pour l'Alchimiste (Feu vif, V2.5 : une relance après chaque Eau de lune). */
 function eauValidate(G: GameState, p: Player, cau: Cauldron) {
   const cmd = cau.cmd!;
-  cau.emptiedThisTurn = true;
+  if (hasRole(p, 'alchimiste')) cau.usedThisTurn = false;
+  else cau.emptiedThisTurn = true;
   validate(G, p, cau, cmd, 'Eau de lune');
 }
 
 function onPosed(G: GameState, p: Player, cau: Cauldron, eau: boolean) {
   const cmd = cau.cmd!;
-  if (isLastPhase(G)) { cau.emptiedThisTurn = true; validate(G, p, cau, cmd, 'nouvelle lune'); return; }
+  // V2.5 : à la nouvelle lune, le chaudron resert dès que la potion est validée (on enchaîne les commandes)
+  if (isLastPhase(G)) { cau.usedThisTurn = false; validate(G, p, cau, cmd, 'nouvelle lune'); return; }
   if (eau) {
     const ei = p.hand.findIndex(c => c.t === 'bonus' && c.k === 'eau');
     toDiscard(G, p.hand.splice(ei, 1)[0]);
@@ -552,7 +554,7 @@ function brew(G: GameState, p: Player, a: Extract<Action, { type: 'brew' }>) {
   const cau = p.cauldrons[a.cauldron] ?? fail('Chaudron inconnu.');
   const pendingMode = cau.state === 'pending';
   let cmd: Command; let entryIdx = -1; let reuse = false;
-  // 1 potion par chaudron et par tour ; un chaudron vidé dans le tour ne resert pas (sauf Alchimiste, 1 fois)
+  // 1 potion par chaudron et par tour ; un chaudron vidé dans le tour ne resert pas (sauf Alchimiste, 1 fois ; nouvelle lune : voir onPosed)
   if (cau.state === 'empty' && cau.emptiedThisTurn) {
     if (G.alchiReuseLeft > 0) reuse = true; else fail('Ce chaudron a été vidé ce tour-ci : il resservira au prochain tour.');
   } else if (cau.usedThisTurn) fail('Vous avez déjà posé une potion dans ce chaudron ce tour-ci.');
@@ -608,10 +610,11 @@ function brew(G: GameState, p: Player, a: Extract<Action, { type: 'brew' }>) {
   }
   for (const c of cards) cau.slots.push(takeFromHand(p, c.id) as IngCard);
   cau.asFam = asFam;
-  if (a.transmute) G.transmuteUsed = true;
+  // V2.5 : l'Alchimiste transmute une fois par commande ; la Pierre, une fois par tour
+  if (a.transmute && !hasRole(p, 'alchimiste')) G.transmuteUsed = true;
   if (reuse) G.alchiReuseLeft--;
   cau.usedThisTurn = true; cau.emptiedThisTurn = false; cau.pendingFresh = false;
-  ev(G, `${p.name} pose une potion pour une commande ${cmd.rarity} (${cmdValue(G.config, cmd)} prestige)${pendingMode ? ', après la Surchauffe' : ''}.`, 'brew', 'all', p.seat, { cmd: cmd.id });
+  ev(G, `${p.name} pose une potion pour une commande ${cmd.rarity} (${cmdValue(G.config, cmd)} prestige)${pendingMode ? ', après la Surchauffe' : ''}.`, 'brew', 'all', p.seat, { cmd: cmd.id, cauldron: a.cauldron });
   ev(G, `Ingrédients posés : ${cards.map(c => FAM_NAME[asFam[c.id] ?? c.f]).join(', ')}.`, 'brewCards', [p.seat]);
   onPosed(G, p, cau, !!a.eau && !isLastPhase(G));
 }

@@ -250,11 +250,67 @@ describe('règles', () => {
     G = clearPrompts(act(G, { type: 'brew', cauldron: 0, entry: ei, cards: cards.map(c => c.id) }));
     expect(G.players[seat].prestige).toBeGreaterThan(before);
     expect(G.board).toHaveLength(5);
-    // le chaudron vidé dans le tour ne resert pas
+    // V2.5 : le chaudron resert aussitôt, on enchaîne les commandes
     const next = firstCmd(G);
     const more = cardsFor(next.cmd, 'm');
     G.players[seat].hand.push(...more);
-    expect(() => act(G, { type: 'brew', cauldron: 0, entry: next.ei, cards: more.map(c => c.id) })).toThrow(/vidé ce tour-ci/);
+    const mid = G.players[seat].prestige;
+    G = clearPrompts(act(G, { type: 'brew', cauldron: 0, entry: next.ei, cards: more.map(c => c.id) }));
+    expect(G.players[seat].prestige).toBeGreaterThan(mid);
+    expect(G.players[seat].done).toHaveLength(2);
+  });
+
+  it('nouvelle lune : après une Surchauffe au tour 7, on repose la potion (validée) puis on enchaîne d’autres commandes', () => {
+    let G = clearPrompts(start(2, 3));
+    G.phase = 8;
+    const seat = G.current;
+    G = clearPrompts(act(G, { type: 'draw' }));
+    // commande en attente après une Surchauffe reçue au tour précédent
+    const old = G.cmdDeck.pop()!;
+    Object.assign(G.players[seat].cauldrons[0], { state: 'pending', cmd: old, slots: [] });
+    const back = cardsFor(old, 'p');
+    G.players[seat].hand.push(...back);
+    G = clearPrompts(act(G, { type: 'brew', cauldron: 0, cards: back.map(c => c.id) }));
+    expect(G.players[seat].done.map(c => c.id)).toEqual([old.id]);
+    expect(G.players[seat].cauldrons[0].state).toBe('empty');
+    const { ei, cmd } = firstCmd(G);
+    const cards = cardsFor(cmd, 'q');
+    G.players[seat].hand.push(...cards);
+    G = clearPrompts(act(G, { type: 'brew', cauldron: 0, entry: ei, cards: cards.map(c => c.id) }));
+    expect(G.players[seat].done).toHaveLength(2);
+  });
+
+  it('Alchimiste (V2.5) : une transmutation par commande, donc plusieurs dans le même tour', () => {
+    let G = clearPrompts(start(2, 3));
+    G.phase = 8;
+    const seat = G.current;
+    G.players[seat].roles = ['alchimiste'];
+    G = clearPrompts(act(G, { type: 'draw' }));
+    for (const k of ['a', 'b']) {
+      const { ei, cmd } = firstCmd(G);
+      const cards = cardsFor(cmd, 't' + k);
+      // une carte de la mauvaise famille, jouée comme la bonne
+      const i = cards.findIndex(c => c.f !== 'L');
+      const want = cards[i].f;
+      cards[i] = { ...cards[i], f: want === 'H' ? 'M' : 'H' };
+      G.players[seat].hand.push(...cards);
+      G = clearPrompts(act(G, { type: 'brew', cauldron: 0, entry: ei, cards: cards.map(c => c.id), transmute: { card: cards[i].id, to: want } }));
+    }
+    expect(G.players[seat].done).toHaveLength(2);
+  });
+
+  it('Alchimiste (V2.5), Feu vif : une relance après chaque Eau de lune', () => {
+    let G = clearPrompts(start(2, 3));
+    const seat = G.current;
+    G.players[seat].roles = ['alchimiste'];
+    G = clearPrompts(act(G, { type: 'draw' }));
+    for (const k of ['a', 'b', 'c']) {
+      const { ei, cmd } = firstCmd(G);
+      const cards = cardsFor(cmd, 'e' + k);
+      G.players[seat].hand.push(...cards, { id: 'eau' + k, t: 'bonus', k: 'eau' } as never);
+      G = clearPrompts(act(G, { type: 'brew', cauldron: 0, entry: ei, cards: cards.map(c => c.id), eau: true }));
+    }
+    expect(G.players[seat].done).toHaveLength(3);
   });
 
   it('tableau : la place de la commande prise reste vide jusqu’à la fin du tour, puis une nouvelle arrive à gauche ; en fin de tour de table, la plus ancienne retourne sous la pile', () => {

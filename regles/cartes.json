@@ -97,22 +97,22 @@
       "fr": {
         "titre": "Alchimiste",
         "pouvoir": [
-          "**Transmutation** : une fois par tour, utilisez 1 ingrédient comme un autre.",
-          "**Feu vif** : votre Eau de lune valide tout de suite. Un chaudron vidé par elle ou par la nouvelle lune resert aussitôt."
+          "**Transmutation** : une fois par commande, utilisez 1 ingrédient comme un autre.",
+          "**Feu vif** : votre Eau de lune valide tout de suite. Vous pouvez relancer une commande dans le même tour."
         ],
-        "fin": "+{pts:2} par difficulté validée, +{pts:2} si les 4."
+        "fin": "+{pts:2} par difficulté validée, +{pts:6} si les 4."
       },
       "en": {
         "titre": "Alchemist",
         "pouvoir": [
-          "**Transmutation**: once per turn, use 1 ingredient as another.",
-          "**Quickfire**: your Moon Water completes at once. A cauldron emptied by it or by the new moon can be reused right away."
+          "**Transmutation**: once per order, use 1 ingredient as another.",
+          "**Quickfire**: your Moon Water completes at once. You may start another order in the same turn."
         ],
-        "fin": "+{pts:2} per difficulty completed, +{pts:2} if all 4."
+        "fin": "+{pts:2} per difficulty completed, +{pts:6} if all 4."
       },
       "livret": {
-        "fr": "La transmutation peut faire un Légendaire ; la Pierre philosophale, elle, n'en fait jamais. Les 4 difficultés : Simple, Rare, Épique, Légendaire. Avec les 4 : 8 + 2 = 10 points.",
-        "en": "Transmutation can make a Legendary; the Philosopher's Stone never does. The 4 difficulties: Common, Rare, Epic, Legendary. With all 4: 8 + 2 = 10 points."
+        "fr": "La transmutation peut faire un Légendaire. Elle sert une fois par commande : à la nouvelle lune, une fois pour chaque commande enchaînée. Feu vif : une relance après chaque Eau de lune. Les 4 difficultés : Simple, Rare, Épique, Légendaire. Avec les 4 : 8 + 6 = 14 points.",
+        "en": "Transmutation can make a Legendary. It works once per order: at the new moon, once for each order in a row. Quickfire: one restart after each Moon Water. The 4 difficulties: Common, Rare, Epic, Legendary. With all 4: 8 + 6 = 14 points."
       }
     },
     "glaneuse": {
