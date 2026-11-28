@@ -60,7 +60,7 @@ def main(langue='fr'):
         shutil.rmtree(dest)
     paquets = {
         'items': [(k, fichier(b, langue), C['deck'].get(k, 0)) for k, b in ITEMS.items()],
-        'sorts': [(k, fichier(f'sorts/{b}', langue), C['sorts'][k][0]) for k, b in SORTS.items()],
+        'sorts': [(k, fichier(f'sorts/rendu/{b}', langue), C['sorts'][k][0]) for k, b in SORTS.items()],
         'commandes': [(f.stem, f, 1) for f in sorted((DA / 'commandes' / 'rendu').glob('[0-9][0-9].png'))],
         'roles': [(f.stem.rsplit('-', 1)[0], f, 1) for f in sorted((DA / 'roles' / 'rendu').glob(f'*-{langue}.png'))
                   if not f.stem.startswith('planche')],
