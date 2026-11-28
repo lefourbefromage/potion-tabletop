@@ -109,7 +109,7 @@ export function Salon(p: Props) {
             <ul className="salon-joueurs">
               {p.seats.map((s, i) => {
                 const votes = p.kickVotes?.[s.seat] ?? 0;
-                const autreHumain = s.kind === 'human' && p.you !== null && s.seat !== p.you;
+                const autreHumain = s.kind === 'human' && p.you !== null && s.seat !== p.you && s.seat !== 0; // l'hôte ne s'expulse pas
                 return (
                   <li key={s.seat} className={s.seat === p.you ? 'moi' : ''}>
                     {s.seat === p.you ? (
