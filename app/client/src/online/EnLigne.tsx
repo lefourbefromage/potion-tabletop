@@ -8,6 +8,7 @@ import { Fil } from './Fil';
 import { Salon } from './Salon';
 import { Rejoindre } from './Rejoindre';
 import { LienPerime } from './LienPerime';
+import { EcranConnexion } from './Connexion';
 import './enligne.css';
 
 type Souvenir = { token: string; name: string };
@@ -123,7 +124,7 @@ export function EnLigne({ id }: { id: string }) {
   }
 
   if (!msg) {
-    return <div className="en-ligne-page"><p>Connexion au salon…</p>{bandeau}</div>;
+    return <EcranConnexion id={id} statut={statut} />;
   }
 
   const you = msg.you;

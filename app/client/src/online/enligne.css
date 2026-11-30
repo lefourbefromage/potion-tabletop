@@ -152,3 +152,19 @@
 /* lien qui ne mène plus à une partie (LienPerime.tsx) */
 .lien-perime { text-align: center; }
 .lien-perime .acc-commencer { margin: 0 auto; }
+
+/* connexion au salon (Connexion.tsx) : les huit lunes s'allument l'une après l'autre */
+.connexion-carte { text-align: center; }
+.connexion-carte .rejoindre-tete { margin-bottom: 28px; }
+.connexion-lunes { display: flex; justify-content: center; align-items: center; gap: 10px; }
+.connexion-lunes img { width: 36px; height: 36px; object-fit: contain; opacity: .25; transform: scale(.85); animation: connexion-lune 1.6s ease-in-out infinite; }
+@keyframes connexion-lune {
+  0%, 100% { opacity: .25; transform: scale(.85); }
+  20% { opacity: 1; transform: scale(1.15); filter: drop-shadow(0 0 6px rgba(227, 194, 126, .9)); }
+  45% { opacity: .25; transform: scale(.85); }
+}
+@media (prefers-reduced-motion: reduce) { .connexion-lunes img { animation: none; opacity: 1; transform: none; } }
+.connexion-texte { margin: 26px 0 0; font-size: 18px; font-style: italic; color: #2E241B; }
+.connexion-texte.coupe { color: #7A2016; }
+.connexion-retour { display: inline-block; margin-top: 22px; font-size: 15px; color: #5E5040; text-decoration: underline; text-underline-offset: 3px; }
+.connexion-retour:hover { color: #C2412F; }
