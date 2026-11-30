@@ -148,3 +148,8 @@
 /* case « Annoncer la partie sur Discord », sous le bouton Créer une partie */
 .en-ligne-annonce { align-self: center; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: #5E5040; cursor: pointer; margin-top: -6px; }
 .en-ligne-annonce input { width: 18px; height: 18px; margin: 0; accent-color: #C2412F; cursor: pointer; }
+
+/* lien qui ne mène plus à une partie (LienPerime.tsx) */
+.lien-perime { text-align: center; }
+.lien-perime-texte { margin: 0 0 24px; font-size: 17px; line-height: 1.5; }
+.lien-perime .acc-commencer { margin: 0 auto; }

@@ -7,6 +7,7 @@ import { Connexion, type Statut } from './reseau';
 import { Fil } from './Fil';
 import { Salon } from './Salon';
 import { Rejoindre } from './Rejoindre';
+import { LienPerime } from './LienPerime';
 import './enligne.css';
 
 type Souvenir = { token: string; name: string };
@@ -118,13 +119,7 @@ export function EnLigne({ id }: { id: string }) {
   );
 
   if (ferme) {
-    return (
-      <div className="en-ligne-page">
-        <p>{ferme}</p>
-        <p>Demandez un nouveau lien, ou créez votre propre partie depuis l'accueil.</p>
-        <button type="button" onClick={() => (window.location.hash = '')}>Retour à l'accueil</button>
-      </div>
-    );
+    return <LienPerime titre="Partie terminée" texte="Ce lien n'est plus valable. Demandez un nouveau lien, ou créez votre propre partie depuis l'accueil." />;
   }
 
   if (!msg) {
@@ -174,14 +169,7 @@ export function EnLigne({ id }: { id: string }) {
   );
   const view: GameView | null = msg.view;
   if (!view || you === null) {
-    return (
-      <div className="en-ligne-page">
-        {bandeau}
-        <p>Cette partie a déjà commencé : vous n'y êtes pas inscrit.</p>
-        <button type="button" onClick={() => (window.location.hash = '')}>Retour à l'accueil</button>
-        {fil}
-      </div>
-    );
+    return <LienPerime titre="Partie en cours" texte="Cette partie a déjà commencé : vous n'y êtes pas inscrit." bandeau={bandeau} enPlus={fil} />;
   }
   return (
     <Plateau
