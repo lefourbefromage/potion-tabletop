@@ -29,6 +29,8 @@ export function EnLigne({ id }: { id: string }) {
   const [msg, setMsg] = useState<Vue | null>(null);
   const [statut, setStatut] = useState<Statut>('connexion');
   const [erreur, setErreur] = useState<string | null>(null);
+  // lien périmé (partie terminée, salon fermé) : message du serveur
+  const [ferme, setFerme] = useState<string | null>(null);
   const cx = useRef<Connexion | null>(null);
   const nomEnvoye = useRef('');
   // actions d'un panier du marché : envoyées une à une, chacune après la réponse du serveur à la précédente
@@ -72,6 +74,13 @@ export function EnLigne({ id }: { id: string }) {
       sessionStorage.setItem(cleSalon(id), JSON.stringify({ token: m.token, name: nomEnvoye.current } satisfies Souvenir));
       return;
     }
+    if (m.t === 'ferme') {
+      sessionStorage.removeItem(cleSalon(id));
+      file.current = [];
+      setFerme(m.message);
+      cx.current?.close();
+      return;
+    }
     if (m.t === 'error') {
       file.current = [];
       setErreur(m.message);
@@ -107,6 +116,16 @@ export function EnLigne({ id }: { id: string }) {
       {statut === 'ouvert' ? 'Connecté' : statut === 'connexion' ? 'Connexion…' : 'Connexion perdue, nouvel essai…'}
     </span>
   );
+
+  if (ferme) {
+    return (
+      <div className="en-ligne-page">
+        <p>{ferme}</p>
+        <p>Demandez un nouveau lien, ou créez votre propre partie depuis l'accueil.</p>
+        <button type="button" onClick={() => (window.location.hash = '')}>Retour à l'accueil</button>
+      </div>
+    );
+  }
 
   if (!msg) {
     return <div className="en-ligne-page"><p>Connexion au salon…</p>{bandeau}</div>;

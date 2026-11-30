@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RuleError, activeSeat, randomStep, replay, type GameView } from '@potion/rules';
-import { ANIM_MAX_MS, KICK_RATIO, RECONNECT_MS, STANDIN_MS, Salon } from '../src/salon';
+import { ANIM_MAX_MS, EMPTY_MS, IDLE_MS, KICK_RATIO, RECONNECT_MS, STANDIN_MS, Salon } from '../src/salon';
 import type { ServerMsg } from '../src/protocol';
 
 function xorshift(seed: number) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -9,7 +9,7 @@ const T0 = 1_000_000;
 
 /** Salon avec des humains (noms donnés) et des IA ajoutées par le gérant. */
 function salonAvec(humains: string[], ia = 0) {
-  const s = new Salon('test0001', xorshift(42));
+  const s = new Salon('test0001', xorshift(42), T0);
   const jetons = humains.map(n => s.join(n, null, T0).token);
   for (let i = 0; i < ia; i++) s.addAi(jetons[0]);
   return { s, jetons };
@@ -359,5 +359,89 @@ describe('portrait', () => {
     s.setAvatar(a, 42);
     expect(s.publicSeats()[0].avatar).toBe(0);
     expect(() => s.setAvatar('inconnu', 1)).toThrow(RuleError);
+  });
+});
+
+describe('lien périmé', () => {
+  /** joue la partie jusqu'au bout (coups au hasard) ; renvoie l'heure de fin */
+  function finir(s: Salon, jetons: string[]) {
+    const rnd = xorshift(5);
+    let t = T0;
+    let n = 0;
+    while (s.state === 'playing' && n++ < 20000) {
+      t += 1000;
+      if (s.advance(t)) continue;
+      s.act(jetons[activeSeat(s.G!)], randomStep(s.G!, rnd).action, t);
+    }
+    expect(s.state).toBe('over');
+    return t;
+  }
+
+  it("partie terminée : un nouveau venu voit « lien plus valable » et ne peut pas entrer ; les joueurs, si", () => {
+    const { s, jetons } = salonAvec(['A', 'B']);
+    s.start(jetons[0], T0);
+    const t = finir(s, jetons);
+    expect(s.messageFor(null).t).toBe('ferme');
+    expect(() => s.join('Intrus', null, t)).toThrow(RuleError);
+    expect(s.messageFor(0).t).toBe('partie');
+    expect(s.join('A', jetons[0], t).seat).toBe(0);
+  });
+
+  it("retour au salon après la partie : de nouveaux amis peuvent de nouveau entrer", () => {
+    const { s, jetons } = salonAvec(['A', 'B']);
+    s.start(jetons[0], T0);
+    const t = finir(s, jetons);
+    s.backToLobby(jetons[0]);
+    expect(s.messageFor(null).t).toBe('lobby');
+    expect(s.join('C', null, t).seat).toBe(2);
+  });
+
+  it('salon vide depuis 10 min : fermé pour de bon, même pour les anciens joueurs ; avant, rien ne change', () => {
+    const { s, jetons } = salonAvec(['A', 'B'], 1);
+    s.start(jetons[0], T0);
+    s.disconnect(jetons[0], T0 + 1000);
+    s.disconnect(jetons[1], T0 + 1000);
+    s.tick(T0 + 1000);
+    s.tick(T0 + 1000 + EMPTY_MS - 1);
+    expect(s.closed).toBe(false);
+    expect(s.nextExpiry()).toBe(T0 + 1000 + EMPTY_MS);
+    s.tick(T0 + 1000 + EMPTY_MS);
+    expect(s.closed).toBe(true);
+    expect(s.G).toBeNull();
+    expect(s.needsTick()).toBe(false);
+    expect(s.messageFor(0).t).toBe('ferme');
+    expect(() => s.join('A', jetons[0], T0 + EMPTY_MS * 2)).toThrow(RuleError);
+    expect(() => s.join('Nouveau', null, T0 + EMPTY_MS * 2)).toThrow(RuleError);
+  });
+
+  it("un joueur qui revient avant 10 min garde le salon ouvert (rechargement de page)", () => {
+    const { s, jetons } = salonAvec(['A']);
+    s.disconnect(jetons[0], T0 + 1000);
+    s.tick(T0 + 1000);
+    s.join('A', null, T0 + 5000);
+    s.tick(T0 + 1000 + EMPTY_MS);
+    expect(s.closed).toBe(false);
+    expect(s.emptySince).toBeNull();
+  });
+
+  it('sans aucune activité des joueurs pendant 12 h : fermé, même avec quelqu\'un connecté', () => {
+    const { s, jetons } = salonAvec(['A', 'B']);
+    s.touch(T0 + 1000);
+    s.expire(T0 + 1000 + IDLE_MS - 1);
+    expect(s.closed).toBe(false);
+    s.expire(T0 + 1000 + IDLE_MS);
+    expect(s.closed).toBe(true);
+    expect(s.messageFor(0).t).toBe('ferme');
+    void jetons;
+  });
+
+  it('fermeture sauvegardée ; une vieille sauvegarde (sans ces champs) repart de maintenant', () => {
+    const { s } = salonAvec(['A']);
+    s.expire(T0 + IDLE_MS);
+    expect(Salon.restore(s.snapshot()).closed).toBe(true);
+    const vieux = { ...s.snapshot(), closed: undefined, lastActivity: undefined, emptySince: undefined };
+    const r = Salon.restore(vieux, undefined, T0 * 5);
+    expect(r.closed).toBe(false);
+    expect(r.lastActivity).toBe(T0 * 5);
   });
 });
