@@ -4,13 +4,19 @@
 // Minutage : tout se compte depuis l'ouverture. La décision (défense ou non) arrive à un moment qu'on ne connaît pas
 // d'avance : ce qui suit se compte depuis elle (D). Chaque élément animé porte data-t0 = l'instant où il apparaît,
 // ce qui permet à la page de démonstration de figer n'importe quel instant (prop `at`).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEF_FOR, type AttackKind, type BonusCard, type BonusKind, type Card, type SortCard, type SortKind } from '@potion/rules';
 import { Carte, type CardFace } from './Carte';
 import { avatarSrc } from './texts';
 import './attaque-chaudron.css';
 
 export type ScOutcome = 'pending' | 'hit' | 'blocked' | 'nothing';
+
+/** En ligne : le temps de réponse (défense ou contre) que tient le serveur. leftMs : temps restant à la réception du message
+ *  (performance.now() = recu), null tant que la fenêtre ne s'est pas ouverte chez le joueur. onOuverte : signale au serveur
+ *  que ma fenêtre vient de s'ouvrir (son décompte part de là). Sans fournisseur (partie locale, démo), l'écran compte seul. */
+export type ReactionServeur = { leftMs: number | null; recu: number; onOuverte: () => void };
+export const ReactionCtx = createContext<ReactionServeur | null>(null);
 export type DuelAnswer = { card: Card; onAnswer: (card?: string) => void };
 
 /** Minutage commun (ms). */
@@ -107,23 +113,33 @@ export function useDuelTimeline(o: {
     return () => ts.forEach(clearTimeout);
   }, [frozen, D, Dd]);
 
-  // comptes à rebours : la défense (pour la cible), le contre (pour l'attaquant)
+  // comptes à rebours : la défense (pour la cible), le contre (pour l'attaquant). En ligne, le temps vient du serveur
+  // (srvLeft) ; tant qu'il n'est pas arrivé, l'écran compte depuis l'ouverture de la fenêtre.
+  const srv = useContext(ReactionCtx);
+  const srvLeft = !frozen && srv && srv.leftMs != null && outcome === 'pending'
+    ? Math.max(0, Math.ceil((srv.leftMs - (performance.now() - srv.recu)) / 1000)) : null;
   const askAt = A + 300;
-  const decompte = (from: number) => Math.max(0, Math.ceil((TC.delai - (clock - from)) / 1000));
+  const decompte = (from: number) => srvLeft ?? Math.max(0, Math.ceil((TC.delai - (clock - from)) / 1000));
   const left = answer && outcome === 'pending' && clock >= askAt ? decompte(askAt) : null;
   const contreAt = Dd != null ? Dd + 600 : Infinity;
   const contreLeft = contre?.answer && outcome === 'pending' && clock >= contreAt ? decompte(contreAt) : null;
-  const ticking = !frozen && outcome === 'pending' && (!!answer || !!contre?.answer);
+  /** pour ceux qui attendent la réponse d'un autre : le temps qui lui reste (en ligne seulement) */
+  const attente = !answer && !contre?.answer ? srvLeft : null;
+  const ticking = !frozen && outcome === 'pending' && (!!answer || !!contre?.answer || srvLeft != null);
   useEffect(() => {
     if (!ticking) return;
     const id = setInterval(() => setTick(x => x + 1), 250);
     return () => clearInterval(id);
   }, [ticking]);
+  // ma fenêtre s'ouvre : le serveur lance son décompte
+  useEffect(() => { if (!frozen && left != null) srv?.onOuverte(); }, [left != null, !!srv]);
+  useEffect(() => { if (!frozen && contreLeft != null) srv?.onOuverte(); }, [contreLeft != null, !!srv]);
+  // temps écoulé sans réponse : on passe. En ligne, c'est le serveur qui tranche à sa limite.
   useEffect(() => {
-    if (!frozen && answer && outcome === 'pending' && left === 0) answer.onAnswer(undefined);
+    if (!frozen && !srv && answer && outcome === 'pending' && left === 0) answer.onAnswer(undefined);
   }, [left === 0]);
   useEffect(() => {
-    if (!frozen && contre?.answer && outcome === 'pending' && contreLeft === 0) contre.answer.onAnswer(undefined);
+    if (!frozen && !srv && contre?.answer && outcome === 'pending' && contreLeft === 0) contre.answer.onAnswer(undefined);
   }, [contreLeft === 0]);
 
   // page de démonstration : place toutes les animations à l'instant voulu
@@ -138,16 +154,17 @@ export function useDuelTimeline(o: {
     }));
   });
 
-  return { frozen, clock, D, A, Dd, Dc, askAt, contreAt, left, contreLeft, end, done, root };
+  return { frozen, clock, D, A, Dd, Dc, askAt, contreAt, left, contreLeft, attente, end, done, root };
 }
 
-/** Texte d'attente pour ceux qui ne répondent pas : « … peut se défendre », « … peut contrer ». */
+/** Texte d'attente pour ceux qui ne répondent pas : « … peut se défendre », « … peut contrer » ; en ligne, avec le temps qui reste (attente). */
 export function titreAttente(o: {
-  defense: boolean; outcome: ScOutcome; faces: boolean; clock: number; A: number; contreAt: number; contre?: Contre; targetName: string;
+  defense: boolean; outcome: ScOutcome; faces: boolean; clock: number; A: number; contreAt: number; contre?: Contre; targetName: string; attente?: number | null;
 }) {
   if (o.outcome !== 'pending') return '';
-  if (o.contre?.possible && o.contre.played) return !o.contre.answer && o.clock >= o.contreAt ? `${o.contre.attackerName} peut contrer…` : '';
-  return o.defense && !o.faces && o.clock >= o.A + TC.attenteMin ? `${o.targetName} peut se défendre…` : '';
+  const t = o.attente != null ? ` (${o.attente}s)` : '';
+  if (o.contre?.possible && o.contre.played) return !o.contre.answer && o.clock >= o.contreAt ? `${o.contre.attackerName} peut contrer…${t}` : '';
+  return o.defense && !o.faces && o.clock >= o.A + TC.attenteMin ? `${o.targetName} peut se défendre…${t}` : '';
 }
 
 /** Les deux avatars (nom de chaque joueur dessous) et les épées. */

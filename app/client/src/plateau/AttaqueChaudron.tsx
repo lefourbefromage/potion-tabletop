@@ -85,7 +85,7 @@ type Props = {
 export function AttaqueChaudron(p: Props) {
   const { k, attacker, target, cmd, burnt, back, faces, defense, outcome, answer, targetName } = p;
   const gel = k === 'souffle';
-  const { frozen, clock, D, A, Dd, Dc, askAt, contreAt, left, contreLeft, end, done, root } = useDuelTimeline({
+  const { frozen, clock, D, A, Dd, Dc, askAt, contreAt, left, contreLeft, attente, end, done, root } = useDuelTimeline({
     outcome, defense, answer, contre: p.contre, at: p.at, decideAt: p.decideAt, defenseAt: p.defenseAt, onDone: p.onDone,
     fin: d => d + finApres(outcome, back.length, k),
     keys: d => d == null ? [] : (outcome === 'hit' ? (gel ? [0, T.feu, T.gelTitre] : [0, T.feu, T.brule, T.finFeu, T.vol])
@@ -111,7 +111,7 @@ export function AttaqueChaudron(p: Props) {
     : blocked && clock >= D! + T.aucun ? 'Aucun effet'
     : blocked && clock >= D! + T.contree ? 'Attaque contrée !'
     : outcome === 'nothing' && D != null ? 'Aucun effet'
-    : titreAttente({ defense, outcome, faces, clock, A, contreAt, contre: p.contre, targetName });
+    : titreAttente({ defense, outcome, faces, clock, A, contreAt, contre: p.contre, targetName, attente });
 
   // ingrédients dans le chaudron : ceux qui brûlent au milieu de l'éventail
   type Slot = { face: CardFace; burnt: boolean };

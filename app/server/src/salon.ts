@@ -18,12 +18,18 @@ export const MAX_SEATS = 5;
 export const MIN_PLAYERS = 2;
 export const STANDIN_MS = 60_000;
 export const RECONNECT_MS = 10 * 60_000;
+/** temps laissé pour se défendre ou contrer, compté depuis l'ouverture de la fenêtre sur l'écran du joueur (message 'reaction') */
 export const REACTION_MS = 10_000;
+/** si l'écran du joueur ne signale jamais l'ouverture (ancienne version, animations en file), on la considère ouverte au bout de ce délai */
+export const OUVERTURE_MAX_MS = 15_000;
 /** les IA attendent la fin des animations des humains connectés, mais pas plus longtemps que ça (plateau bloqué, fenêtre restée ouverte) */
 export const ANIM_MAX_MS = 15_000;
 export const KICK_RATIO = 0.8;
 const CHAT_KEEP = 200;
 const CHAT_LEN = 300;
+
+/** Réaction en attente (défense ou contre) : clé de l'invite, heure d'apparition, heure d'ouverture de la fenêtre chez le joueur (null : pas encore ; absent dans les sauvegardes d'avant le 30/11). */
+export type Reaction = { key: string; since: number; open?: number | null };
 
 /** standIn : IA qui joue à la place du joueur déconnecté depuis plus de STANDIN_MS (absent dans les sauvegardes d'avant le 27/11) */
 export type HumanSeat = { kind: 'human'; name: string; token: string; online: boolean; offlineSince: number | null; avatar: number; standIn?: { profile: number; botSeed: number } | null };
@@ -39,7 +45,7 @@ export type SalonSnapshot = {
   log: GameLog | null;
   chat: ChatMsg[];
   votes: Record<number, number[]>;
-  reaction: { key: string; since: number } | null;
+  reaction: Reaction | null;
   /** absents dans les sauvegardes d'avant le 27/11 */
   startedAt?: number | null;
   humansAtStart?: boolean[];
@@ -85,8 +91,8 @@ export class Salon {
   chat: ChatMsg[] = [];
   /** votes d'expulsion : siège visé -> sièges qui ont voté pour */
   votes: Record<number, number[]> = {};
-  /** réaction en attente (contre ou réaction) : clé de l'invite et heure d'apparition */
-  reaction: { key: string; since: number } | null = null;
+  /** réaction en attente (défense ou contre) */
+  reaction: Reaction | null = null;
   /** heure du lancement de la partie en cours, et sièges humains à ce moment-là */
   startedAt: number | null = null;
   humansAtStart: boolean[] = [];
@@ -123,7 +129,7 @@ export class Salon {
   }
 
   /** Aucun message ne contient de jeton, ni de vue d'un autre siège. Un spectateur (seat null) ne reçoit jamais de vue de partie. */
-  messageFor(seat: number | null): ServerMsg {
+  messageFor(seat: number | null, now = Date.now()): ServerMsg {
     const kickVotes = Object.fromEntries(Object.entries(this.votes).map(([k, v]) => [k, v.length]));
     if (this.state === 'lobby' || !this.G) {
       return { t: 'lobby', state: 'lobby', you: seat, seats: this.publicSeats(), chat: this.chat, rulesVersion: RULES_VERSION, kickVotes };
@@ -131,6 +137,7 @@ export class Salon {
     return {
       t: 'partie', state: this.state, you: seat, seats: this.publicSeats(),
       view: seat == null ? null : viewFor(this.G, seat),
+      reaction: this.reactionPublique(now),
       chat: this.chat, rulesVersion: this.log?.rulesVersion ?? RULES_VERSION, kickVotes,
     };
   }
@@ -298,17 +305,46 @@ export class Salon {
         this.bots.delete(i);
       }
     }
-    const pr = this.G.prompts[0];
-    if (!pr || (pr.kind !== 'react' && pr.kind !== 'counter') || this.aiPlays(pr.seat)) {
+    const r = this.reactionCourante(now);
+    if (r && now >= this.finReaction(r.reaction)) {
+      const action: Action = { type: r.kind };
+      this.commit(r.seat, action, applyAction(this.G, r.seat, action), now);
+    }
+  }
+
+  /** La défense ou le contre qu'un humain doit décider (null sinon) ; tient this.reaction à jour. */
+  private reactionCourante(now: number): { seat: number; kind: 'react' | 'counter'; reaction: Reaction } | null {
+    const pr = this.G?.prompts[0];
+    if (this.state !== 'playing' || !pr || (pr.kind !== 'react' && pr.kind !== 'counter') || this.aiPlays(pr.seat)) {
       this.reaction = null;
-      return;
+      return null;
     }
     const key = `${pr.kind}:${pr.seat}:${pr.attack.attacker}:${pr.attack.target}:${pr.attack.k}`;
-    if (!this.reaction || this.reaction.key !== key) { this.reaction = { key, since: now }; return; }
-    if (now - this.reaction.since >= REACTION_MS) {
-      const action: Action = { type: pr.kind };
-      this.commit(pr.seat, action, applyAction(this.G, pr.seat, action), now);
-    }
+    if (!this.reaction || this.reaction.key !== key) this.reaction = { key, since: now, open: null };
+    // joueur déconnecté : personne ne regarde, la fenêtre compte depuis l'apparition de l'invite
+    const s = this.seats[pr.seat];
+    if (this.reaction.open == null && s?.kind === 'human' && !s.online) this.reaction.open = this.reaction.since;
+    return { seat: pr.seat, kind: pr.kind, reaction: this.reaction };
+  }
+
+  /** Heure limite de la réponse : REACTION_MS après l'ouverture de la fenêtre chez le joueur (au plus tard OUVERTURE_MAX_MS après l'invite). */
+  private finReaction(r: Reaction): number {
+    return (r.open ?? r.since + OUVERTURE_MAX_MS) + REACTION_MS;
+  }
+
+  /** La fenêtre de défense (ou de contre) vient de s'ouvrir sur l'écran du joueur qui doit répondre : son décompte part de là. */
+  reactionOuverte(token: string, now: number): void {
+    const i = this.humanIndex(token);
+    const r = this.reactionCourante(now);
+    if (!r || r.seat !== i || r.reaction.open != null) return;
+    r.reaction.open = now;
+  }
+
+  /** Pour tous : qui doit répondre et le temps qui lui reste (null tant que sa fenêtre n'est pas ouverte). On sait déjà qui a une invite (vue « hidden »). */
+  private reactionPublique(now: number): { seat: number; leftMs: number | null } | null {
+    const r = this.reactionCourante(now);
+    if (!r) return null;
+    return { seat: r.seat, leftMs: r.reaction.open == null ? null : Math.max(0, this.finReaction(r.reaction) - now) };
   }
 
   /** Vote d'expulsion : plus de 80 % des autres humains. Renvoie true si le siège est expulsé. */
@@ -468,7 +504,7 @@ export class Salon {
     s.log = snap.log;
     s.chat = snap.chat;
     s.votes = snap.votes;
-    s.reaction = snap.reaction;
+    s.reaction = snap.reaction ? { open: null, ...snap.reaction } : null;
     s.startedAt = snap.startedAt ?? null;
     s.humansAtStart = snap.humansAtStart ?? snap.seats.map(x => x.kind === 'human');
     s.archive = snap.archive ?? null;
