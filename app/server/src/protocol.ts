@@ -29,6 +29,11 @@ export type ServerMsg =
   /** salon en attente : places, et ma place (null = spectateur) */
   | { t: 'lobby'; state: 'lobby'; you: number | null; seats: PublicSeat[]; chat: ChatMsg[]; rulesVersion: string; kickVotes: Record<number, number> }
   /** partie en cours ou terminée : ma vue uniquement (viewFor). Pour un spectateur, view est null. */
-  | { t: 'partie'; state: 'playing' | 'over'; you: number | null; seats: PublicSeat[]; view: GameView | null; chat: ChatMsg[]; rulesVersion: string; kickVotes: Record<number, number> };
+  | { t: 'partie'; state: 'playing' | 'over'; you: number | null; seats: PublicSeat[]; view: GameView | null; chat: ChatMsg[]; rulesVersion: string; kickVotes: Record<number, number> }
+  /** ce lien n'est plus valable (partie terminée, salon fermé) */
+  | ServerFerme;
+
+// lien périmé : partie terminée (pour qui n'en était pas) ou salon fermé pour de bon
+export type ServerFerme = { t: 'ferme'; message: string };
 
 export type ChatMsg = { seat: number; name: string; text: string; at: number };

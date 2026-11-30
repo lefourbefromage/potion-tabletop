@@ -7,6 +7,7 @@ import { Connexion, type Statut } from './reseau';
 import { Fil } from './Fil';
 import { Salon } from './Salon';
 import { Rejoindre } from './Rejoindre';
+import { LienPerime } from './LienPerime';
 import './enligne.css';
 
 type Souvenir = { token: string; name: string };
@@ -29,6 +30,8 @@ export function EnLigne({ id }: { id: string }) {
   const [msg, setMsg] = useState<Vue | null>(null);
   const [statut, setStatut] = useState<Statut>('connexion');
   const [erreur, setErreur] = useState<string | null>(null);
+  // lien périmé (partie terminée, salon fermé) : message du serveur
+  const [ferme, setFerme] = useState<string | null>(null);
   const cx = useRef<Connexion | null>(null);
   const nomEnvoye = useRef('');
   // actions d'un panier du marché : envoyées une à une, chacune après la réponse du serveur à la précédente
@@ -72,6 +75,13 @@ export function EnLigne({ id }: { id: string }) {
       sessionStorage.setItem(cleSalon(id), JSON.stringify({ token: m.token, name: nomEnvoye.current } satisfies Souvenir));
       return;
     }
+    if (m.t === 'ferme') {
+      sessionStorage.removeItem(cleSalon(id));
+      file.current = [];
+      setFerme(m.message);
+      cx.current?.close();
+      return;
+    }
     if (m.t === 'error') {
       file.current = [];
       setErreur(m.message);
@@ -107,6 +117,10 @@ export function EnLigne({ id }: { id: string }) {
       {statut === 'ouvert' ? 'Connecté' : statut === 'connexion' ? 'Connexion…' : 'Connexion perdue, nouvel essai…'}
     </span>
   );
+
+  if (ferme) {
+    return <LienPerime titre="Partie terminée" texte="Ce salon n'est plus disponible ou a expiré." />;
+  }
 
   if (!msg) {
     return <div className="en-ligne-page"><p>Connexion au salon…</p>{bandeau}</div>;
@@ -155,14 +169,7 @@ export function EnLigne({ id }: { id: string }) {
   );
   const view: GameView | null = msg.view;
   if (!view || you === null) {
-    return (
-      <div className="en-ligne-page">
-        {bandeau}
-        <p>Cette partie a déjà commencé : vous n'y êtes pas inscrit.</p>
-        <button type="button" onClick={() => (window.location.hash = '')}>Retour à l'accueil</button>
-        {fil}
-      </div>
-    );
+    return <LienPerime titre="Partie en cours" texte="Cette partie a déjà commencé : vous n'y êtes pas inscrit." bandeau={bandeau} enPlus={fil} />;
   }
   return (
     <Plateau
