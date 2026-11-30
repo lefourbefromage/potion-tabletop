@@ -119,7 +119,7 @@ export function EnLigne({ id }: { id: string }) {
   );
 
   if (ferme) {
-    return <LienPerime titre="Partie terminée" texte="Ce lien n'est plus valable. Demandez un nouveau lien, ou créez votre propre partie depuis l'accueil." />;
+    return <LienPerime titre="Partie terminée" texte="Ce salon n'est plus disponible ou a expiré." />;
   }
 
   if (!msg) {

@@ -25,8 +25,8 @@ export function LienPerime({ titre, texte, bandeau, enPlus }: Props) {
         <section className="acc-parchemin rejoindre-carte lien-perime" aria-labelledby="lien-perime-titre">
           <div className="rejoindre-tete">
             <h2 id="lien-perime-titre">{titre}</h2>
+            <p className="acc-sous">{texte}</p>
           </div>
-          <p className="lien-perime-texte">{texte}</p>
           <button type="button" className="acc-commencer" onClick={() => (window.location.hash = '')}>Retour à l'accueil</button>
         </section>
       </main>

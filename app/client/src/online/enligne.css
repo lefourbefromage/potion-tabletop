@@ -151,5 +151,4 @@
 
 /* lien qui ne mène plus à une partie (LienPerime.tsx) */
 .lien-perime { text-align: center; }
-.lien-perime-texte { margin: 0 0 24px; font-size: 17px; line-height: 1.5; }
 .lien-perime .acc-commencer { margin: 0 auto; }
