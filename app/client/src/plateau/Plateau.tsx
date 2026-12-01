@@ -34,9 +34,9 @@ export type SoloControls = {
   onFollow: (b: boolean) => void;
   onRandom: () => void;
   onUndo: () => void;
-  onExport: () => void;
+  onExport?: () => void;
   onSeat: (seat: number, kind: SeatKind) => void;
-  onTextView: () => void;
+  onTextView?: () => void;
 };
 
 export type PlateauProps = {
@@ -942,10 +942,10 @@ export function Plateau(props: PlateauProps) {
               <div className="ligne-btns">
                 <button type="button" className="btn" onClick={solo?.onRandom} title="Joue une action au hasard pour le joueur qui doit agir">Coup au hasard</button>
                 <button type="button" className="btn" onClick={solo?.onUndo}>Annuler</button>
-                <button type="button" className="btn" onClick={solo?.onExport}>Exporter le journal</button>
+                {solo?.onExport && <button type="button" className="btn" onClick={solo.onExport}>Exporter le journal</button>}
               </div>
               <div className="ligne-btns">
-                <button type="button" className="btn" onClick={solo?.onTextView}>Vue texte</button>
+                {solo?.onTextView && <button type="button" className="btn" onClick={solo.onTextView}>Vue texte</button>}
                 <button type="button" className="btn rouge" onClick={props.onLeave}>Quitter la partie</button>
               </div>
             </div>
