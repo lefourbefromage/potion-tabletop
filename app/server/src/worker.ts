@@ -140,6 +140,8 @@ export class Partie {
         case 'avatar': room.setAvatar(att.token ?? '', msg.avatar); break;
         // rien à envoyer aux joueurs : l'IA reprend au prochain réveil
         case 'anim': room.anim(att.token ?? '', !!msg.on, now); return;
+        // tout le monde reçoit le temps restant (changed)
+        case 'reaction': room.reactionOuverte(att.token ?? '', now); break;
         default: throw new RuleError('Message inconnu.');
       }
     } catch (e) {

@@ -28,7 +28,7 @@ export function Rejoindre({ id, bandeau, erreur, joueurs, ia, onJoin }: Props) {
       <header className="acc-barre">
         <a className="acc-logo" href="#" style={{ textDecoration: 'none' }}>Potion</a>
         <span className="salon-fil">/ Rejoindre la partie</span>
-        <nav>{bandeau}</nav>
+        <nav><a className="acc-lien" href="#/regles" target="_blank" rel="noopener">Règles</a>{bandeau}</nav>
       </header>
 
       <main className="rejoindre-main">

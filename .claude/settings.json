@@ -1,4 +1,10 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(npm run deploy -w server)",
+      "Bash(npm run deploy -w client)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {

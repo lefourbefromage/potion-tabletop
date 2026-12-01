@@ -72,6 +72,7 @@ export function EntreeEnLigne() {
         <a className="acc-logo" href="#" style={{ textDecoration: 'none' }}>Potion</a>
         <nav>
           <a className="acc-lien" href="#/solo">Jouer seul</a>
+          <a className="acc-lien" href="#/regles">Règles</a>
         </nav>
       </header>
 

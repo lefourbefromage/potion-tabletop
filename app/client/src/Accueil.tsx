@@ -30,6 +30,8 @@ export function Accueil({ onStart, onImport, onStats, onEnLigne, error }: Props)
         <nav>
           <a className="acc-lien" href="#">Accueil</a>
           <button type="button" className="acc-lien" onClick={onEnLigne}>Jouer en ligne</button>
+          <a className="acc-lien" href="#/regles"><Icon k="deck" size={18} color="#E3C27E" />Règles</a>
+          <a className="acc-lien" href="#/tutoriel"><Icon k="log" size={18} color="#E3C27E" />Tutoriel</a>
           <button type="button" className="acc-lien" onClick={onStats}>
             <Icon k="log" size={18} color="#E3C27E" />Statistiques
           </button>
