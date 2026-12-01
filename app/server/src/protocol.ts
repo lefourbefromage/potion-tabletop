@@ -33,6 +33,11 @@ export type ServerMsg =
   /** partie en cours ou terminée : ma vue uniquement (viewFor). Pour un spectateur, view est null. */
   | { t: 'partie'; state: 'playing' | 'over'; you: number | null; seats: PublicSeat[]; view: GameView | null; chat: ChatMsg[]; rulesVersion: string; kickVotes: Record<number, number>;
       /** défense ou contre en attente d'un humain : son siège et le temps qui lui reste (null : sa fenêtre ne s'est pas encore ouverte) */
-      reaction?: { seat: number; leftMs: number | null } | null };
+      reaction?: { seat: number; leftMs: number | null } | null }
+  /** ce lien n'est plus valable (partie terminée, salon fermé) */
+  | ServerFerme;
+
+// lien périmé : partie terminée (pour qui n'en était pas) ou salon fermé pour de bon
+export type ServerFerme = { t: 'ferme'; message: string };
 
 export type ChatMsg = { seat: number; name: string; text: string; at: number };
