@@ -18,7 +18,7 @@ type Props = {
 
 export function Accueil({ onStart, onImport, onStats, onEnLigne, error }: Props) {
   const [n, setN] = useState(4);
-  const [names, setNames] = useState(['Vincent', 'Lisa', 'Joueur 3', 'Joueur 4', 'Joueur 5']);
+  const [names, setNames] = useState(['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4', 'Joueur 5']);
   const [seats, setSeats] = useState<SeatKind[]>(['human', 'v2:0', 'v2:1', 'v2:2', 'v2:4']);
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
   const ready = names.slice(0, n).every(x => x.trim());
