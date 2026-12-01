@@ -13,7 +13,7 @@ import './style.css';
 
 const SALON = '#/salon/';
 
-// Adresse (#) : #anim… page de démonstration des animations ; #/en-ligne : entrée du jeu en ligne ; #/salon/<id> : jeu en ligne ;
+// Adresse (#) : #anim… page de démonstration des animations (développement seulement) ; #/en-ligne : entrée du jeu en ligne ; #/salon/<id> : jeu en ligne ;
 // #/solo : partie locale (formulaire, plateau, statistiques) ; sinon la page d'entrée (jouer en ligne / seul, code d'invitation).
 // Le lecteur de musique (Musique) reste sur toutes les pages, sauf sur écran tactile (il recouvrait le plateau) ; sur le plateau, bouton son dans la barre du haut.
 function Racine() {
@@ -23,8 +23,9 @@ function Racine() {
     window.addEventListener('hashchange', f);
     return () => window.removeEventListener('hashchange', f);
   }, []);
-  if (h === '#anim/nouvelle-lune') return <DemoNouvelleLune />;
-  if (h.startsWith('#anim')) return <DemoAnim />;
+  // pages de démonstration : seulement en développement (npm run dev), pas sur le site public
+  if (import.meta.env.DEV && h === '#anim/nouvelle-lune') return <DemoNouvelleLune />;
+  if (import.meta.env.DEV && h.startsWith('#anim')) return <DemoAnim />;
   if (h === '#/regles') return <Regles />;
   if (h === '#/en-ligne') return <EntreeEnLigne />;
   if (h === '#/tutoriel') return <Tutoriel />;

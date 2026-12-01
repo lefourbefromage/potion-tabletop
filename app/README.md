@@ -15,7 +15,7 @@ npm run dev       # client sur http://localhost:5199
 
 - `rules/` — moteur pur, sans dépendance. `createGame(joueurs, graine)`, `applyAction(état, place, action)` (renvoie un nouvel état ou lève une `RuleError` en français), `viewFor(état, place)` (ce qu'un joueur a le droit de voir), `replay(journal)`, `randomStep` (joueur aléatoire pour les tests).
 - `rules/src/ai/` — bots. `createBot('random' | 'v2', graine, profil)`. L'IA v2 est le portage de l'IA de l'ancien simulateur `engine.js`, supprimé le 20/11 (mêmes évaluations, mêmes 5 styles) ; ses écarts sont listés en tête de `ai/v2.ts`.
-- `client/` — React + Vite. « Voir en tant que » pour changer de joueur, chaque place jouée par un humain, l'IA aléatoire ou l'IA v2 (au choix du style), vitesse des IA, « Annuler », export et import du journal.
+- `client/` — React + Vite. « Voir en tant que » pour changer de joueur, chaque place jouée par un humain, l'IA aléatoire ou l'IA v2 (au choix du style), vitesse des IA, « Annuler », export et import du journal. Sur le site public (build), Statistiques, démos `#anim`, export et import du journal et vue texte sont retirés : ils ne sont là qu'avec `npm run dev`.
 - Prochain passage : `server/` (Cloudflare Worker + une Durable Object par partie), qui appellera le même moteur et n'enverra à chaque joueur que `viewFor`.
 
 ## Journal de partie
