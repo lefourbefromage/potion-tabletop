@@ -74,7 +74,7 @@ export function Salon(p: Props) {
       <header className="acc-barre">
         <a className="acc-logo" href="#" style={{ textDecoration: 'none' }}>Potion</a>
         <span className="salon-fil">/ Salon d'attente</span>
-        <nav>{p.bandeau}</nav>
+        <nav><a className="acc-lien" href="#/regles" target="_blank" rel="noopener">Règles</a>{p.bandeau}</nav>
       </header>
 
       <main className="salon-main">

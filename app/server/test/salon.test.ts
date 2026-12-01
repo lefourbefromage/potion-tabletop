@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RuleError, activeSeat, randomStep, replay, type GameView } from '@potion/rules';
-import { ANIM_MAX_MS, EMPTY_MS, IDLE_MS, KICK_RATIO, RECONNECT_MS, STANDIN_MS, Salon } from '../src/salon';
+import { ANIM_MAX_MS, EMPTY_MS, IDLE_MS, KICK_RATIO, OUVERTURE_MAX_MS, REACTION_MS, RECONNECT_MS, STANDIN_MS, Salon } from '../src/salon';
 import type { ServerMsg } from '../src/protocol';
 
 function xorshift(seed: number) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -135,6 +135,68 @@ describe('partie : serveur autoritaire', () => {
     s.anim(jetons[0], true, t);
     s.disconnect(jetons[0], t + 10);
     expect(s.advance(t + 20)).toBe(true);
+  });
+
+  /** Deux humains jouent au hasard jusqu'à ce que l'un doive décider de se défendre. */
+  function jusquALaDefense(graine: number) {
+    for (let g = graine; g < graine + 50; g++) {
+      const { s, jetons } = salonAvec(['Vincent', 'Lisa']);
+      s.start(jetons[0], T0);
+      const rnd = xorshift(g);
+      let t = T0;
+      while (s.state === 'playing' && t < T0 + 5000) {
+        const pr = s.G!.prompts[0];
+        if (pr?.kind === 'react') return { s, jetons, t, cible: pr.seat };
+        const seat = pr ? pr.seat : activeSeat(s.G!);
+        s.act(jetons[seat], randomStep(s.G!, rnd).action, ++t);
+      }
+    }
+    throw new Error('aucune défense possible dans les parties essayées');
+  }
+  const tempsRestant = (s: Salon, siege: number, t: number) => {
+    const m = s.messageFor(siege, t);
+    return m.t === 'partie' ? m.reaction : undefined;
+  };
+
+  it("défense : le décompte part de l'ouverture de la fenêtre chez la cible ; tout le monde voit le temps restant", () => {
+    const { s, jetons, t, cible } = jusquALaDefense(1);
+    const n = s.log!.actions.length;
+    s.tick(t);
+    expect(tempsRestant(s, 1 - cible, t)).toEqual({ seat: cible, leftMs: null });
+    // l'attaquant ne peut pas ouvrir la fenêtre de la cible
+    s.reactionOuverte(jetons[1 - cible], t + 1000);
+    expect(tempsRestant(s, cible, t + 1000)).toEqual({ seat: cible, leftMs: null });
+    // l'animation arrive à la défense 4 s plus tard : 10 s à partir de là
+    s.reactionOuverte(jetons[cible], t + 4000);
+    s.reactionOuverte(jetons[cible], t + 6000); // déjà ouverte : rien ne change
+    expect(tempsRestant(s, 1 - cible, t + 7000)).toEqual({ seat: cible, leftMs: REACTION_MS - 3000 });
+    s.tick(t + 4000 + REACTION_MS - 1);
+    expect(s.log!.actions.length).toBe(n);
+    s.tick(t + 4000 + REACTION_MS);
+    expect(s.log!.actions.at(-1)).toMatchObject({ seat: cible, action: { type: 'react' } });
+    expect(s.G!.prompts[0]?.kind === 'react' && s.G!.prompts[0].seat === cible).toBe(false);
+  });
+
+  it("défense : fenêtre jamais signalée (ancien client), on la tient pour ouverte au bout de OUVERTURE_MAX_MS", () => {
+    const { s, t } = jusquALaDefense(1);
+    const n = s.log!.actions.length;
+    s.tick(t);
+    s.tick(t + OUVERTURE_MAX_MS + REACTION_MS - 1);
+    expect(s.log!.actions.length).toBe(n);
+    s.tick(t + OUVERTURE_MAX_MS + REACTION_MS);
+    expect(s.log!.actions.length).toBe(n + 1);
+  });
+
+  it('défense : cible déconnectée, le décompte part de l\'apparition de l\'invite', () => {
+    const { s, jetons, t, cible } = jusquALaDefense(1);
+    const n = s.log!.actions.length;
+    s.tick(t);
+    s.disconnect(jetons[cible], t + 1);
+    expect(tempsRestant(s, 1 - cible, t + 2000)).toEqual({ seat: cible, leftMs: REACTION_MS - 2000 });
+    s.tick(t + REACTION_MS - 1);
+    expect(s.log!.actions.length).toBe(n);
+    s.tick(t + REACTION_MS);
+    expect(s.log!.actions.length).toBe(n + 1);
   });
 
   it('un spectateur ne reçoit jamais de vue de partie', () => {

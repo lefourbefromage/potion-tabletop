@@ -58,7 +58,7 @@ type Props = {
 
 export function AttaqueGobelin(p: Props) {
   const { attacker, target, n, defense, outcome, faces, answer, targetName } = p;
-  const { frozen, clock, D, A, Dd, Dc, askAt, contreAt, left, contreLeft, end, done, root } = useDuelTimeline({
+  const { frozen, clock, D, A, Dd, Dc, askAt, contreAt, left, contreLeft, attente, end, done, root } = useDuelTimeline({
     outcome, defense, answer, contre: p.contre, at: p.at, decideAt: p.decideAt, defenseAt: p.defenseAt, onDone: p.onDone,
     fin: d => d + finGobelin(outcome, n),
     keys: d => d == null ? [] : outcome === 'hit'
@@ -75,7 +75,7 @@ export function AttaqueGobelin(p: Props) {
   const title = hit && clock >= titreAt ? pieceTxt
     : blocked && clock >= D! + TG.bloque ? 'Vol bloqué !'
     : (outcome === 'nothing' || (outcome === 'hit' && n === 0)) && D != null ? 'Aucun effet'
-    : titreAttente({ defense, outcome, faces, clock, A, contreAt, contre: p.contre, targetName });
+    : titreAttente({ defense, outcome, faces, clock, A, contreAt, contre: p.contre, targetName, attente });
 
   return (
     <div ref={root} className={'sc' + (end != null && clock >= end ? ' sc-fin' : '')} data-t0={0}>
