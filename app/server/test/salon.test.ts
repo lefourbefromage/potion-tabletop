@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RuleError, activeSeat, randomStep, replay, type GameView } from '@potion/rules';
-import { ANIM_MAX_MS, EMPTY_MS, IDLE_MS, KICK_RATIO, OUVERTURE_MAX_MS, REACTION_MS, RECONNECT_MS, STANDIN_MS, Salon } from '../src/salon';
+import { ANIM_MAX_MS, EMPTY_MS, IDLE_MS, KICK_RATIO, LOBBY_IDLE_MS, OUVERTURE_MAX_MS, REACTION_MS, RECONNECT_MS, STANDIN_MS, Salon } from '../src/salon';
 import type { ServerMsg } from '../src/protocol';
 
 function xorshift(seed: number) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -486,14 +486,27 @@ describe('lien périmé', () => {
     expect(s.emptySince).toBeNull();
   });
 
-  it('sans aucune activité des joueurs pendant 12 h : fermé, même avec quelqu\'un connecté', () => {
+  it('partie en cours sans aucune activité des joueurs pendant 12 h : fermée, même avec quelqu\'un connecté', () => {
     const { s, jetons } = salonAvec(['A', 'B']);
+    s.start(jetons[0], T0);
     s.touch(T0 + 1000);
+    expect(s.nextExpiry()).toBe(T0 + 1000 + IDLE_MS);
     s.expire(T0 + 1000 + IDLE_MS - 1);
     expect(s.closed).toBe(false);
     s.expire(T0 + 1000 + IDLE_MS);
     expect(s.closed).toBe(true);
-    expect(s.messageFor(0).t).toBe('ferme');
+    expect(s.messageFor(0)).toMatchObject({ t: 'ferme', raison: 'expire' });
+  });
+
+  it("salon d'attente sans aucune action pendant 30 min : fermé, même avec quelqu'un dedans ; une action repousse", () => {
+    const { s, jetons } = salonAvec(['A']);
+    s.touch(T0 + 20 * 60_000);
+    s.expire(T0 + LOBBY_IDLE_MS);
+    expect(s.closed).toBe(false);
+    expect(s.nextExpiry()).toBe(T0 + 20 * 60_000 + LOBBY_IDLE_MS);
+    s.expire(T0 + 20 * 60_000 + LOBBY_IDLE_MS);
+    expect(s.closed).toBe(true);
+    expect(s.messageFor(0)).toMatchObject({ t: 'ferme', raison: 'expire' });
     void jetons;
   });
 

@@ -38,6 +38,7 @@ export type ServerMsg =
   | ServerFerme;
 
 // lien périmé : partie terminée (pour qui n'en était pas) ou salon fermé pour de bon
-export type ServerFerme = { t: 'ferme'; message: string };
+/** raison : partie terminée, ou salon expiré (vide, sans activité) */
+export type ServerFerme = { t: 'ferme'; message: string; raison?: 'terminee' | 'expire' };
 
 export type ChatMsg = { seat: number; name: string; text: string; at: number };
