@@ -10,7 +10,8 @@
 // - la partie garde la version des règles de son lancement (RULES_VERSION, figée dans le journal) ;
 // - lien périmé (Vincent, 30/11) : une partie terminée n'accepte plus de nouveaux venus (les joueurs présents peuvent
 //   revenir au salon et y inviter d'autres amis) ; le salon se ferme pour de bon quand aucun humain n'y est connecté
-//   depuis EMPTY_MS, ou sans aucune activité des joueurs depuis IDLE_MS.
+//   depuis EMPTY_MS, ou sans aucune activité des joueurs depuis IDLE_MS (partie en cours) ou LOBBY_IDLE_MS
+//   (salon d'attente ou partie terminée, 01/12).
 import {
   AI_PROFILES, RULES_VERSION, RuleError, activeSeat, applyAction, createBot, createGame, defaultConfig, viewFor,
   type Action, type Bot, type GameLog, type GameState, type PlayerSetup,
@@ -32,6 +33,8 @@ export const KICK_RATIO = 0.8;
 export const EMPTY_MS = 10 * 60_000;
 /** salon sans aucun message des joueurs depuis ce temps : fermé pour de bon (partie oubliée) */
 export const IDLE_MS = 12 * 3600_000;
+/** salon d'attente (ou partie terminée) sans aucun message des joueurs depuis ce temps : fermé pour de bon (01/12) */
+export const LOBBY_IDLE_MS = 30 * 60_000;
 export const MSG_FERME = "Cette partie est terminée : ce lien n'est plus valable.";
 const CHAT_KEEP = 200;
 const CHAT_LEN = 300;
@@ -150,9 +153,9 @@ export class Salon {
 
   /** Aucun message ne contient de jeton, ni de vue d'un autre siège. Un spectateur (seat null) ne reçoit jamais de vue de partie. */
   messageFor(seat: number | null, now = Date.now()): ServerMsg {
-    if (this.closed) return { t: 'ferme', message: MSG_FERME };
+    if (this.closed) return { t: 'ferme', message: MSG_FERME, raison: this.state === 'over' ? 'terminee' : 'expire' };
     // partie terminée : le lien ne sert plus qu'aux joueurs de la table
-    if (this.state === 'over' && seat == null) return { t: 'ferme', message: MSG_FERME };
+    if (this.state === 'over' && seat == null) return { t: 'ferme', message: MSG_FERME, raison: 'terminee' };
     const kickVotes = Object.fromEntries(Object.entries(this.votes).map(([k, v]) => [k, v.length]));
     if (this.state === 'lobby' || !this.G) {
       return { t: 'lobby', state: 'lobby', you: seat, seats: this.publicSeats(), chat: this.chat, rulesVersion: RULES_VERSION, kickVotes };
@@ -405,19 +408,24 @@ export class Salon {
     this.lastActivity = now;
   }
 
-  /** Ferme le salon pour de bon s'il est vide depuis EMPTY_MS ou sans activité depuis IDLE_MS. */
+  /** Temps sans activité au bout duquel le salon ferme : court tant que la partie n'est pas en cours. */
+  private idleMs(): number {
+    return this.state === 'playing' ? IDLE_MS : LOBBY_IDLE_MS;
+  }
+
+  /** Ferme le salon pour de bon s'il est vide depuis EMPTY_MS ou sans activité depuis idleMs(). */
   expire(now: number): void {
     if (this.closed) return;
     const occupe = this.seats.some(s => s.kind === 'human' && s.online);
     if (occupe) this.emptySince = null;
     else this.emptySince ??= now;
-    if ((this.emptySince !== null && now - this.emptySince >= EMPTY_MS) || now - this.lastActivity >= IDLE_MS) this.close();
+    if ((this.emptySince !== null && now - this.emptySince >= EMPTY_MS) || now - this.lastActivity >= this.idleMs()) this.close();
   }
 
   /** Heure du prochain contrôle de expire() (null : salon déjà fermé). */
   nextExpiry(): number | null {
     if (this.closed) return null;
-    const idle = this.lastActivity + IDLE_MS;
+    const idle = this.lastActivity + this.idleMs();
     return this.emptySince === null ? idle : Math.min(idle, this.emptySince + EMPTY_MS);
   }
 

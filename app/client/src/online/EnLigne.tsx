@@ -82,7 +82,7 @@ export function EnLigne({ id }: { id: string }) {
     if (m.t === 'ferme') {
       sessionStorage.removeItem(cleSalon(id));
       file.current = [];
-      setFerme(m.message);
+      setFerme(m.raison === 'expire' ? 'Salon expiré' : 'Partie terminée');
       cx.current?.close();
       return;
     }
@@ -124,7 +124,7 @@ export function EnLigne({ id }: { id: string }) {
   );
 
   if (ferme) {
-    return <LienPerime titre="Partie terminée" texte="Ce salon n'est plus disponible ou a expiré." />;
+    return <LienPerime titre={ferme} texte="Ce salon n'est plus disponible ou a expiré." />;
   }
 
   if (!msg) {
