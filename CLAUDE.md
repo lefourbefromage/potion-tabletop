@@ -82,6 +82,7 @@ Depuis le 20/11, le moteur de l'appli (`app/rules` + son IA v2) sert à la fois 
 ## Travail en parallèle (une session par chantier)
 
 - Chaque session travaille dans son propre worktree git (branche `regles/vX.Y` pour une version des règles, `ia/<sujet>`, `da/<sujet>`), jamais directement sur `main`.
+- **Noms explicites** (Vincent, 06/12) : une branche porte le sujet du travail (`plateau/potion-adverse-face-cachee`, `en-ligne/salon-ferme-30-min`), jamais un nom générique ou automatique (`claude/project-thread-xxxx`, `test-v3`, `wip`) : renommer dès le début si l'outil en impose un (`git branch -m`). Un commit dit ce qui change dès sa première ligne, compréhensible sans ouvrir le diff (« Plateau : la carte choisie se lève sans passer devant ses voisines », jamais « corrections » ou « mise à jour »).
 - Une session de version teste ses variantes d'équilibrage avec `node outils/roles.js … '<variante JSON>'`. Une variante qui n'existe pas encore en réglage s'ajoute comme option de `Config` dans `app/rules` (valeur par défaut = la règle actuelle, empreinte inchangée). Une variante validée par Vincent devient une règle : elle s'écrit dans `regles/regles.md` (tableaux et texte), puis dans le code et la carte.
 - Ne pas toucher au code d'IA commun (évaluation, achats, sorts, brassage) dans une session de version : c'est le chantier IA. Si un défaut d'IA fausse les mesures du rôle, le noter dans le rapport plutôt que le corriger.
 - La mise à jour des artefacts en ligne se fait une fois les branches fusionnées sur `main`.
