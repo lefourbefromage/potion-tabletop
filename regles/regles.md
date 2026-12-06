@@ -1,6 +1,6 @@
 # Potion — Règles
 
-<!-- version: V2.5 | 2026-11-28 -->
+<!-- version: V2.6 | 2026-12-06 -->
 
 **Ce fichier est la seule référence des règles.** Toute décision de règle s'écrit ici d'abord. Le moteur du jeu (l'appli, qui sert aussi aux simulations) lit ses chiffres dans les tableaux marqués `donnees` (via `regles/donnees.json`, généré par `node outils/regles.js`). Les textes des cartes (`regles/cartes.json`) et le doc en ligne doivent suivre ce fichier ; `node outils/regles.js --verifier` signale les écarts.
 
@@ -16,7 +16,7 @@ Chaque joueur réunit en secret les ingrédients d'une commande publique, les po
 
 | Élément | Quantité | Rôle |
 | --- | --- | --- |
-| Plateau | 1 | Marché (6 cartes chez le commerçant, 3 chez le magicien, la défausse, la défausse des sorts), piste de lune à 8 cercles, tableau de 5 commandes |
+| Plateau | 1 | Marché (cartes chez le commerçant : joueurs + 1, 5 au plus ; 3 chez le magicien ; la défausse, la défausse des sorts), piste de lune à 8 cercles, tableau de 5 commandes |
 | Pion lune | 1 | Avance d'un cercle à chaque tour de table |
 | Pioche Ingrédients | 97 cartes | 81 ingrédients (28 Herbes, 26 Occultes, 19 Minéraux, 8 Légendaires) et 16 objets |
 | Pioche Sorts | 33 cartes | Attaques, défenses et utilitaires |
@@ -30,7 +30,7 @@ Il n'y a pas de chaudron à part : les ingrédients d'une potion se posent face 
 
 1. Mélangez séparément les pioches Ingrédients, Sorts et Commandes. Mettez les 7 rôles de côté, face cachée.
 2. Révélez 5 commandes sur le tableau, de gauche à droite, quel que soit le nombre de joueurs.
-3. Posez 6 cartes Ingrédients face visible chez le commerçant et 3 cartes Sorts chez le magicien.
+3. Posez face visible autant de cartes Ingrédients chez le commerçant qu'il y a de joueurs, plus 1 (5 au plus), et 3 cartes Sorts chez le magicien.
 4. Placez le pion lune sur le premier cercle (premier croissant).
 5. Chaque joueur prend 4 pièces d'or, 3 cartes Ingrédients et 1 carte Sort. Avec une première pioche (2 Ingrédients + 1 sort), on atteint pile la limite de 7 cartes.
 6. Tirez le premier joueur au hasard. On joue ensuite dans le sens des aiguilles d'une montre, toute la partie.
@@ -45,20 +45,23 @@ Il n'y a pas de chaudron à part : les ingrédients d'une potion se posent face 
    - **ou aller au marché** : achetez autant que votre or le permet chez le commerçant et le magicien.
 3. **Sort (facultatif).** Jouez au maximum 1 sort : une attaque ou un utilitaire.
 4. **Brassage (facultatif).** Si vous avez tous les ingrédients d'une commande et un chaudron libre, prenez la commande et posez tous ses ingrédients d'un coup, face cachée, en dessous.
-5. **Fin de tour.** Si vous avez plus de 7 cartes en main (sorts compris), défaussez l'excédent. Le coffre de la Radine ne compte pas dans sa main. Chaque commande prise pendant votre tour est remplacée par une nouvelle, à gauche du tableau.
+5. **Fin de tour.** Si vous avez plus de 7 cartes en main (sorts compris), défaussez l'excédent. Le coffre de la Radine ne compte pas dans sa main.
 
-**Fin d'un tour de table**, une fois que tout le monde a joué :
+**Début de chaque tour**, avant toute action (y compris celui du joueur qui vient de jouer) :
 
-- la commande la plus à droite (la plus ancienne) retourne sous la pile des commandes, les autres se décalent et une nouvelle arrive à gauche ;
-- les invendus du commerçant et du magicien vont à la défausse (les sorts dans la défausse des sorts), et leurs étals sont renouvelés ;
-- la lune avance d'une phase.
+- chaque place vide du tableau des commandes reçoit une nouvelle commande, à gauche ;
+- le commerçant et le magicien complètent leurs étals (voir Le marché).
+
+Les commandes ne glissent pas : une commande reste au tableau jusqu'à ce qu'on la prenne.
+
+**Fin d'un tour de table**, une fois que tout le monde a joué : la lune avance d'une phase. En passant au tour 5, les étals du commerçant et du magicien sont entièrement remplacés (voir Le marché).
 
 ## Commandes et décoction
 
 On prépare une potion en secret, dans sa main, puis on la pose d'un coup. Elle n'est exposée aux attaques que pendant sa décoction.
 
 - **Réunir.** Gardez en main les ingrédients d'une commande du tableau. Rien ne vous la réserve : si quelqu'un la prend avant vous, vos cartes restent en main pour une autre commande.
-- **Poser.** Avec le combo complet, prenez la commande, posez-la devant vous et placez tous ses ingrédients dessous, face cachée. Cette pile est votre chaudron. Sa place reste vide jusqu'à la fin de votre tour : une nouvelle commande arrive alors à gauche du tableau.
+- **Poser.** Avec le combo complet, prenez la commande, posez-la devant vous et placez tous ses ingrédients dessous, face cachée. Cette pile est votre chaudron. Sa place reste vide jusqu'au début du tour suivant (de n'importe quel joueur) : une nouvelle commande arrive alors à gauche du tableau.
 - **Décocter.** La potion décocte jusqu'au début de votre tour suivant. Pendant ce temps, les autres peuvent la retarder (Souffle glacé) ou la saboter (Surchauffe).
 - **Valider.** Au début de votre tour suivant, retournez les cartes. Si elles correspondent à la recette, vous marquez le prestige de la commande et gagnez 2 pièces (4 si elle contient un Légendaire). Gardez la carte commande devant vous jusqu'à la fin de la partie, comme trace ; ses ingrédients vont à la défausse. Votre chaudron est libre : vous pouvez poser un nouveau combo dans le même tour.
 - **Surchauffe.** Si une Surchauffe détruit un ingrédient, la décoction s'arrête : les autres ingrédients reviennent dans votre main et vous gardez la commande en attente devant vous. À votre prochain tour, reposez la potion complète (elle repart pour un tour de décoction), sinon la commande retourne au tableau, à gauche.
@@ -89,10 +92,11 @@ Chaque joueur a un seul chaudron, donc une seule potion en décoction à la fois
 
 ## Le marché
 
-- **Commerçant** : 6 cartes Ingrédients face visible, au prix indiqué sur chaque carte. On ne peut pas lui revendre de cartes (sauf la Glaneuse, et le Nécromancien pour ce que lui ramène sa goule).
-- **Magicien** : 3 sorts face visible, au prix indiqué. Le commerçant et le magicien sont fermés pendant la nouvelle lune (phase 8).
+- **Commerçant** : autant de cartes Ingrédients face visible que de joueurs, plus 1 (5 au plus), au prix indiqué sur chaque carte. On ne peut pas lui revendre de cartes (sauf la Glaneuse, et le Nécromancien pour ce que lui ramène sa goule).
+- **Magicien** : 3 sorts face visible, au prix indiqué.
+- Le commerçant et le magicien sont **fermés pendant le tour 4** et pendant la nouvelle lune (phase 8).
 
-Pendant l'action marché, les achats ne sont pas limités, sauf par votre or. Après le tour de chaque joueur, les étals sont complétés (6 cartes chez le commerçant, 3 chez le magicien). À chaque fin de tour de table, ils sont renouvelés et leurs invendus vont à la défausse (les sorts dans la défausse des sorts). Quand la pioche Ingrédients est vide, mélangez la défausse pour la refaire.
+Pendant l'action marché, les achats ne sont pas limités, sauf par votre or. Au début de chaque tour, les étals sont complétés jusqu'à leur nombre ; les cartes invendues restent en place d'un tour à l'autre. **Au tour 5**, tous les étals sont remplacés : les invendus vont à la défausse (les sorts dans la défausse des sorts), et les étals se remplissent de cartes neuves. Quand la pioche Ingrédients est vide, mélangez la défausse pour la refaire.
 
 Les sorts achetés chez le magicien sont vus de tous. Ceux que vous piochez restent secrets.
 
@@ -159,7 +163,7 @@ Au début de la pleine lune, chaque joueur tire un rôle au hasard et le garde s
 | --- | --- | --- |
 | Ingénieuse | Récupération : quand elle valide une commande, elle reprend en main 1 de ses ingrédients tiré au hasard, Légendaire compris. | 2 points par commande Simple ou Rare validée. |
 | Glaneuse | Grand panier : quand elle pioche, elle prend 4 cartes Ingrédients et aucun sort, au lieu de 2 Ingrédients et 1 sort. Brocante : à tout moment, elle peut revendre des cartes de sa main 1 pièce chacune, y compris celles qu'elle devrait défausser (c'est la seule à pouvoir revendre). | 3 points par commande Épique ou Légendaire validée. |
-| Voleur | Larcin : chaque tour, en plus de son action, il prend gratuitement 1 carte de son choix chez le commerçant (jamais un Légendaire ; rien pendant la nouvelle lune, quand le marché est fermé). | 2 points par carte dans sa main (sorts compris). |
+| Voleur | Larcin : chaque tour, en plus de son action, il prend gratuitement 1 carte de son choix chez le commerçant (jamais un Légendaire ; rien aux tours où le marché est fermé, tour 4 et nouvelle lune). | 2 points par carte dans sa main (sorts compris). |
 | Radine | Coffre fort : jusqu'à 4 Ingrédients posés face cachée devant elle (les autres joueurs n'en voient pas le contenu), intouchables et hors de sa limite de 7 cartes (pas de sorts). À son tour, elle y range et en reprend autant d'Ingrédients qu'elle veut. Intérêts : au début de chacun de ses tours, elle gagne 1 pièce par Ingrédient au coffre. Marchandage : chaque carte qu'elle achète au marché lui coûte 1 pièce de moins (jamais moins de 1 pièce). | 1 point par pièce gardée. |
 | Archimage | Prescience : au début de chacun de ses tours, il pioche 1 sort gratuit et peut le lancer tout de suite, en plus de son sort du tour, ou l'inscrire dans son grimoire. Sinon, il le défausse. Grimoire : à son tour, il inscrit autant de sorts de sa main qu'il veut dans son grimoire en les glissant face cachée sous sa carte Rôle ; un seul exemplaire de chaque sort, et un sort inscrit y reste jusqu'à la fin. | 3 points par sort inscrit dans son grimoire. |
 | Alchimiste | Transmutation : une fois par commande, il utilise 1 ingrédient comme un autre, Légendaire compris. Feu vif : son Eau de lune valide la commande tout de suite (pas à la fin du tour), et il peut relancer une autre commande dans le même tour, après chaque Eau de lune. | 2 points par difficulté différente validée (Simple, Rare, Épique, Légendaire) ; +6 points en plus s'il a validé les 4. |
@@ -234,7 +238,9 @@ Les autres chiffres des règles, sous la forme que lit le moteur du jeu. La colo
 | Limite de main | 7 | handLimit | |
 | Cartes Ingrédients piochées par l'action Piocher | 2 | draw | |
 | Commandes au tableau | 5 | boardSize | |
-| Cartes chez le commerçant | 6 | merchantItems | |
+| Cartes chez le commerçant, au plus | 5 | merchantItems | |
+| Cartes chez le commerçant en plus du nombre de joueurs | 1 | merchantExtra | |
+| Tour où le marché est fermé (il est entièrement renouvelé au tour suivant) | 4 | marketClosed | |
 | Sorts chez le magicien | 3 | magicSorts | |
 | Prix de revente d'une carte | 1 | sellPrice | |
 | Pièces gagnées par commande validée | 2 | cmdGold | |

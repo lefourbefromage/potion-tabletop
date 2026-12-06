@@ -97,7 +97,7 @@ La pioche des ingrédients et des objets s'appelle partout **Ingrédients** (« 
 - Chiffres ronds uniquement, pas de demi-points.
 - Rien à compter pendant la partie (pas de bonus « par action réalisée »).
 - Matériel minimal : pas de chaudron physique, ingrédients face cachée sous la commande.
-- Pas de mécanique de rattrapage, pas de règle qui dépend du nombre de joueurs (sauf 2 rôles par joueur à 2 et 3 joueurs).
+- Pas de mécanique de rattrapage. Les règles qui dépendent du nombre de joueurs sont permises (V2.6 : 2 rôles par joueur à 2 et 3 joueurs, cartes du commerçant = joueurs + 1).
 - Chaque rôle : un pouvoir qui change la façon de jouer + un objectif de fin qui peut renverser la partie. On doit pouvoir ignorer son rôle et jouer normalement.
 - Éviter les bonus qui poussent à garder des cartes au lieu de fabriquer (fin de partie monotone).
 - Cible d'équilibre : chaque rôle proche de la part équitable (50 / 33 / 25 / 20 % de victoires à 2 / 3 / 4 / 5 joueurs). Plus de cible de score moyen ni de points de bonus (Vincent, 21/11).

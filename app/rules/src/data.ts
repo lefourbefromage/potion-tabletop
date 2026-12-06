@@ -51,14 +51,14 @@ export const COMMANDE_NOMS: string[] = D.commandes.map(c => c.nom);
 export function defaultConfig(): Config {
   return {
     phases: D.phases, fullMoon: D.fullMoon, startGold: D.startGold, startItems: D.startItems, startSorts: D.startSorts,
-    handLimit: D.handLimit, draw: D.draw, boardSize: D.boardSize, merchantItems: D.merchantItems, magicSorts: D.magicSorts,
+    handLimit: D.handLimit, draw: D.draw, boardSize: D.boardSize, merchantItems: D.merchantItems, merchantExtra: D.merchantExtra, marketClosed: D.marketClosed, magicSorts: D.magicSorts,
     sellPrice: D.sellPrice,
     deck: { ...D.deck },
     price: { ...D.price },
     value: { ...D.value },
     sizeBonus: D.sizeBonus.slice(),
     sorts: Object.fromEntries(Object.entries(D.sorts).map(([k, x]) => [k, [x[0], x[1]]])) as Config['sorts'],
-    reservePlaces: false, instantBoard: true, boardRefillEndTurn: true, eauEndTurn: true, pierreUnique: true, marketTopUp: true,
+    reservePlaces: false, instantBoard: true, eauEndTurn: true, pierreUnique: true,
     cmdGold: D.cmdGold, cmdGoldLeg: D.cmdGoldLeg, geniePts: D.geniePts,
     rolesPerPlayer: D.rolesPerPlayer.slice(),
     roles: {

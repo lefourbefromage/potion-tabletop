@@ -31,7 +31,8 @@ export const cmdValue = (C: Config, cmd: Command) =>
 export const hasRole = (p: Player, r: RoleId) => p.roles.includes(r);
 export const isFullMoon = (G: Pick<GameState, "phase" | "config">) => G.phase === G.config.fullMoon;
 export const isLastPhase = (G: Pick<GameState, "phase" | "config">) => G.phase === G.config.phases;
-export const shopsOpen = (G: Pick<GameState, "phase" | "config">) => !isLastPhase(G);
+/** V2.6 : fermés au tour 4 (config.marketClosed) et à la nouvelle lune */
+export const shopsOpen = (G: Pick<GameState, "phase" | "config">) => !isLastPhase(G) && G.phase !== G.config.marketClosed;
 export const cardName = (c: Card) => c.t === 'ing' ? FAM_NAME[c.f] : c.t === 'bonus' ? BONUS_NAME[c.k] : SORT_NAME[c.k];
 export const cardPrice = (C: Config, c: Card) => c.t === 'ing' ? C.price[c.f] : c.t === 'bonus' ? C.price[c.k] : C.sorts[c.k][1];
 /** V2.4 : la Pierre philosophale, posée ou encore en main */
@@ -160,14 +161,6 @@ function fillBoard(G: GameState) {
   G.board = G.board.filter(e => e.kind !== 'free');
   while (G.board.length < G.config.boardSize && G.cmdDeck.length) G.board.unshift({ kind: 'cmd', cmd: G.cmdDeck.pop()! });
 }
-/** V2.3.1, fin du tour : chaque place laissée vide par une commande prise reçoit une nouvelle commande, à gauche. */
-function replaceTaken(G: GameState) {
-  if (!G.config.boardRefillEndTurn || G.config.reservePlaces) return;
-  const n = G.board.filter(e => e.kind === 'free').length;
-  if (!n) return;
-  G.board = G.board.filter(e => e.kind !== 'free');
-  for (let k = 0; k < n && G.cmdDeck.length; k++) G.board.unshift({ kind: 'cmd', cmd: G.cmdDeck.pop()! });
-}
 function reservedIndex(G: GameState, cmdId: string) { return G.board.findIndex(e => e.kind === 'reserved' && e.cmdId === cmdId); }
 /** La commande d'une potion en attente revient au tableau : à sa place réservée, sinon à gauche (le tableau peut alors dépasser 5 commandes jusqu'à la fin du tour de table). */
 function returnToBoard(G: GameState, cmd: Command) {
@@ -271,19 +264,22 @@ export function createGame(players: PlayerSetup[], seed: number, config: Config 
   return G;
 }
 
-/** Après le tour de chaque joueur, les étals sont complétés (6 objets chez le commerçant, 3 sorts chez le magicien). */
-function topUpMarket(G: GameState) {
-  if (!G.config.marketTopUp || !shopsOpen(G)) return;
-  while (G.merchant.length < G.config.merchantItems) { const c = drawItem(G); if (!c) break; G.merchant.push(c); }
+/** V2.6 : le commerçant a joueurs + 1 cartes Ingrédients (5 au plus), le magicien 3 sorts. */
+const merchantTarget = (G: GameState) => Math.min(G.config.merchantItems, G.players.length + G.config.merchantExtra);
+function fillMarket(G: GameState) {
+  while (G.merchant.length < merchantTarget(G)) { const c = drawItem(G); if (!c) break; G.merchant.push(c); }
   while (G.magician.length < G.config.magicSorts) { const c = drawSort(G); if (!c) break; G.magician.push(c); }
 }
-
+/** V2.6, début de chaque tour : les étals se complètent, les invendus restent en place. */
+function topUpMarket(G: GameState) {
+  if (shopsOpen(G)) fillMarket(G);
+}
+/** V2.6, tour 5 : les étals sont entièrement remplacés, invendus à la défausse. */
 function refreshMarket(G: GameState) {
   for (const c of G.merchant) toDiscard(G, c);
   for (const c of G.magician) toDiscard(G, c);
   G.merchant = []; G.magician = [];
-  for (let i = 0; i < G.config.merchantItems; i++) { const c = drawItem(G); if (c) G.merchant.push(c); }
-  for (let i = 0; i < G.config.magicSorts; i++) { const c = drawSort(G); if (c) G.magician.push(c); }
+  fillMarket(G);
 }
 
 // ---------- déroulement du tour ----------
@@ -291,6 +287,9 @@ function beginTurn(G: GameState) {
   const p = G.players[G.current];
   const R = G.config.roles;
   G.turnNo++;
+  // V2.6 : au début de chaque tour, les places vides du tableau et les étals se complètent
+  fillBoard(G);
+  topUpMarket(G);
   G.step = 'main'; G.spellUsed = false; G.transmuteUsed = false; G.chestMoved = false;
   G.alchiReuseLeft = hasRole(p, 'alchimiste') ? 1 : 0;
   for (const c of p.cauldrons) { c.usedThisTurn = false; c.emptiedThisTurn = false; c.pendingFresh = false; }
@@ -350,30 +349,18 @@ function finishTurn(G: GameState) {
       resetCauldron(cau);
     }
   }
-  replaceTaken(G);
   G.turnInRound++;
   if (G.turnInRound >= G.players.length) { endRound(G); return; }
-  topUpMarket(G);
   G.current = (G.current + 1) % G.players.length;
   beginTurn(G);
 }
 
+/** V2.6 : pas de glissement des commandes ; au tour 5, les étals sont renouvelés. */
 function endRound(G: GameState) {
-  // la commande visible la plus à droite (la plus ancienne) sort ; les places libérées par des validations se remplissent
-  for (let i = G.board.length - 1; i >= 0; i--) {
-    const e = G.board[i];
-    if (e.kind === 'cmd') {
-      G.board.splice(i, 1);
-      if (G.config.instantBoard) { G.cmdDeck.unshift(e.cmd); ev(G, `La commande ${e.cmd.rarity} la plus ancienne retourne sous la pile des commandes.`, 'expire'); }
-      else { G.removed.commands.push(e.cmd); ev(G, `La commande ${e.cmd.rarity} la plus ancienne quitte le tableau.`, 'expire'); }
-      break;
-    }
-  }
-  fillBoard(G);
-  refreshMarket(G);
   G.phase++;
   if (G.phase > G.config.phases) { endGame(G); return; }
   ev(G, `Phase ${G.phase} : ${PHASE_NAME[G.phase]}.`, 'phase');
+  if (G.phase === G.config.marketClosed + 1) { refreshMarket(G); ev(G, 'Le marché rouvre : le commerçant et le magicien renouvellent leurs étals.', 'market'); }
   if (G.phase === G.config.fullMoon) dealRoles(G);
   if (isLastPhase(G)) ev(G, 'Nouvelle lune : le commerçant et le magicien sont fermés, toute potion posée est validée tout de suite.', 'phase');
   G.turnInRound = 0;
@@ -604,8 +591,7 @@ function brew(G: GameState, p: Player, a: Extract<Action, { type: 'brew' }>) {
   // pose
   if (!pendingMode) {
     if (G.config.reservePlaces) G.board[entryIdx] = { kind: 'reserved', cmdId: cmd.id, seat: p.seat };
-    else if (G.config.boardRefillEndTurn) G.board[entryIdx] = { kind: 'free' }; // remplacée à la fin du tour (replaceTaken)
-    else { G.board.splice(entryIdx, 1); if (G.config.instantBoard) fillBoard(G); }
+    else G.board[entryIdx] = { kind: 'free' }; // V2.6 : place vide jusqu'au début du tour suivant (fillBoard dans beginTurn)
     cau.cmd = cmd;
   }
   for (const c of cards) cau.slots.push(takeFromHand(p, c.id) as IngCard);

@@ -183,7 +183,7 @@ function Materiel() {
         <Bloc titre="Au centre de la table">
           <div className="rg-centre">
             <figure><span className="rg-tas rg-tas-cartes">{TOUTES.slice(0, C.boardSize).map(c => <Carte key={c.id} face={{ t: 'cmd', cmd: c }} w={36} />)}</span><figcaption>{C.boardSize} commandes</figcaption></figure>
-            <figure><span className="rg-tas rg-tas-cartes">{Array.from({ length: C.merchantItems }, (_, j) => <Carte key={j} face={ing(FAMS_ING[j % 4])} w={36} />)}</span><figcaption>{C.merchantItems} Ingrédients chez le commerçant</figcaption></figure>
+            <figure><span className="rg-tas rg-tas-cartes">{Array.from({ length: C.merchantItems }, (_, j) => <Carte key={j} face={ing(FAMS_ING[j % 4])} w={36} />)}</span><figcaption>Joueurs + 1 Ingrédients chez le commerçant (5 au plus)</figcaption></figure>
             <figure><span className="rg-tas rg-tas-cartes">{(['souffle', 'troc', 'gobelin'] as SortKind[]).slice(0, C.magicSorts).map(k => <Carte key={k} face={sort(k)} w={36} />)}</span><figcaption>{C.magicSorts} sorts chez le magicien</figcaption></figure>
           </div>
         </Bloc>
@@ -359,7 +359,7 @@ function Marche() {
               </span>
             ))}
           </div>
-          <p>{C.merchantItems} cartes Ingrédients au prix indiqué. Pas de revente (sauf certains rôles).</p>
+          <p>Autant de cartes Ingrédients que de joueurs plus 1 (5 au plus), au prix indiqué. Pas de revente (sauf certains rôles).</p>
         </Bloc>
         <Bloc titre="Le magicien">
           <div className="rg-tas rg-etal">
@@ -369,7 +369,7 @@ function Marche() {
         </Bloc>
         <div className="rg-notes">
           <p className="rg-avec"><Piece taille={32} />Achats illimités, tant que vous avez de l'or.</p>
-          <p className="rg-avec"><img src={`/img/lune/${C.phases}.webp`} alt="" />Marché fermé à la nouvelle lune.</p>
+          <p className="rg-avec"><img src={`/img/lune/${C.phases}.webp`} alt="" />Marché fermé au tour 4 et à la nouvelle lune.</p>
         </div>
       </div>
       <Bloc titre="Les objets, cachés dans la pioche Ingrédients" className="rg-objets">

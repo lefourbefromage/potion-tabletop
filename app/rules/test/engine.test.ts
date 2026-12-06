@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  RuleError, activeSeat, applyAction, createGame, defaultConfig, randomStep, replay, viewFor,
+  RuleError, activeSeat, applyAction, createGame, defaultConfig, randomStep, replay, shopsOpen, viewFor,
   type Action, type Command, type GameLog, type GameState,
 } from '../src';
 
@@ -30,7 +30,8 @@ function checkConservation(G: GameState) {
   expect(cmds.length).toBe(35);
   // V2.3.1 : pas de place réservée ; une place libre (commande prise) n'existe que pendant le tour du joueur qui l'a prise.
   // Le tableau ne dépasse 5 que par des commandes en attente revenues au tableau.
-  expect(G.board.every(e => e.kind === 'cmd' || (e.kind === 'free' && G.step === 'free'))).toBe(true);
+  // V2.6 : une place libre reste vide jusqu'au début du tour suivant
+  expect(G.board.every(e => e.kind === 'cmd' || e.kind === 'free')).toBe(true);
   expect(G.board.length).toBeLessThanOrEqual(C.boardSize + G.players.length * 2);
   if (G.cmdDeck.length && G.step !== 'over') expect(G.board.length).toBeGreaterThanOrEqual(C.boardSize);
 }
@@ -74,7 +75,7 @@ describe('parties aléatoires', () => {
         expect(G.result!.filter(r => r.win)).toHaveLength(1);
         for (const p of G.players) expect(p.roles).toHaveLength(n <= 3 ? 2 : 1);
       }
-    });
+    }, 30_000); // 25 parties complètes : plus de 5 s à 4-5 joueurs (V2.6)
   }
 
   it('le journal rejoue exactement la partie', () => {
@@ -87,12 +88,22 @@ describe('parties aléatoires', () => {
 });
 
 describe('règles', () => {
-  it('mise en place : 5 commandes, 6 + 3 cartes au marché, 4 pièces', () => {
+  it('mise en place (V2.6) : 5 commandes, joueurs + 1 cartes chez le commerçant (5 au plus), 3 sorts, 4 pièces', () => {
     const G = start(4);
     expect(G.board).toHaveLength(5);
-    expect(G.merchant).toHaveLength(6);
+    expect(G.merchant).toHaveLength(5);
+    const G2 = start(2);
+    expect(G2.merchant).toHaveLength(3);
     expect(G.magician).toHaveLength(3);
     for (const p of G.players) { expect(p.gold).toBe(4); expect(p.hand.length).toBeGreaterThanOrEqual(3); }
+  });
+
+  it('marché (V2.6) : fermé au tour 4 et à la nouvelle lune, ouvert aux autres tours', () => {
+    const G = start(3);
+    expect(shopsOpen({ ...G, phase: 3 })).toBe(true);
+    expect(shopsOpen({ ...G, phase: 4 })).toBe(false);
+    expect(shopsOpen({ ...G, phase: 5 })).toBe(true);
+    expect(shopsOpen({ ...G, phase: 8 })).toBe(false);
   });
 
   it('refuse une action hors de son tour', () => {
@@ -129,7 +140,8 @@ describe('règles', () => {
     const keep = [...G.merchant, ...G.magician].map(c => c.id);
     G = clearPrompts(act(G, { type: 'endTurn' }));
     expect(G.current).not.toBe(a);
-    expect(G.merchant.length).toBe(G.config.merchantItems);
+    // V2.6 : joueurs + 1 cartes chez le commerçant, 5 au plus
+    expect(G.merchant.length).toBe(Math.min(G.config.merchantItems, G.players.length + G.config.merchantExtra));
     expect(G.magician.length).toBe(G.config.magicSorts);
     // les cartes restées sur les étals ne bougent pas
     const now = [...G.merchant, ...G.magician].map(c => c.id);
@@ -335,7 +347,7 @@ describe('règles', () => {
     expect(() => act(G, { type: 'brew', cauldron: 0, entry: next.ei, cards: more.map(c => c.id) })).toThrow(/déjà posé/);
   });
 
-  it('tableau : la place de la commande prise reste vide jusqu’à la fin du tour, puis une nouvelle arrive à gauche ; en fin de tour de table, la plus ancienne retourne sous la pile', () => {
+  it('tableau (V2.6) : la place de la commande prise reste vide jusqu’au tour suivant, puis une nouvelle arrive à gauche ; plus de glissement en fin de tour de table', () => {
     let G = clearPrompts(start(2, 11));
     const s0 = G.current;
     G = clearPrompts(act(G, { type: 'draw' }));
@@ -361,8 +373,9 @@ describe('règles', () => {
     }
     expect(G.phase).toBe(2);
     expect(G.board).toHaveLength(5);
-    expect(G.board.some(e => e.kind === 'cmd' && e.cmd.id === oldest)).toBe(false);
-    expect(G.cmdDeck[0].id).toBe(oldest);
+    // V2.6 : pas de glissement, la plus ancienne reste au tableau
+    expect(G.board.some(e => e.kind === 'cmd' && e.cmd.id === oldest)).toBe(true);
+    expect(G.cmdDeck.some(c => c.id === oldest)).toBe(false);
   });
 
   it('Eau de lune (V2.3.2) : la potion est validée à la fin du tour, le chaudron est libre au tour suivant', () => {
@@ -428,9 +441,12 @@ describe('règles', () => {
     expect(() => act(G, { type: 'buy', card: G.merchant[0].id, ticket: true })).toThrow(/magicien/);
     expect(() => act({ ...G, phase: 8 }, { type: 'buy', card: G.magician[0].id, ticket: true })).toThrow(/fermé/);
     const spell = G.magician[0].id, gold = G.players[s].gold;
+    const ticketsBefore = G.players[s].hand.filter(c => c.t === 'bonus' && c.k === 'ticket').length;
     G = act(G, { type: 'buy', card: spell, ticket: true });
     expect(G.players[s].hand.some(c => c.id === spell)).toBe(true);
-    expect(G.players[s].hand.some(c => c.id === 'tk')).toBe(false);
+    // un Ticket promo est défaussé (pas forcément 'tk' : la pioche peut en contenir d'autres)
+    const tickets = (h: { t: string; k?: string }[]) => h.filter(c => c.t === 'bonus' && c.k === 'ticket').length;
+    expect(tickets(G.players[s].hand)).toBe(ticketsBefore - 1);
     expect(G.players[s].gold).toBe(gold);
     expect(() => act(G, { type: 'buy', card: G.magician[0].id })).toThrow();
   });

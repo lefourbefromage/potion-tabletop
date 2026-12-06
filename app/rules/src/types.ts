@@ -143,7 +143,12 @@ export type Config = {
   handLimit: number;
   draw: number;
   boardSize: number;
+  /** V2.6 : cartes Ingrédients chez le commerçant, au plus */
   merchantItems: number;
+  /** V2.6 : cartes Ingrédients chez le commerçant = nombre de joueurs + merchantExtra (au plus merchantItems) */
+  merchantExtra: number;
+  /** V2.6 : tour où le marché est fermé ; il est entièrement renouvelé au tour suivant */
+  marketClosed: number;
   magicSorts: number;
   sellPrice: number;
   deck: Record<Fam | BonusKind, number>;
@@ -154,16 +159,12 @@ export type Config = {
   sorts: Record<SortKind, [number, number]>;
   /** V2.1 : une commande prise laisse sa place réservée (false = règle V2 : la place se libère, tableau complété en fin de tour de table) */
   reservePlaces: boolean;
-  /** 20/11 : une commande prise est remplacée tout de suite (nouvelle à gauche) ; la plus ancienne retourne sous la pile en fin de tour de table */
+  /** 20/11 : une commande rendue au tableau (potion en attente) arrive à gauche ; false = retourne sous la pile */
   instantBoard: boolean;
-  /** V2.3.1 : la place d'une commande prise reste vide jusqu'à la fin du tour du joueur, puis une nouvelle arrive à gauche (false = remplacée tout de suite) */
-  boardRefillEndTurn: boolean;
   /** V2.3.2 : l'Eau de lune valide la potion à la fin du tour du joueur (false = tout de suite ; l'Alchimiste valide toujours tout de suite) */
   eauEndTurn: boolean;
   /** V2.4 : Pierre philosophale à usage unique (gardée en main, défaussée après sa transmutation, Légendaire compris) ; false = objet permanent, une fois par tour, jamais de Légendaire (essai de la V2.4) */
   pierreUnique: boolean;
-  /** 20/11 : les étals sont complétés après le tour de chaque joueur */
-  marketTopUp: boolean;
   cmdGold: number;
   cmdGoldLeg: number;
   geniePts: number;

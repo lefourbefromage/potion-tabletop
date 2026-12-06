@@ -6,6 +6,17 @@ Pour chaque version : ce qui change pour les joueurs, l'équilibre mesuré (`nod
 
 <!-- Le titre de la version de regles.md (ligne « version: ») doit exister ici : « ## V2.3 — 2026-11-25 » ou « ## V2.3 — 2026-11-24 ». node outils/regles.js --verifier le contrôle. -->
 
+## V2.6 — en cours
+
+**Objectif** : simplifier la gestion des cartes (retour de test à deux joueurs : trop de cartes à suivre).
+
+**Changements par rapport à la V2.5**
+
+- Commandes : toujours 5 au tableau, sans glissement (la plus ancienne ne sort plus à la fin du tour de table). Une place vide, après une commande prise, se remplit au début du tour suivant (de n'importe quel joueur).
+- Commerçant : joueurs + 1 cartes Ingrédients, 5 au plus (avant : 6). Le magicien garde 3 sorts.
+- Étals complétés au début de chaque tour ; les invendus restent en place (plus de renouvellement à chaque fin de tour de table).
+- Marché fermé pendant le tour 4 ; au tour 5, tous les étals sont remplacés.
+
 ## V2.5 — 2026-11-28
 
 **Objectif** : pendant la nouvelle lune, enchaîner les commandes (retour de partie du 27/11 : surchauffé au tour 7, on ne pouvait plus rien poser après avoir reposé sa potion au tour 8).

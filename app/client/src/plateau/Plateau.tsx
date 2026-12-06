@@ -235,7 +235,7 @@ export function Plateau(props: PlateauProps) {
   const drewThisTurn = V.step === 'free' && lastMain?.type === 'draw';
   const shopClosed = !shopsOpen(V) || drewThisTurn;
   const boutiqueClosed = shopClosed && !(shopsOpen(V) && (spell?.k === 'troc' || myPrompt?.kind === 'larcin'));
-  const closedTxt = !shopsOpen(V) ? 'à la nouvelle lune' : 'ce tour-ci';
+  const closedTxt = !shopsOpen(V) ? (V.phase === V.config.marketClosed ? 'au tour 4' : 'à la nouvelle lune') : 'ce tour-ci';
 
   // chaudrons où poser une potion
   const usable = me.cauldrons.map((c, i) => (c.state === 'empty' && !c.usedThisTurn && (!c.emptiedThisTurn || V.alchiReuseLeft > 0) ? i : -1)).filter(i => i >= 0);
@@ -608,7 +608,7 @@ export function Plateau(props: PlateauProps) {
               );
             } else {
               // place libre : validée (variante des places réservées) ou commande prise, remplacée à la fin du tour (V2.3.1)
-              body = <div className="place-vide"><span>{C.reservePlaces ? 'Validée' : 'Nouvelle commande à la fin du tour'}</span></div>;
+              body = <div className="place-vide"><span>{C.reservePlaces ? 'Validée' : 'Nouvelle commande au tour suivant'}</span></div>;
             }
             return (
               <div key={i} className="commande" style={{ left: x, top: y, transform: `rotate(${rot}deg)`, zIndex: (backdrop ? 21 : 5) + i }}
@@ -632,7 +632,7 @@ export function Plateau(props: PlateauProps) {
           <section className={'etal boutique' + (market || myPrompt?.kind === 'larcin' || spell?.k === 'troc' ? ' actif' : '') + (boutiqueClosed ? ' retourne' : '')} aria-label={boutiqueClosed ? `Boutique fermée ${closedTxt}` : 'Boutique'}>
             <div className="etal-dos" aria-hidden="true"><span>Boutique</span><small>Fermée {closedTxt}</small></div>
             <h2>Boutique</h2>
-            {!shopsOpen(V) ? <p className="ferme">Fermée à la nouvelle lune</p> : (
+            {!shopsOpen(V) ? <p className="ferme">Fermée {closedTxt}</p> : (
               <div className="etal-grille">
                 {V.merchant.map(c => {
                   const price = myPrice(c);
@@ -652,7 +652,7 @@ export function Plateau(props: PlateauProps) {
           <section className={'etal magicien' + (market || ticketSel ? ' actif' : '') + (magicienClosed ? ' retourne' : '')} aria-label={magicienClosed ? `Magicien fermé ${closedTxt}` : 'Magicien'}>
             <div className="etal-dos" aria-hidden="true"><span>Magicien</span><small>Fermé {closedTxt}</small></div>
             <h2>Magicien</h2>
-            {!shopsOpen(V) ? <p className="ferme">Fermé à la nouvelle lune</p> : (
+            {!shopsOpen(V) ? <p className="ferme">Fermé {closedTxt}</p> : (
               <div className="etal-colonne">
                 {V.magician.map((c, i) => {
                   const price = myPrice(c);
