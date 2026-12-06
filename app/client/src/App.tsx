@@ -151,8 +151,9 @@ export function App() {
 
   const vue = useMemo(() => (session ? viewFor(session.G, viewer) : null), [session, viewer]);
 
-  if (page === 'stats') return <StatsPage onBack={() => setPage('play')} />;
-  if (!session) return <Accueil onStart={start} onImport={importLog} onStats={() => setPage('stats')} onEnLigne={ouvrirEnLigne} error={error} />;
+  // Statistiques (simulations entre IA), journaux (rejouer, exporter), vue texte : outils de Vincent et Lisa, seulement en développement (npm run dev), pas sur le site public
+  if (import.meta.env.DEV && page === 'stats') return <StatsPage onBack={() => setPage('play')} />;
+  if (!session) return <Accueil onStart={start} onImport={import.meta.env.DEV ? importLog : undefined} onStats={import.meta.env.DEV ? () => setPage('stats') : undefined} onEnLigne={ouvrirEnLigne} error={error} />;
 
   const common = {
     G: session.G,
@@ -173,7 +174,7 @@ export function App() {
     onSeat: (seat: number, kind: SeatKind) => setSession({ ...session, seats: session.seats.map((k, i) => (i === seat ? kind : k)) }),
   };
 
-  if (textView) {
+  if (import.meta.env.DEV && textView) {
     return (
       <>
         <button className="back-to-board" onClick={() => setTextView(false)}>Revenir au plateau</button>
@@ -193,7 +194,7 @@ export function App() {
       onLeave={common.onQuit}
       solo={{
         seats: session.seats, follow, speed, onViewer: setViewer, onFollow: setFollow, onSpeed: setSpeed,
-        onRandom: common.onRandom, onUndo: undo, onExport: exportLog, onSeat: common.onSeat, onTextView: () => setTextView(true),
+        onRandom: common.onRandom, onUndo: undo, onExport: import.meta.env.DEV ? exportLog : undefined, onSeat: common.onSeat, onTextView: import.meta.env.DEV ? () => setTextView(true) : undefined,
       }}
     />
   );

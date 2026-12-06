@@ -3,10 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { Action, GameView } from '@potion/rules';
 import type { ClientMsg, PublicSeat, ServerMsg } from '../../../server/src/protocol';
 import { Plateau } from '../plateau/Plateau';
+import { ReactionCtx } from '../plateau/DuelCommun';
 import { Connexion, type Statut } from './reseau';
 import { Fil } from './Fil';
 import { Salon } from './Salon';
 import { Rejoindre } from './Rejoindre';
+import { LienPerime } from './LienPerime';
+import { EcranConnexion } from './Connexion';
 import './enligne.css';
 
 type Souvenir = { token: string; name: string };
@@ -27,8 +30,12 @@ function lireSouvenir(id: string): Souvenir | null {
 
 export function EnLigne({ id }: { id: string }) {
   const [msg, setMsg] = useState<Vue | null>(null);
+  /** heure de réception du dernier message (performance.now) : point de départ du temps de réaction restant */
+  const recu = useRef(0);
   const [statut, setStatut] = useState<Statut>('connexion');
   const [erreur, setErreur] = useState<string | null>(null);
+  // lien périmé (partie terminée, salon fermé) : message du serveur
+  const [ferme, setFerme] = useState<string | null>(null);
   const cx = useRef<Connexion | null>(null);
   const nomEnvoye = useRef('');
   // actions d'un panier du marché : envoyées une à une, chacune après la réponse du serveur à la précédente
@@ -72,12 +79,20 @@ export function EnLigne({ id }: { id: string }) {
       sessionStorage.setItem(cleSalon(id), JSON.stringify({ token: m.token, name: nomEnvoye.current } satisfies Souvenir));
       return;
     }
+    if (m.t === 'ferme') {
+      sessionStorage.removeItem(cleSalon(id));
+      file.current = [];
+      setFerme(m.raison === 'expire' ? 'Salon expiré' : 'Partie terminée');
+      cx.current?.close();
+      return;
+    }
     if (m.t === 'error') {
       file.current = [];
       setErreur(m.message);
       window.setTimeout(() => setErreur(null), 6000);
       return;
     }
+    recu.current = performance.now();
     setMsg(m);
     // suite du panier : quand la place reçoit la main et que le plateau ne demande rien d'autre
     if (m.t === 'partie' && m.view && file.current.length && m.you !== null) {
@@ -108,8 +123,12 @@ export function EnLigne({ id }: { id: string }) {
     </span>
   );
 
+  if (ferme) {
+    return <LienPerime titre={ferme} texte="Ce salon n'est plus disponible ou a expiré." />;
+  }
+
   if (!msg) {
-    return <div className="en-ligne-page"><p>Connexion au salon…</p>{bandeau}</div>;
+    return <EcranConnexion id={id} statut={statut} />;
   }
 
   const you = msg.you;
@@ -155,33 +174,31 @@ export function EnLigne({ id }: { id: string }) {
   );
   const view: GameView | null = msg.view;
   if (!view || you === null) {
-    return (
-      <div className="en-ligne-page">
-        {bandeau}
-        <p>Cette partie a déjà commencé : vous n'y êtes pas inscrit.</p>
-        <button type="button" onClick={() => (window.location.hash = '')}>Retour à l'accueil</button>
-        {fil}
-      </div>
-    );
+    return <LienPerime titre="Partie en cours" texte="Cette partie a déjà commencé : vous n'y êtes pas inscrit." bandeau={bandeau} enPlus={fil} />;
   }
+  // défense ou contre en attente : le temps que tient le serveur (DuelCommun) ; absent avec un serveur d'avant le 30/11
+  const reaction = msg.t === 'partie' && msg.reaction
+    ? { leftMs: msg.reaction.leftMs, recu: recu.current, onOuverte: () => send({ t: 'reaction' }) } : null;
   return (
-    <Plateau
-      V={view}
-      viewer={you}
-      ai={seats.map(s => s.kind === 'ai')}
-      portraits={seats.map(s => s.avatar)}
-      error={erreur}
-      onAction={a => send({ t: 'act', action: a })}
-      // animation en cours (ou fenêtre du rôle, de la nouvelle lune) : le serveur fait attendre ses IA
-      onHold={on => send({ t: 'anim', on })}
-      onActions={as => {
-        file.current = as.slice(1);
-        if (as[0]) send({ t: 'act', action: as[0] });
-      }}
-      // partie finie : on revient au salon (les mêmes places ; une nouvelle partie se lance du salon)
-      onLeave={() => (msg.state === 'over' ? send({ t: 'retourSalon' }) : quitter())}
-      quitLabel="Retour au salon"
-      overlay={<>{bandeau}{fil}</>}
-    />
+    <ReactionCtx.Provider value={reaction}>
+      <Plateau
+        V={view}
+        viewer={you}
+        ai={seats.map(s => s.kind === 'ai')}
+        portraits={seats.map(s => s.avatar)}
+        error={erreur}
+        onAction={a => send({ t: 'act', action: a })}
+        // animation en cours (ou fenêtre du rôle, de la nouvelle lune) : le serveur fait attendre ses IA
+        onHold={on => send({ t: 'anim', on })}
+        onActions={as => {
+          file.current = as.slice(1);
+          if (as[0]) send({ t: 'act', action: as[0] });
+        }}
+        // partie finie : on revient au salon (les mêmes places ; une nouvelle partie se lance du salon)
+        onLeave={() => (msg.state === 'over' ? send({ t: 'retourSalon' }) : quitter())}
+        quitLabel="Retour au salon"
+        overlay={<>{bandeau}{fil}</>}
+      />
+    </ReactionCtx.Provider>
   );
 }

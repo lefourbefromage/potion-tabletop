@@ -7,7 +7,11 @@
 // - déconnexion : au bout de 1 min l'IA joue à sa place ; le joueur peut revenir pendant 10 min et reprend la main,
 //   ensuite le siège passe définitivement à l'IA (Vincent, 27/11) ;
 // - chat libre, effacé à la fin de la partie ;
-// - la partie garde la version des règles de son lancement (RULES_VERSION, figée dans le journal).
+// - la partie garde la version des règles de son lancement (RULES_VERSION, figée dans le journal) ;
+// - lien périmé (Vincent, 30/11) : une partie terminée n'accepte plus de nouveaux venus (les joueurs présents peuvent
+//   revenir au salon et y inviter d'autres amis) ; le salon se ferme pour de bon quand aucun humain n'y est connecté
+//   depuis EMPTY_MS, ou sans aucune activité des joueurs depuis IDLE_MS (partie en cours) ou LOBBY_IDLE_MS
+//   (salon d'attente ou partie terminée, 01/12).
 import {
   AI_PROFILES, RULES_VERSION, RuleError, activeSeat, applyAction, createBot, createGame, defaultConfig, viewFor,
   type Action, type Bot, type GameLog, type GameState, type PlayerSetup,
@@ -18,12 +22,25 @@ export const MAX_SEATS = 5;
 export const MIN_PLAYERS = 2;
 export const STANDIN_MS = 60_000;
 export const RECONNECT_MS = 10 * 60_000;
+/** temps laissé pour se défendre ou contrer, compté depuis l'ouverture de la fenêtre sur l'écran du joueur (message 'reaction') */
 export const REACTION_MS = 10_000;
+/** si l'écran du joueur ne signale jamais l'ouverture (ancienne version, animations en file), on la considère ouverte au bout de ce délai */
+export const OUVERTURE_MAX_MS = 15_000;
 /** les IA attendent la fin des animations des humains connectés, mais pas plus longtemps que ça (plateau bloqué, fenêtre restée ouverte) */
 export const ANIM_MAX_MS = 15_000;
 export const KICK_RATIO = 0.8;
+/** salon sans aucun humain connecté depuis ce temps : fermé pour de bon (laisse le temps de recharger la page) */
+export const EMPTY_MS = 10 * 60_000;
+/** salon sans aucun message des joueurs depuis ce temps : fermé pour de bon (partie oubliée) */
+export const IDLE_MS = 12 * 3600_000;
+/** salon d'attente (ou partie terminée) sans aucun message des joueurs depuis ce temps : fermé pour de bon (01/12) */
+export const LOBBY_IDLE_MS = 30 * 60_000;
+export const MSG_FERME = "Cette partie est terminée : ce lien n'est plus valable.";
 const CHAT_KEEP = 200;
 const CHAT_LEN = 300;
+
+/** Réaction en attente (défense ou contre) : clé de l'invite, heure d'apparition, heure d'ouverture de la fenêtre chez le joueur (null : pas encore ; absent dans les sauvegardes d'avant le 30/11). */
+export type Reaction = { key: string; since: number; open?: number | null };
 
 /** standIn : IA qui joue à la place du joueur déconnecté depuis plus de STANDIN_MS (absent dans les sauvegardes d'avant le 27/11) */
 export type HumanSeat = { kind: 'human'; name: string; token: string; online: boolean; offlineSince: number | null; avatar: number; standIn?: { profile: number; botSeed: number } | null };
@@ -39,11 +56,15 @@ export type SalonSnapshot = {
   log: GameLog | null;
   chat: ChatMsg[];
   votes: Record<number, number[]>;
-  reaction: { key: string; since: number } | null;
+  reaction: Reaction | null;
   /** absents dans les sauvegardes d'avant le 27/11 */
   startedAt?: number | null;
   humansAtStart?: boolean[];
   archive?: PartieArchivee | null;
+  /** absents dans les sauvegardes d'avant le 30/11 */
+  closed?: boolean;
+  lastActivity?: number;
+  emptySince?: number | null;
 };
 
 /** Une partie terminée, telle qu'elle est archivée (worker.ts l'écrit dans D1, outils/parties-en-ligne.js la relit). */
@@ -85,13 +106,18 @@ export class Salon {
   chat: ChatMsg[] = [];
   /** votes d'expulsion : siège visé -> sièges qui ont voté pour */
   votes: Record<number, number[]> = {};
-  /** réaction en attente (contre ou réaction) : clé de l'invite et heure d'apparition */
-  reaction: { key: string; since: number } | null = null;
+  /** réaction en attente (défense ou contre) */
+  reaction: Reaction | null = null;
   /** heure du lancement de la partie en cours, et sièges humains à ce moment-là */
   startedAt: number | null = null;
   humansAtStart: boolean[] = [];
   /** partie terminée qui attend d'être archivée (worker.ts la vide une fois écrite) */
   archive: PartieArchivee | null = null;
+  /** fermé pour de bon : le lien n'est plus valable (plus personne n'entre, plus rien ne se joue) */
+  closed = false;
+  /** dernier message d'un joueur, et depuis quand aucun humain n'est connecté (null : quelqu'un est là) */
+  lastActivity: number;
+  emptySince: number | null = null;
   private bots = new Map<number, Bot>();
   /** animations en cours sur le plateau des humains : siège -> heure de début (message 'anim') */
   private anims = new Map<number, number>();
@@ -99,7 +125,10 @@ export class Salon {
   constructor(
     readonly id: string,
     private random: () => number = Math.random,
-  ) {}
+    now: number = Date.now(),
+  ) {
+    this.lastActivity = now;
+  }
 
   // ----- lecture -----
 
@@ -123,7 +152,10 @@ export class Salon {
   }
 
   /** Aucun message ne contient de jeton, ni de vue d'un autre siège. Un spectateur (seat null) ne reçoit jamais de vue de partie. */
-  messageFor(seat: number | null): ServerMsg {
+  messageFor(seat: number | null, now = Date.now()): ServerMsg {
+    if (this.closed) return { t: 'ferme', message: MSG_FERME, raison: this.state === 'over' ? 'terminee' : 'expire' };
+    // partie terminée : le lien ne sert plus qu'aux joueurs de la table
+    if (this.state === 'over' && seat == null) return { t: 'ferme', message: MSG_FERME, raison: 'terminee' };
     const kickVotes = Object.fromEntries(Object.entries(this.votes).map(([k, v]) => [k, v.length]));
     if (this.state === 'lobby' || !this.G) {
       return { t: 'lobby', state: 'lobby', you: seat, seats: this.publicSeats(), chat: this.chat, rulesVersion: RULES_VERSION, kickVotes };
@@ -131,12 +163,14 @@ export class Salon {
     return {
       t: 'partie', state: this.state, you: seat, seats: this.publicSeats(),
       view: seat == null ? null : viewFor(this.G, seat),
+      reaction: this.reactionPublique(now),
       chat: this.chat, rulesVersion: this.log?.rulesVersion ?? RULES_VERSION, kickVotes,
     };
   }
 
   /** Faut-il réveiller le serveur sans message (IA à jouer, réaction en cours, déconnexion à surveiller) ? */
   needsTick(): boolean {
+    if (this.closed) return false;
     if (this.state === 'lobby') return this.seats.some(s => s.kind === 'human' && !s.online);
     if (this.state !== 'playing' || !this.G) return false;
     return this.aiTurn() || this.G.prompts.length > 0 || this.seats.some(s => s.kind === 'human' && !s.online);
@@ -156,6 +190,7 @@ export class Salon {
   // ----- salon -----
 
   join(name: string, token: string | null, now: number, avatar = 0): { seat: number; token: string } {
+    if (this.closed) throw new RuleError(MSG_FERME);
     if (token) {
       const i = this.humanIndex(token);
       if (i >= 0) {
@@ -167,6 +202,7 @@ export class Salon {
       }
     }
     const clean = cleanName(name);
+    if (this.state === 'over') throw new RuleError(MSG_FERME);
     if (this.state !== 'lobby') throw new RuleError('La partie a déjà commencé : on ne peut plus la rejoindre.');
     if (this.seats.length >= MAX_SEATS) {
       // salon plein : le nouvel humain prend la place de la dernière IA (Vincent, 28/11)
@@ -281,6 +317,8 @@ export class Salon {
 
   /** Temps qui passe : déconnexions (IA en relais après 1 min, IA définitive après 10 min), réactions sans réponse (refusées). */
   tick(now: number): void {
+    this.expire(now);
+    if (this.closed) return;
     if (this.state === 'lobby') {
       for (let i = this.seats.length - 1; i >= 0; i--) {
         const s = this.seats[i];
@@ -298,17 +336,46 @@ export class Salon {
         this.bots.delete(i);
       }
     }
-    const pr = this.G.prompts[0];
-    if (!pr || (pr.kind !== 'react' && pr.kind !== 'counter') || this.aiPlays(pr.seat)) {
+    const r = this.reactionCourante(now);
+    if (r && now >= this.finReaction(r.reaction)) {
+      const action: Action = { type: r.kind };
+      this.commit(r.seat, action, applyAction(this.G, r.seat, action), now);
+    }
+  }
+
+  /** La défense ou le contre qu'un humain doit décider (null sinon) ; tient this.reaction à jour. */
+  private reactionCourante(now: number): { seat: number; kind: 'react' | 'counter'; reaction: Reaction } | null {
+    const pr = this.G?.prompts[0];
+    if (this.state !== 'playing' || !pr || (pr.kind !== 'react' && pr.kind !== 'counter') || this.aiPlays(pr.seat)) {
       this.reaction = null;
-      return;
+      return null;
     }
     const key = `${pr.kind}:${pr.seat}:${pr.attack.attacker}:${pr.attack.target}:${pr.attack.k}`;
-    if (!this.reaction || this.reaction.key !== key) { this.reaction = { key, since: now }; return; }
-    if (now - this.reaction.since >= REACTION_MS) {
-      const action: Action = { type: pr.kind };
-      this.commit(pr.seat, action, applyAction(this.G, pr.seat, action), now);
-    }
+    if (!this.reaction || this.reaction.key !== key) this.reaction = { key, since: now, open: null };
+    // joueur déconnecté : personne ne regarde, la fenêtre compte depuis l'apparition de l'invite
+    const s = this.seats[pr.seat];
+    if (this.reaction.open == null && s?.kind === 'human' && !s.online) this.reaction.open = this.reaction.since;
+    return { seat: pr.seat, kind: pr.kind, reaction: this.reaction };
+  }
+
+  /** Heure limite de la réponse : REACTION_MS après l'ouverture de la fenêtre chez le joueur (au plus tard OUVERTURE_MAX_MS après l'invite). */
+  private finReaction(r: Reaction): number {
+    return (r.open ?? r.since + OUVERTURE_MAX_MS) + REACTION_MS;
+  }
+
+  /** La fenêtre de défense (ou de contre) vient de s'ouvrir sur l'écran du joueur qui doit répondre : son décompte part de là. */
+  reactionOuverte(token: string, now: number): void {
+    const i = this.humanIndex(token);
+    const r = this.reactionCourante(now);
+    if (!r || r.seat !== i || r.reaction.open != null) return;
+    r.reaction.open = now;
+  }
+
+  /** Pour tous : qui doit répondre et le temps qui lui reste (null tant que sa fenêtre n'est pas ouverte). On sait déjà qui a une invite (vue « hidden »). */
+  private reactionPublique(now: number): { seat: number; leftMs: number | null } | null {
+    const r = this.reactionCourante(now);
+    if (!r) return null;
+    return { seat: r.seat, leftMs: r.reaction.open == null ? null : Math.max(0, this.finReaction(r.reaction) - now) };
   }
 
   /** Vote d'expulsion : plus de 80 % des autres humains. Renvoie true si le siège est expulsé. */
@@ -332,6 +399,46 @@ export class Salon {
     }
     void now;
     return false;
+  }
+
+  // ----- lien périmé -----
+
+  /** Un joueur vient d'envoyer un message (action, chat, salon…) : le salon est vivant. */
+  touch(now: number): void {
+    this.lastActivity = now;
+  }
+
+  /** Temps sans activité au bout duquel le salon ferme : court tant que la partie n'est pas en cours. */
+  private idleMs(): number {
+    return this.state === 'playing' ? IDLE_MS : LOBBY_IDLE_MS;
+  }
+
+  /** Ferme le salon pour de bon s'il est vide depuis EMPTY_MS ou sans activité depuis idleMs(). */
+  expire(now: number): void {
+    if (this.closed) return;
+    const occupe = this.seats.some(s => s.kind === 'human' && s.online);
+    if (occupe) this.emptySince = null;
+    else this.emptySince ??= now;
+    if ((this.emptySince !== null && now - this.emptySince >= EMPTY_MS) || now - this.lastActivity >= this.idleMs()) this.close();
+  }
+
+  /** Heure du prochain contrôle de expire() (null : salon déjà fermé). */
+  nextExpiry(): number | null {
+    if (this.closed) return null;
+    const idle = this.lastActivity + this.idleMs();
+    return this.emptySince === null ? idle : Math.min(idle, this.emptySince + EMPTY_MS);
+  }
+
+  /** Fermeture définitive : on garde les places (annonce Discord) et la partie à archiver, le reste est effacé. */
+  private close(): void {
+    this.closed = true;
+    this.G = null;
+    this.log = null;
+    this.chat = [];
+    this.votes = {};
+    this.reaction = null;
+    this.bots.clear();
+    this.anims.clear();
   }
 
   /** Après une partie terminée : retour au salon d'attente. Les places restent ; les humains déconnectés sont retirés. */
@@ -457,21 +564,26 @@ export class Salon {
       id: this.id, state: this.state, seats: this.seats, G: this.G, log: this.log,
       chat: this.chat, votes: this.votes, reaction: this.reaction,
       startedAt: this.startedAt, humansAtStart: this.humansAtStart, archive: this.archive,
+      closed: this.closed, lastActivity: this.lastActivity, emptySince: this.emptySince,
     };
   }
 
-  static restore(snap: SalonSnapshot, random?: () => number): Salon {
-    const s = new Salon(snap.id, random);
+  static restore(snap: SalonSnapshot, random?: () => number, now: number = Date.now()): Salon {
+    const s = new Salon(snap.id, random, now);
     s.state = snap.state;
     s.seats = snap.seats;
     s.G = snap.G;
     s.log = snap.log;
     s.chat = snap.chat;
     s.votes = snap.votes;
-    s.reaction = snap.reaction;
+    s.reaction = snap.reaction ? { open: null, ...snap.reaction } : null;
     s.startedAt = snap.startedAt ?? null;
     s.humansAtStart = snap.humansAtStart ?? snap.seats.map(x => x.kind === 'human');
     s.archive = snap.archive ?? null;
+    // sauvegarde d'avant le 30/11 : le compte à rebours part de maintenant
+    s.closed = snap.closed ?? false;
+    s.lastActivity = snap.lastActivity ?? now;
+    s.emptySince = snap.emptySince ?? null;
     return s;
   }
 }

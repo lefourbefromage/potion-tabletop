@@ -92,7 +92,7 @@ export function AttaqueVol(p: Props) {
   const { attacker, target, handCount, stolen, seed, defense, outcome, faces, answer, targetName } = p;
   const n = Math.max(1, Math.min(10, handCount));
   const planFor = (d: number) => planVol(d, n, outcome === 'hit' ? stolen.length : 0, seed, defense);
-  const { frozen, clock, D, A, Dd, Dc, askAt, contreAt, left, contreLeft, end, done, root } = useDuelTimeline({
+  const { frozen, clock, D, A, Dd, Dc, askAt, contreAt, left, contreLeft, attente, end, done, root } = useDuelTimeline({
     outcome, defense, answer, contre: p.contre, at: p.at, decideAt: p.decideAt, defenseAt: p.defenseAt, onDone: p.onDone,
     fin: d => outcome === 'hit' && stolen.length ? planFor(d).fin : outcome === 'blocked' ? d + TV.defFin : d + 1500,
     keys: d => {
@@ -147,7 +147,7 @@ export function AttaqueVol(p: Props) {
   const title = hit && clock >= firstTitle ? voleTxt
     : blocked && clock >= D! + TV.aucun ? 'Aucun effet'
     : outcome === 'nothing' && D != null ? 'Aucun effet'
-    : titreAttente({ defense, outcome, faces, clock, A, contreAt, contre: p.contre, targetName });
+    : titreAttente({ defense, outcome, faces, clock, A, contreAt, contre: p.contre, targetName, attente });
 
   return (
     <div ref={root} className={'sc' + (end != null && clock >= end ? ' sc-fin' : '')} data-t0={0}>

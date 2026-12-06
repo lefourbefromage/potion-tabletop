@@ -104,8 +104,12 @@ export class Partie {
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ token: null } satisfies Att);
-    // le nouveau venu reçoit la situation tout de suite (lobby ou sa vue de partie)
-    this.send(server, this.room!.messageFor(null));
+    // un vieux salon se ferme à la première visite ; sinon le nouveau venu reçoit la situation (lobby ou sa vue de partie)
+    const room = this.room!;
+    const ferme = room.closed;
+    room.expire(Date.now());
+    if (room.closed && !ferme) await this.changed();
+    this.send(server, room.messageFor(null));
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -113,6 +117,8 @@ export class Partie {
     const room = this.room!;
     const att = (ws.deserializeAttachment() ?? { token: null }) as Att;
     const now = Date.now();
+    if (room.closed) { this.send(ws, room.messageFor(null)); return; }
+    room.touch(now);
     try {
       const msg = JSON.parse(typeof raw === 'string' ? raw : new TextDecoder().decode(raw)) as ClientMsg;
       switch (msg.t) {
@@ -134,6 +140,8 @@ export class Partie {
         case 'avatar': room.setAvatar(att.token ?? '', msg.avatar); break;
         // rien à envoyer aux joueurs : l'IA reprend au prochain réveil
         case 'anim': room.anim(att.token ?? '', !!msg.on, now); return;
+        // tout le monde reçoit le temps restant (changed)
+        case 'reaction': room.reactionOuverte(att.token ?? '', now); break;
         default: throw new RuleError('Message inconnu.');
       }
     } catch (e) {
@@ -167,6 +175,7 @@ export class Partie {
   private async changed(): Promise<void> {
     const room = this.room;
     if (!room) return;
+    room.expire(Date.now());
     if (room.archive && this.env.ARCHIVES) {
       // en cas d'échec, la partie reste en attente dans la sauvegarde et sera réécrite au prochain changement
       try { await archiver(this.env.ARCHIVES, room.archive); room.archive = null; }
@@ -178,7 +187,10 @@ export class Partie {
       const i = room.humanIndex(att.token);
       this.send(ws, room.messageFor(i >= 0 ? i : null));
     }
+    // réveil : tout de suite s'il y a à jouer, sinon à l'heure où le salon pourrait se fermer (vide, oublié)
+    const fin = room.nextExpiry();
     if (room.needsTick()) await this.ctx.storage.setAlarm(Date.now() + TICK_MS);
+    else if (fin !== null) await this.ctx.storage.setAlarm(fin);
     else await this.ctx.storage.deleteAlarm();
     await this.annoncer();
   }
@@ -189,7 +201,8 @@ export class Partie {
     const webhook = this.env.DISCORD_WEBHOOK;
     if (!room || !webhook) return;
     if (!this.aAnnoncer && !this.annonce) return;
-    const etat = etatAnnonce(room.state, room.seats[0]);
+    // salon d'attente fermé pour de bon : l'annonce perd son lien « Rejoindre » (partie commencée ou finie : texte inchangé)
+    const etat = room.closed && room.state === 'lobby' ? 'ferme' : etatAnnonce(room.state, room.seats[0]);
     // le gérant affiché : celui du salon tant qu'il en a un, sinon le dernier annoncé (parti)
     const gerant = etat === 'ferme' ? (this.annonce?.gerant ?? '') : room.seats[0].name;
     const site = (this.env.SITE ?? 'https://potion-kka.pages.dev').replace(/\/$/, '');

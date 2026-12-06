@@ -10,15 +10,17 @@ import './accueil.css';
 
 type Props = {
   onStart: (names: string[], seed: number, seats: SeatKind[]) => void;
-  onImport: (f: File) => void;
-  onStats: () => void;
+  /** absent sur le site public : pas de bouton « Rejouer un journal » */
+  onImport?: (f: File) => void;
+  /** absent sur le site public : pas de lien Statistiques */
+  onStats?: () => void;
   onEnLigne: () => void;
   error: string | null;
 };
 
 export function Accueil({ onStart, onImport, onStats, onEnLigne, error }: Props) {
   const [n, setN] = useState(4);
-  const [names, setNames] = useState(['Vincent', 'Lisa', 'Joueur 3', 'Joueur 4', 'Joueur 5']);
+  const [names, setNames] = useState(['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4', 'Joueur 5']);
   const [seats, setSeats] = useState<SeatKind[]>(['human', 'v2:0', 'v2:1', 'v2:2', 'v2:4']);
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
   const ready = names.slice(0, n).every(x => x.trim());
@@ -30,13 +32,19 @@ export function Accueil({ onStart, onImport, onStats, onEnLigne, error }: Props)
         <nav>
           <a className="acc-lien" href="#">Accueil</a>
           <button type="button" className="acc-lien" onClick={onEnLigne}>Jouer en ligne</button>
-          <button type="button" className="acc-lien" onClick={onStats}>
-            <Icon k="log" size={18} color="#E3C27E" />Statistiques
-          </button>
-          <label className="acc-lien">
-            <Icon k="deck" size={18} color="#E3C27E" />Rejouer un journal…
-            <input type="file" accept=".json" onChange={e => e.target.files?.[0] && onImport(e.target.files[0])} />
-          </label>
+          <a className="acc-lien" href="#/regles"><Icon k="deck" size={18} color="#E3C27E" />Règles</a>
+          <a className="acc-lien" href="#/tutoriel"><Icon k="log" size={18} color="#E3C27E" />Tutoriel</a>
+          {onStats && (
+            <button type="button" className="acc-lien" onClick={onStats}>
+              <Icon k="log" size={18} color="#E3C27E" />Statistiques
+            </button>
+          )}
+          {onImport && (
+            <label className="acc-lien">
+              <Icon k="deck" size={18} color="#E3C27E" />Rejouer un journal…
+              <input type="file" accept=".json" onChange={e => e.target.files?.[0] && onImport(e.target.files[0])} />
+            </label>
+          )}
         </nav>
       </header>
 
